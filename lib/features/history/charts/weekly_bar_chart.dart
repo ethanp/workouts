@@ -42,7 +42,7 @@ class _WeeklyBarChartState() extends State<WeeklyBarChart> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _header(),
-            const SizedBox(height: ELayout.spaceMd),
+            ELayout.vSpace.md,
             _barsWithYearBoundaries(),
             ..._rangeScrubber(),
           ],
@@ -81,7 +81,7 @@ class _WeeklyBarChartState() extends State<WeeklyBarChart> {
 
   List<Widget> _rangeScrubber() {
     if (widget.rangeScrubber == null) return const [];
-    return [const SizedBox(height: ELayout.spaceSm), widget.rangeScrubber!];
+    return [ELayout.vSpace.sm, widget.rangeScrubber!];
   }
 
   List<int> _yearBoundaryIndices() {
@@ -115,7 +115,7 @@ class _WeeklyBarChartState() extends State<WeeklyBarChart> {
           ),
           child: SizedBox(height: 140, child: _bars()),
         ),
-        const SizedBox(height: ELayout.spaceXs),
+        ELayout.vSpace.xs,
         _labels(),
       ],
     );

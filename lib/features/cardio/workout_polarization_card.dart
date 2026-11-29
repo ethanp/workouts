@@ -29,9 +29,9 @@ class const WorkoutPolarizationCard({
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _header(zoneTime),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           _proportionalBar(zoneTime),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           _zoneLabels(zoneTime, representedZoneIndexes),
         ],
       ),
@@ -43,7 +43,7 @@ class const WorkoutPolarizationCard({
     return Row(
       children: [
         const Icon(Icons.graphic_eq, size: 18, color: EColors.textSecondary),
-        const SizedBox(width: ELayout.spaceSm),
+        ELayout.hSpace.sm,
         Expanded(child: Text('Zone distribution', style: EText.sectionTitle)),
         Container(
           padding: const EdgeInsets.symmetric(

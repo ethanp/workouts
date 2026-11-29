@@ -130,7 +130,7 @@ class const HistoryChartsTab() extends ConsumerWidget {
             lineColor: HrZonePalette.zone2,
           ),
         ),
-        const SizedBox(height: ELayout.spaceLg),
+        ELayout.vSpace.lg,
         PolarizationChart(
           weeks: _weekZoneDataList(visibleWeeks),
           rangeScrubber: _polarizationRangeScrubber(
@@ -138,7 +138,7 @@ class const HistoryChartsTab() extends ConsumerWidget {
             weeks: _weekZoneDataList(weeklyAggregates),
           ),
         ),
-        const SizedBox(height: ELayout.spaceLg),
+        ELayout.vSpace.lg,
         RollingDailyChart(
           title: 'Activity (7-day)',
           points: rollingActiveDaysPoints,
@@ -356,7 +356,7 @@ class _OutdoorRunningChartsState() extends State<_OutdoorRunningCharts> {
   List<Widget> _expandedCharts() {
     final List<MetricTrend> trends = _outdoorRunTrends();
     return [
-      const SizedBox(height: ELayout.spaceLg),
+      ELayout.vSpace.lg,
       WeeklyBarChart(
         title: 'Weekly run distance',
         weeks: widget.weeks,
@@ -369,7 +369,7 @@ class _OutdoorRunningChartsState() extends State<_OutdoorRunningCharts> {
         formatValue: (value) => '${value.toStringAsFixed(1)}mi',
         rangeScrubber: _weeklyDistanceScrubber(),
       ),
-      const SizedBox(height: ELayout.spaceLg),
+      ELayout.vSpace.lg,
       MetricTrendChart(
         title: 'Outdoor run trends',
         trends: trends,
@@ -453,13 +453,13 @@ class _OutdoorRunningChartsState() extends State<_OutdoorRunningCharts> {
       child: Row(
         children: [
           Text('Outdoor running', style: EText.sectionTitle),
-          const SizedBox(width: ELayout.spaceSm),
+          ELayout.hSpace.sm,
           Icon(
             _expanded ? Icons.expand_less : Icons.expand_more,
             size: 11,
             color: EColors.textMuted,
           ),
-          const SizedBox(width: ELayout.spaceMd),
+          ELayout.hSpace.md,
           const Expanded(
             child: SizedBox(
               height: 0.5,

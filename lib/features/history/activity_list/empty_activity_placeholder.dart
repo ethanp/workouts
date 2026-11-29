@@ -10,12 +10,12 @@ class const EmptyActivityPlaceholder({final VoidCallback? onImport})
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.schedule, size: 64, color: EColors.textMuted),
-          const SizedBox(height: ELayout.spaceLg),
+          ELayout.vSpace.lg,
           Text(
             'No activity yet',
             style: EText.title.copyWith(color: EColors.textTertiary),
           ),
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           Text(
             'Sync cardio workouts from Apple Health or complete workout sessions '
             'to see them here.',
@@ -23,7 +23,7 @@ class const EmptyActivityPlaceholder({final VoidCallback? onImport})
             style: EText.body.medium.copyWith(color: EColors.textMuted),
           ),
           if (onImport != null) ...[
-            const SizedBox(height: ELayout.spaceLg),
+            ELayout.vSpace.lg,
             FilledButton(
               onPressed: onImport,
               child: const Text('Sync from Apple Health'),

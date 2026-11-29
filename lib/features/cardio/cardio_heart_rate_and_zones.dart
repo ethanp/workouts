@@ -21,7 +21,7 @@ class const CardioHeartRateAndZones({
         if (cardioHeartRateSamples.isEmpty) return const SizedBox.shrink();
         return Column(
           children: [
-            const SizedBox(height: ELayout.spaceMd),
+            ELayout.vSpace.md,
             CardioMetricsCard(
               samples: cardioHeartRateSamples.mapL(
                 (sample) => HeartRateSample(
@@ -34,7 +34,7 @@ class const CardioHeartRateAndZones({
               ),
               routePoints: routePoints,
             ),
-            const SizedBox(height: ELayout.spaceMd),
+            ELayout.vSpace.md,
             WorkoutPolarizationCard(samples: cardioHeartRateSamples),
           ],
         );

@@ -21,7 +21,7 @@ class const SessionSetLogRow({
               shape: BoxShape.circle,
             ),
           ),
-          const SizedBox(width: ELayout.spaceSm),
+          ELayout.hSpace.sm,
           Expanded(
             child: Text(
               'Set ${log.setIndex + 1}: ${_details().join(' · ')}',

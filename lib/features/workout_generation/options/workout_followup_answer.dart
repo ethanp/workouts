@@ -11,7 +11,7 @@ class const WorkoutFollowupAnswer({
       children: [
         if (answer.isNotEmpty) _answerCard(),
         if (answering) ...[
-          if (answer.isNotEmpty) const SizedBox(height: ELayout.spaceMd),
+          if (answer.isNotEmpty) ELayout.vSpace.md,
           const Center(child: CircularProgressIndicator()),
         ],
       ],

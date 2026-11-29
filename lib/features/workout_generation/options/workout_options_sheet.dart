@@ -125,13 +125,13 @@ class _WorkoutOptionsSheetState() extends ConsumerState<WorkoutOptionsSheet> {
               size: 48,
               color: EColors.textTertiary,
             ),
-            const SizedBox(height: ELayout.spaceLg),
+            ELayout.vSpace.lg,
             Text(
               message,
               style: EText.body.medium,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: ELayout.spaceLg),
+            ELayout.vSpace.lg,
             ConnectionGatedWidget(
               child: FilledButton(
                 onPressed: () =>

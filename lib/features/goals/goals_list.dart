@@ -42,9 +42,9 @@ class const GoalsList({
           ),
         ),
       ),
-      const SizedBox(height: ELayout.spaceSm),
+      ELayout.vSpace.sm,
       ..._activeGoalPrioritySections(),
-      const SizedBox(height: ELayout.spaceXl),
+      ELayout.vSpace.xl,
     ];
   }
 
@@ -59,7 +59,7 @@ class const GoalsList({
         ),
       );
       if (priority != goalPriorities.last) {
-        prioritySectionWidgets.add(const SizedBox(height: ELayout.spaceMd));
+        prioritySectionWidgets.add(ELayout.vSpace.md);
       }
     }
     return prioritySectionWidgets;
@@ -81,7 +81,7 @@ class const GoalsList({
       goalCategoryWidgets.add(
         _GoalCategoryHeader(categoryStyle: GoalCategoryStyle(goalCategory)),
       );
-      goalCategoryWidgets.add(const SizedBox(height: ELayout.spaceXs));
+      goalCategoryWidgets.add(ELayout.vSpace.xs);
       goalCategoryWidgets.addAll(
         categoryGoals.map(
           (fitnessGoal) => GoalCard(
@@ -91,7 +91,7 @@ class const GoalsList({
           ),
         ),
       );
-      goalCategoryWidgets.add(const SizedBox(height: ELayout.spaceSm));
+      goalCategoryWidgets.add(ELayout.vSpace.sm);
     }
     return goalCategoryWidgets;
   }
@@ -134,7 +134,7 @@ class const GoalsList({
     if (activeGoals.isNotEmpty) return [];
     return [
       GoalsQuickAddRow(onAddGoal: onAddGoal),
-      const SizedBox(height: ELayout.spaceXl),
+      ELayout.vSpace.xl,
     ];
   }
 
@@ -147,7 +147,7 @@ class const GoalsList({
         onArchivedSectionToggled: onToggleArchived,
       ),
       if (showArchived) ...[
-        const SizedBox(height: ELayout.spaceSm),
+        ELayout.vSpace.sm,
         ...archivedGoals.map(
           (goal) => GoalCard(goal: goal, allGoals: allGoals, isArchived: true),
         ),
@@ -167,7 +167,7 @@ class const _GoalPriorityGroup({
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       _GoalPriorityHeader(priority: priority, color: _priorityColor),
-      const SizedBox(height: ELayout.spaceSm),
+      ELayout.vSpace.sm,
       ...children,
     ],
   );
@@ -188,7 +188,7 @@ class const _GoalPriorityHeader({
           letterSpacing: 0.9,
         ),
       ),
-      const SizedBox(width: ELayout.spaceSm),
+      ELayout.hSpace.sm,
       Expanded(
         child: Container(height: 1, color: color.withValues(alpha: 0.3)),
       ),
@@ -212,7 +212,7 @@ class const _GoalCategoryHeader({
             shape: BoxShape.circle,
           ),
         ),
-        const SizedBox(width: ELayout.spaceSm),
+        ELayout.hSpace.sm,
         Text(
           categoryStyle.label.toUpperCase(),
           style: EText.caption.copyWith(
@@ -221,7 +221,7 @@ class const _GoalCategoryHeader({
             letterSpacing: 0.8,
           ),
         ),
-        const SizedBox(width: ELayout.spaceSm),
+        ELayout.hSpace.sm,
         Expanded(
           child: Container(
             height: 1,

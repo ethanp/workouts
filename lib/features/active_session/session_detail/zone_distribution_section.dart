@@ -33,7 +33,7 @@ class ZoneDistributionSectionState() extends State<ZoneDistributionSection> {
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              const SizedBox(width: ELayout.spaceXs),
+              ELayout.hSpace.xs,
               Icon(
                 _expanded ? Icons.expand_less : Icons.expand_more,
                 size: 11,
@@ -43,7 +43,7 @@ class ZoneDistributionSectionState() extends State<ZoneDistributionSection> {
           ),
         ),
         if (_expanded) ...[
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           ZoneBreakdown(samples: widget.samples),
         ],
       ],
@@ -74,7 +74,7 @@ class const ZoneBreakdown({required final List<HeartRateSample> samples})
           'Shown as Aerobic Base · Gray Zone · VO₂max — metabolic context only.',
           style: EText.label.small.copyWith(color: EColors.textMuted),
         ),
-        const SizedBox(height: ELayout.spaceSm),
+        ELayout.vSpace.sm,
         ClipRRect(
           borderRadius: BorderRadius.circular(3),
           child: SizedBox(
@@ -100,13 +100,13 @@ class const ZoneBreakdown({required final List<HeartRateSample> samples})
             ),
           ),
         ),
-        const SizedBox(height: ELayout.spaceXs),
+        ELayout.vSpace.xs,
         Row(
           children: [
             _pill('${polarization.aerobicBaseMinutes}m Base', _aerobicColor),
-            const SizedBox(width: ELayout.spaceXs),
+            ELayout.hSpace.xs,
             _pill('${polarization.grayZoneMinutes}m Gray', _grayZoneColor),
-            const SizedBox(width: ELayout.spaceXs),
+            ELayout.hSpace.xs,
             _pill('${polarization.vo2maxMinutes}m VO₂max', _vo2maxColor),
           ],
         ),

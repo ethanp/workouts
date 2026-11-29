@@ -68,11 +68,11 @@ class _BlockViewState() extends ConsumerState<BlockView> {
       children: [
         _blockHeader(context),
         if (roundLabel != null) ...[
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           _roundBadge(roundLabel),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
         ] else
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
       ],
     );
   }

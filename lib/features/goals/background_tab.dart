@@ -100,11 +100,11 @@ class const BackgroundNotesList({
             ),
           ),
         ),
-        const SizedBox(height: ELayout.spaceSm),
+        ELayout.vSpace.sm,
         ...activeNotes.map(
           (note) => BackgroundNoteRow(note: note, allGoals: allGoals),
         ),
-        const SizedBox(height: ELayout.spaceXl),
+        ELayout.vSpace.xl,
       ],
       if (archivedNotes.isNotEmpty) ...[
         GoalsArchivedToggleRow(
@@ -113,7 +113,7 @@ class const BackgroundNotesList({
           onArchivedSectionToggled: onToggleArchived,
         ),
         if (showArchived) ...[
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           ...archivedNotes.map(
             (note) => BackgroundNoteRow(
               note: note,
@@ -151,9 +151,9 @@ class const _BackgroundEmptyState({required final VoidCallback onAddNote})
                 color: EColors.accent,
               ),
             ),
-            const SizedBox(height: ELayout.spaceXl),
+            ELayout.vSpace.xl,
             Text('No Background Notes', style: EText.title),
-            const SizedBox(height: ELayout.spaceSm),
+            ELayout.vSpace.sm,
             Text(
               'Capture context the LLM should know — injuries, preferences, equipment, schedule.',
               style: EText.body.medium.copyWith(color: EColors.textTertiary),

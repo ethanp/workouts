@@ -60,7 +60,7 @@ class const ExerciseHistoryScreen({required final WorkoutExercise exercise})
         vertical: ELayout.spaceMd,
       ),
       itemCount: entries.length,
-      separatorBuilder: (_, _) => const SizedBox(height: ELayout.spaceMd),
+      separatorBuilder: (_, _) => ELayout.vSpace.md,
       itemBuilder: (_, index) =>
           _SessionSection(entry: entries[index], exercise: exercise),
     );
@@ -91,9 +91,9 @@ class _SessionSectionState() extends ConsumerState<_SessionSection> {
         children: [
           _sessionDateHeader(),
           if (widget.entry.sets.isNotEmpty) ...[
-            const SizedBox(height: ELayout.spaceXs),
+            ELayout.vSpace.xs,
             ..._setRows(),
-            const SizedBox(height: ELayout.spaceSm),
+            ELayout.vSpace.sm,
           ],
         ],
       ),
@@ -118,7 +118,7 @@ class _SessionSectionState() extends ConsumerState<_SessionSection> {
                     widget.entry.completedAt.todayYesterdayOrDate,
                     style: EText.cardTitle,
                   ),
-                  const SizedBox(height: ELayout.spaceXs),
+                  ELayout.vSpace.xs,
                   Text(_subtitle, style: EText.caption),
                 ],
               ),

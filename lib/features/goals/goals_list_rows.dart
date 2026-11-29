@@ -11,7 +11,7 @@ class const GoalsSectionHeader({
     return Row(
       children: [
         Icon(icon, size: 12, color: EColors.textMuted),
-        const SizedBox(width: ELayout.spaceXs),
+        ELayout.hSpace.xs,
         Text(title, style: EText.sectionTitle),
         const Spacer(),
         if (action != null) action!,
@@ -38,7 +38,7 @@ class const GoalsArchivedToggleRow({
               size: 12,
               color: EColors.textMuted,
             ),
-            const SizedBox(width: ELayout.spaceSm),
+            ELayout.hSpace.sm,
             Text(
               isExpanded ? 'Hide Archived' : 'Show Archived ($count)',
               style: EText.caption.copyWith(color: EColors.textMuted),

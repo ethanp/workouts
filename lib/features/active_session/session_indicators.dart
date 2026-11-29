@@ -26,7 +26,7 @@ class const WatchConnectionIndicator({required final bool isConnected})
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 16, color: color),
-          const SizedBox(width: ELayout.spaceXs),
+          ELayout.hSpace.xs,
           Text(label, style: EText.caption.copyWith(color: color)),
         ],
       ),

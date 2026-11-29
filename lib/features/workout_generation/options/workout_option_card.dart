@@ -34,9 +34,9 @@ class const WorkoutOptionCard({
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _titleRow(),
-            const SizedBox(height: ELayout.spaceSm),
+            ELayout.vSpace.sm,
             _rationale(),
-            const SizedBox(height: ELayout.spaceSm),
+            ELayout.vSpace.sm,
             _expandToggle(),
           ],
         ),
@@ -52,7 +52,7 @@ class const WorkoutOptionCard({
         Row(
           children: [
             _goalBadge(),
-            const SizedBox(width: ELayout.spaceXs),
+            ELayout.hSpace.xs,
             _timeBadge(),
           ],
         ),
@@ -73,7 +73,7 @@ class const WorkoutOptionCard({
           size: 16,
           color: EColors.textTertiary,
         ),
-        const SizedBox(width: ELayout.spaceXs),
+        ELayout.hSpace.xs,
         Text(
           isExpanded ? 'Hide exercises' : 'Show exercises',
           style: EText.caption.copyWith(color: EColors.textTertiary),
@@ -93,7 +93,7 @@ class const WorkoutOptionCard({
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ...option.blocks.map((block) => _BlockSection(block: block)),
-              const SizedBox(height: ELayout.spaceMd),
+              ELayout.vSpace.md,
               _startButton(),
             ],
           ),
@@ -171,7 +171,7 @@ class const _BlockSection({required final LlmWorkoutBlock block})
                   color: EColors.textPrimary,
                 ),
               ),
-              const SizedBox(width: ELayout.spaceSm),
+              ELayout.hSpace.sm,
               Text(
                 '${block.estimatedMinutes}m',
                 style: EText.caption.copyWith(color: EColors.textTertiary),
@@ -191,7 +191,7 @@ class const _BlockSection({required final LlmWorkoutBlock block})
             ),
           ),
         ...block.exercises.map((exercise) => _ExerciseRow(exercise: exercise)),
-        const SizedBox(height: ELayout.spaceSm),
+        ELayout.vSpace.sm,
       ],
     );
   }

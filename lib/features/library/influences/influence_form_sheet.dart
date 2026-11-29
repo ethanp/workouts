@@ -82,27 +82,27 @@ class _InfluenceFormSheetState() extends ConsumerState<InfluenceFormSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _dragHandle(),
-          const SizedBox(height: ELayout.spaceLg),
+          ELayout.vSpace.lg,
           Text(
             _isEditing ? 'Edit influence' : 'Add influence',
             style: EText.sectionTitle,
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: ELayout.spaceXl),
+          ELayout.vSpace.xl,
           _nameField(),
-          const SizedBox(height: ELayout.spaceLg),
+          ELayout.vSpace.lg,
           if (_hasFields) ...[
             _descriptionField(),
-            const SizedBox(height: ELayout.spaceLg),
+            ELayout.vSpace.lg,
             _principlesFields(),
-            const SizedBox(height: ELayout.spaceLg),
+            ELayout.vSpace.lg,
           ],
           if (_errorMessage != null) ...[
             _errorBanner(),
-            const SizedBox(height: ELayout.spaceLg),
+            ELayout.vSpace.lg,
           ],
           _actionButtons(),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           _cancelButton(),
         ],
       ),
@@ -131,7 +131,7 @@ class _InfluenceFormSheetState() extends ConsumerState<InfluenceFormSheet> {
             fontWeight: FontWeight.w500,
           ),
         ),
-        const SizedBox(height: ELayout.spaceSm),
+        ELayout.vSpace.sm,
         TextField(
           controller: _nameController,
           onChanged: (_) => setState(() {}),
@@ -155,7 +155,7 @@ class _InfluenceFormSheetState() extends ConsumerState<InfluenceFormSheet> {
             fontWeight: FontWeight.w500,
           ),
         ),
-        const SizedBox(height: ELayout.spaceSm),
+        ELayout.vSpace.sm,
         TextField(
           controller: _descriptionController,
           maxLines: 2,
@@ -194,7 +194,7 @@ class _InfluenceFormSheetState() extends ConsumerState<InfluenceFormSheet> {
             ),
           ],
         ),
-        const SizedBox(height: ELayout.spaceSm),
+        ELayout.vSpace.sm,
         ...List.generate(_principleControllers.length, _principleRow),
       ],
     );
@@ -213,7 +213,7 @@ class _InfluenceFormSheetState() extends ConsumerState<InfluenceFormSheet> {
               style: EText.body.medium.copyWith(color: EColors.accent),
             ),
           ),
-          const SizedBox(width: ELayout.spaceSm),
+          ELayout.hSpace.sm,
           Expanded(
             child: TextField(
               controller: _principleControllers[principleIndex],
@@ -279,7 +279,7 @@ class _InfluenceFormSheetState() extends ConsumerState<InfluenceFormSheet> {
             onPressed: canSave ? _save : null,
             child: Text(_isEditing ? 'Save' : 'Add Influence'),
           ),
-        if (_hasFields) const SizedBox(height: ELayout.spaceSm),
+        if (_hasFields) ELayout.vSpace.sm,
         ConnectionGatedWidget(
           child: _hasFields
               ? TextButton(
@@ -307,7 +307,7 @@ class _InfluenceFormSheetState() extends ConsumerState<InfluenceFormSheet> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         const Icon(Icons.auto_awesome, size: 16),
-        const SizedBox(width: ELayout.spaceXs),
+        ELayout.hSpace.xs,
         Text(_hasFields ? 'Revise with AI' : 'Generate with AI'),
       ],
     );

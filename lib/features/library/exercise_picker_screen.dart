@@ -219,7 +219,7 @@ class _ExercisePickerBodyState() extends State<_ExercisePickerBody> {
                               color: EColors.textPrimary,
                             ),
                           ),
-                          const SizedBox(height: ELayout.spaceXs),
+                          ELayout.vSpace.xs,
                           Wrap(
                             spacing: ELayout.spaceSm,
                             runSpacing: ELayout.spaceXs,
@@ -326,7 +326,7 @@ class _ExercisePickerBodyState() extends State<_ExercisePickerBody> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Icon(Icons.view_in_ar, size: 12, color: EColors.warning),
-          const SizedBox(width: ELayout.spaceXs),
+          ELayout.hSpace.xs,
           Text(
             equipment,
             style: EText.caption.copyWith(color: EColors.warning),

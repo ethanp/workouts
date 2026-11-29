@@ -34,13 +34,13 @@ class const SessionVerdictCard({required final CardioWorkout workout})
               ),
             ],
           ),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           Wrap(
             spacing: ELayout.spaceLg,
             runSpacing: ELayout.spaceMd,
             children: _stats(verdict).mapL((stat) => _LabeledStat(stat: stat)),
           ),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           Text(
             workout.shortProvenanceCaption,
             style: EText.caption.copyWith(color: EColors.textTertiary),

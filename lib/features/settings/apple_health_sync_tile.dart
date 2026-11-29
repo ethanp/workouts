@@ -28,49 +28,49 @@ class const AppleHealthSyncTile() extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Apple Health', style: EText.cardTitle),
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           Text(
             'Pulls new and changed cardio from Apple Health, then saves any outdoor GPS that isn’t stored yet. Workouts that are already stored stay put.',
             style: EText.body.medium.copyWith(color: EColors.textTertiary),
           ),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           _importButton(isImporting, ref),
           if (isImporting) ...[
-            const SizedBox(height: ELayout.spaceSm),
+            ELayout.vSpace.sm,
             _importProgressSection(importProgress),
           ] else if (importProgress.status.isNotEmpty) ...[
-            const SizedBox(height: ELayout.spaceXs),
+            ELayout.vSpace.xs,
             Text(
               importProgress.status,
               style: EText.caption.copyWith(color: EColors.success),
             ),
           ],
           if (importErrorMessage != null) ...[
-            const SizedBox(height: ELayout.spaceSm),
+            ELayout.vSpace.sm,
             SelectableText(
               importErrorMessage,
               style: EText.caption.copyWith(color: EColors.danger),
             ),
           ],
           ..._backfillSection(missingCount, backfillStatus, isImporting, ref),
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           _pullAllWorkoutsButton(
             isBackfilling: backfillStatus.inProgress,
             isImporting: isImporting,
             ref: ref,
           ),
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           Text(
             'Replaces every stored workout since Apr 14, 2026, computes zones again, and saves any outdoor GPS that isn’t stored yet.',
             style: EText.caption.copyWith(color: EColors.textMuted),
           ),
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           _storeRoutesButton(
             isBackfilling: backfillStatus.inProgress,
             isImporting: isImporting,
             ref: ref,
           ),
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           Text(
             'Same GPS save, without pulling workouts again.',
             style: EText.caption.copyWith(color: EColors.textMuted),
@@ -117,12 +117,12 @@ class const AppleHealthSyncTile() extends ConsumerWidget {
         style: EText.caption.copyWith(color: EColors.textTertiary),
       ),
       if (importProgress.totalWorkouts > 0) ...[
-        const SizedBox(height: ELayout.spaceXs),
+        ELayout.vSpace.xs,
         Text(
           '${importProgress.processedWorkouts}/${importProgress.totalWorkouts}',
           style: EText.caption.copyWith(color: EColors.textTertiary),
         ),
-        const SizedBox(height: ELayout.spaceXs),
+        ELayout.vSpace.xs,
         ClipRRect(
           borderRadius: BorderRadius.circular(ELayout.radiusSm),
           child: Container(
@@ -205,7 +205,7 @@ class const AppleHealthSyncTile() extends ConsumerWidget {
     if (!hasMissing && !isBackfilling && !hasStatusLabel) return const [];
 
     return [
-      const SizedBox(height: ELayout.spaceMd),
+      ELayout.vSpace.md,
       if (hasMissing)
         Text(
           '$missingCount workout${missingCount == 1 ? '' : 's'} missing zone data. '
@@ -213,7 +213,7 @@ class const AppleHealthSyncTile() extends ConsumerWidget {
           style: EText.caption.copyWith(color: EColors.warning),
         ),
       if (hasMissing || isBackfilling) ...[
-        if (hasMissing) const SizedBox(height: ELayout.spaceSm),
+        if (hasMissing) ELayout.vSpace.sm,
         SizedBox(
           width: double.infinity,
           child: FilledButton(
@@ -239,7 +239,7 @@ class const AppleHealthSyncTile() extends ConsumerWidget {
         ),
       ],
       if (hasStatusLabel) ...[
-        const SizedBox(height: ELayout.spaceXs),
+        ELayout.vSpace.xs,
         Text(
           backfillStatus.label,
           style: EText.caption.copyWith(

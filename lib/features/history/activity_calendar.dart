@@ -25,9 +25,9 @@ class const ActivityCalendar({
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Activity calendar', style: EText.sectionTitle),
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           EHeatmapLegend(scale: AerobicLoadCalendar.scale),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           _grid(),
         ],
       ),

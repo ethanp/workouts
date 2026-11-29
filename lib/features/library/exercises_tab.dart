@@ -164,7 +164,7 @@ class const _GenerateAllBanner({
       child: Row(
         children: [
           const Icon(Icons.auto_awesome, size: 18, color: EColors.warning),
-          const SizedBox(width: ELayout.spaceMd),
+          ELayout.hSpace.md,
           Expanded(child: _bannerText()),
           const Icon(Icons.chevron_right, size: 14, color: EColors.warning),
         ],
@@ -219,7 +219,7 @@ class const _GeneratingProgressBanner({
         child: Row(
           children: [
             const CircularProgressIndicator(),
-            const SizedBox(width: ELayout.spaceMd),
+            ELayout.hSpace.md,
             Expanded(
               child: Text(
                 progress.label,
@@ -233,7 +233,7 @@ class const _GeneratingProgressBanner({
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(width: ELayout.spaceSm),
+            ELayout.hSpace.sm,
             IconButton(
               tooltip: 'Cancel',
               onPressed: () =>
@@ -268,7 +268,7 @@ class const _ExerciseRow({required final WorkoutExercise exercise})
       child: Row(
         children: [
           _ModalityIcon(modality: exercise.modality),
-          const SizedBox(width: ELayout.spaceMd),
+          ELayout.hSpace.md,
           Expanded(child: _exerciseDetails()),
           _UnilateralToggle(exercise: exercise),
           if (exercise.benefits.isEmpty)
@@ -350,7 +350,7 @@ class const _UnilateralToggle({required final WorkoutExercise exercise})
             'Unilateral',
             style: EText.label.small.copyWith(color: EColors.textTertiary),
           ),
-          const SizedBox(width: ELayout.spaceXs),
+          ELayout.hSpace.xs,
           Transform.scale(
             scale: 0.7,
             child: Switch(

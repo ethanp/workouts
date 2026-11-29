@@ -38,18 +38,18 @@ class _WorkoutPreferencesFormState()
       children: [
         _sectionLabel('Duration'),
         _durationChips(),
-        const SizedBox(height: ELayout.spaceXl),
+        ELayout.vSpace.xl,
         _sectionLabel('Focus Areas'),
         _goalChips(),
-        const SizedBox(height: ELayout.spaceXl),
+        ELayout.vSpace.xl,
         _sectionLabel('Location'),
         _locationSelector(),
-        const SizedBox(height: ELayout.spaceXl),
+        ELayout.vSpace.xl,
         _sectionLabel('Notes'),
         _notesField(),
-        const SizedBox(height: ELayout.spaceXl),
+        ELayout.vSpace.xl,
         _generateButton(),
-        const SizedBox(height: ELayout.spaceLg),
+        ELayout.vSpace.lg,
       ],
     );
   }
@@ -201,7 +201,7 @@ class _WorkoutPreferencesFormState()
                       size: 20,
                       color: isSelected ? EColors.accent : EColors.textTertiary,
                     ),
-                    const SizedBox(width: ELayout.spaceMd),
+                    ELayout.hSpace.md,
                     Expanded(child: _locationInfo(location)),
                   ],
                 ),
@@ -256,11 +256,11 @@ class _WorkoutPreferencesFormState()
         width: double.infinity,
         child: FilledButton(
           onPressed: _submit,
-          child: const Row(
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(Icons.auto_awesome, size: 18),
-              SizedBox(width: ELayout.spaceSm),
+              ELayout.hSpace.sm,
               Text(
                 'Generate',
                 style: TextStyle(

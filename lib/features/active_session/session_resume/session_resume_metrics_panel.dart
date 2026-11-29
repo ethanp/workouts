@@ -29,10 +29,10 @@ class const SessionResumeMetricsPanel({
           onNext: onNextBlock,
         ),
         if (watchConnected) ...[
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           CardioMetricsCard(samples: heartRateSamples),
         ],
-        const SizedBox(height: ELayout.spaceSm),
+        ELayout.vSpace.sm,
         SessionResumeActionRow(
           isPaused: session.isPaused,
           watchConnected: watchConnected,

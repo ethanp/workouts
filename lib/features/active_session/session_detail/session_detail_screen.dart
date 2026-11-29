@@ -51,7 +51,7 @@ class const SessionDetailScreen({required final Session session})
                 builder: (_) => EditSessionDurationSheet(session: liveSession),
               ),
             ),
-            const SizedBox(height: ELayout.spaceLg),
+            ELayout.vSpace.lg,
             ..._heartRateSlot(
               liveSession,
               heartRateSamples ?? const <HeartRateSample>[],
@@ -68,7 +68,7 @@ class const SessionDetailScreen({required final Session session})
                 sessionDate: liveSession.completedAt ?? liveSession.startedAt,
               ),
               if (blockIndex < liveSession.blocks.length - 1)
-                const SizedBox(height: ELayout.spaceMd),
+                ELayout.vSpace.md,
             ],
           ],
         ),
@@ -88,7 +88,7 @@ class const SessionDetailScreen({required final Session session})
         averageHeartRate: session.averageHeartRate,
         maxHeartRate: session.maxHeartRate,
       ),
-      const SizedBox(height: ELayout.spaceLg),
+      ELayout.vSpace.lg,
     ];
   }
 
@@ -96,7 +96,7 @@ class const SessionDetailScreen({required final Session session})
     if (notes.isEmpty) return const [];
     return [
       SessionNotesCard(notes: notes),
-      const SizedBox(height: ELayout.spaceLg),
+      ELayout.vSpace.lg,
     ];
   }
 }

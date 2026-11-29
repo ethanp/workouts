@@ -13,7 +13,7 @@ class const ChartInspectExpander({
       children: [
         _toggle(),
         if (isExpanded && detail != null) ...[
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           detail!,
         ],
       ],

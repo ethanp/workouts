@@ -84,11 +84,11 @@ class const GoalCard({
           ),
         ),
         if (_showsStatusRow) ...[
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           _statusRow(categoryStyle),
         ],
         if (goal.description.isNotEmpty) ...[
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           _descriptionText(),
         ],
       ],
@@ -115,14 +115,14 @@ class const GoalCard({
   }
 
   List<Widget> _achievedBadge() => [
-    const SizedBox(width: ELayout.spaceSm),
+    ELayout.hSpace.sm,
     const Icon(Icons.verified, size: 13, color: EColors.success),
     const SizedBox(width: 3),
     Text('Achieved', style: EText.label.small.copyWith(color: EColors.success)),
   ];
 
   List<Widget> _pausedBadge() => [
-    const SizedBox(width: ELayout.spaceSm),
+    ELayout.hSpace.sm,
     const Icon(Icons.pause_circle_outline, size: 13, color: EColors.textMuted),
     const SizedBox(width: 3),
     Text(

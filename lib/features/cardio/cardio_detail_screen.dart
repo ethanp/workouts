@@ -43,10 +43,10 @@ class const CardioDetailScreen({required final CardioWorkout workout})
           children: [
             SessionVerdictCard(workout: latestWorkout),
             if (comparison.hasPeers) ...[
-              const SizedBox(height: ELayout.spaceMd),
+              ELayout.vSpace.md,
               SameTypeComparisonCard(comparison: comparison),
             ],
-            const SizedBox(height: ELayout.spaceMd),
+            ELayout.vSpace.md,
             _sessionStory(
               latestWorkout,
               routePointsAsync,

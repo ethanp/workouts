@@ -29,7 +29,7 @@ class _ExpandableCuesState() extends State<ExpandableCues> {
       children: [
         _toggleButton(),
         if (_isExpanded) ...[
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           ..._cueItems(),
         ],
       ],
@@ -46,7 +46,7 @@ class _ExpandableCuesState() extends State<ExpandableCues> {
           size: 16,
           color: EColors.textTertiary,
         ),
-        const SizedBox(width: ELayout.spaceXs),
+        ELayout.hSpace.xs,
         Text(
           _isExpanded ? 'Form Cues' : 'Form Cues (${widget.cues.length})',
           style: EText.caption.copyWith(
@@ -77,7 +77,7 @@ class _ExpandableCuesState() extends State<ExpandableCues> {
                   shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: ELayout.spaceSm),
+              ELayout.hSpace.sm,
               Expanded(
                 child: Text(
                   cue,

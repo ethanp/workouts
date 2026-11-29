@@ -66,7 +66,7 @@ class const ReplaceExerciseSuggestPrompt({
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Icon(Icons.auto_awesome, size: 16, color: EColors.warning),
-              const SizedBox(width: ELayout.spaceSm),
+              ELayout.hSpace.sm,
               Text(
                 'Suggest similar exercises',
                 style: EText.body.medium.copyWith(
@@ -105,7 +105,7 @@ class const ReplaceExerciseSuggestionsLoading() extends StatelessWidget {
         child: Row(
           children: [
             const CircularProgressIndicator(),
-            const SizedBox(width: ELayout.spaceMd),
+            ELayout.hSpace.md,
             Expanded(
               child: Text(
                 'Finding alternatives…',
@@ -146,7 +146,7 @@ class const ReplaceExerciseSuggestionsError({
               style: EText.caption.copyWith(color: EColors.danger),
             ),
           ),
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           TextButton(onPressed: onRetry, child: const Text('Try again')),
         ],
       ),
@@ -230,11 +230,11 @@ class const ReplaceExerciseSuggestionRow({
                   color: EColors.warning,
                 ),
               ),
-              const SizedBox(width: ELayout.spaceMd),
+              ELayout.hSpace.md,
               Expanded(
                 child: ReplaceExerciseSuggestionDetails(suggestion: suggestion),
               ),
-              const SizedBox(width: ELayout.spaceSm),
+              ELayout.hSpace.sm,
               const Icon(
                 Icons.add_circle_outline,
                 color: EColors.accent,
@@ -269,13 +269,13 @@ class const ReplaceExerciseSuggestionDetails({
           ],
         ),
         if (suggestion.reason.isNotEmpty) ...[
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           Text(
             suggestion.reason,
             style: EText.caption.copyWith(color: EColors.textTertiary),
           ),
         ],
-        const SizedBox(height: ELayout.spaceXs),
+        ELayout.vSpace.xs,
         ReplaceExerciseBadges(exercise: exercise),
       ],
     );

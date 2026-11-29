@@ -45,15 +45,15 @@ class _SameTypeComparisonCardState() extends State<SameTypeComparisonCard> {
             '${_comparison.thisWorkout.activityType.displayName} sessions',
             style: EText.sectionTitle,
           ),
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           Text(
             'Each line is scaled to its own range. Tap a session to compare.',
             style: EText.caption.copyWith(color: EColors.textMuted),
           ),
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           if (metrics.isNotEmpty)
             SizedBox(height: _chartHeight, child: _chart(metrics)),
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           Text(
             _selectionCaption,
             style: EText.caption.copyWith(

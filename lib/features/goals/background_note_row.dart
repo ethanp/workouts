@@ -49,7 +49,7 @@ class const BackgroundNoteRow({
             child: Row(
               children: [
                 Text(note.category.icon, style: EText.body.large.copyWith()),
-                const SizedBox(width: ELayout.spaceMd),
+                ELayout.hSpace.md,
                 Expanded(child: _noteContent(linkedGoal, categoryColor)),
               ],
             ),
@@ -125,7 +125,7 @@ class const BackgroundNoteRow({
   }
 
   List<Widget> _linkedGoalIndicator(FitnessGoal linkedGoal) => [
-    const SizedBox(width: ELayout.spaceSm),
+    ELayout.hSpace.sm,
     const Icon(Icons.link, size: 11, color: EColors.textMuted),
     const SizedBox(width: 2),
     Flexible(

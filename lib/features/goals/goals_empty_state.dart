@@ -20,9 +20,9 @@ class const GoalsEmptyState({required final VoidCallback onAddGoal})
               ),
               child: const Icon(Icons.flag, size: 32, color: EColors.accent),
             ),
-            const SizedBox(height: ELayout.spaceXl),
+            ELayout.vSpace.xl,
             Text('No Goals Yet', style: EText.title),
-            const SizedBox(height: ELayout.spaceSm),
+            ELayout.vSpace.sm,
             Text(
               'Add goals to personalise your training and track what matters.',
               style: EText.body.medium.copyWith(color: EColors.textTertiary),

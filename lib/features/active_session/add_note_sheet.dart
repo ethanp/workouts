@@ -45,13 +45,13 @@ class _AddNoteSheetState() extends ConsumerState<AddNoteSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _headerRow(),
-              const SizedBox(height: ELayout.spaceLg),
+              ELayout.vSpace.lg,
               if (_errorText != null) ...[
                 _errorBanner(),
-                const SizedBox(height: ELayout.spaceMd),
+                ELayout.vSpace.md,
               ],
               _typeSelector(),
-              const SizedBox(height: ELayout.spaceMd),
+              ELayout.vSpace.md,
               TextField(
                 controller: _contentController,
                 decoration: const InputDecoration(
@@ -61,7 +61,7 @@ class _AddNoteSheetState() extends ConsumerState<AddNoteSheet> {
                 minLines: 2,
                 onChanged: (_) => setState(() => _errorText = null),
               ),
-              const SizedBox(height: ELayout.spaceLg),
+              ELayout.vSpace.lg,
             ],
           ),
         ),
@@ -114,7 +114,7 @@ class _AddNoteSheetState() extends ConsumerState<AddNoteSheet> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(type.icon, style: EText.body.medium.copyWith()),
-                const SizedBox(width: ELayout.spaceXs),
+                ELayout.hSpace.xs,
                 Text(
                   type.displayName,
                   style: EText.body.medium.copyWith(
@@ -141,7 +141,7 @@ class _AddNoteSheetState() extends ConsumerState<AddNoteSheet> {
       child: Row(
         children: [
           const Icon(Icons.warning, size: 16, color: EColors.danger),
-          const SizedBox(width: ELayout.spaceSm),
+          ELayout.hSpace.sm,
           Expanded(
             child: Text(
               _errorText!,

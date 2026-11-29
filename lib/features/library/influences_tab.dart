@@ -67,7 +67,7 @@ class const InfluencesList({required final List<TrainingInfluence> influences})
       child: Row(
         children: [
           Icon(Icons.lightbulb_outline, color: EColors.textSecondary, size: 20),
-          const SizedBox(width: ELayout.spaceSm),
+          ELayout.hSpace.sm,
           Expanded(
             child: Text(
               'Select coaches and philosophies to incorporate their '

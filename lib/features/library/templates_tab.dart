@@ -40,7 +40,7 @@ class const _TemplateList({required final List<WorkoutTemplate> templates})
         vertical: ELayout.spaceMd,
       ),
       itemCount: templates.length,
-      separatorBuilder: (_, _) => const SizedBox(height: ELayout.spaceSm),
+      separatorBuilder: (_, _) => ELayout.vSpace.sm,
       itemBuilder: (context, templateIndex) =>
           _TemplateCard(template: templates[templateIndex]),
     );
@@ -102,7 +102,7 @@ class const _TemplateCard({required final WorkoutTemplate template})
       child: Row(
         children: [
           _templateIcon(),
-          const SizedBox(width: ELayout.spaceMd),
+          ELayout.hSpace.md,
           Expanded(child: _cardContent(blockCount, exerciseCount)),
           const Icon(Icons.chevron_right, size: 14, color: EColors.textMuted),
         ],
@@ -142,11 +142,11 @@ class const _TemplateCard({required final WorkoutTemplate template})
             overflow: TextOverflow.ellipsis,
           ),
         ],
-        const SizedBox(height: ELayout.spaceXs),
+        ELayout.vSpace.xs,
         Row(
           children: [
             _metaChip('$blockCount ${blockCount == 1 ? 'block' : 'blocks'}'),
-            const SizedBox(width: ELayout.spaceXs),
+            ELayout.hSpace.xs,
             _metaChip(
               '$exerciseCount ${exerciseCount == 1 ? 'exercise' : 'exercises'}',
             ),
@@ -193,9 +193,9 @@ class const _EmptyState({required final VoidCallback onTemplateAddRequested})
               ),
               child: const Icon(Icons.layers, size: 32, color: EColors.accent),
             ),
-            const SizedBox(height: ELayout.spaceXl),
+            ELayout.vSpace.xl,
             Text('No Templates Yet', style: EText.title),
-            const SizedBox(height: ELayout.spaceSm),
+            ELayout.vSpace.sm,
             Text(
               'Create workout templates to build structured training sessions.',
               style: EText.body.medium.copyWith(color: EColors.textTertiary),

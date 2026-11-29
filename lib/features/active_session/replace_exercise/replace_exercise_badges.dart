@@ -61,7 +61,7 @@ class const ReplaceExerciseEquipmentBadge({required final String equipment})
         mainAxisSize: MainAxisSize.min,
         children: [
           const Icon(Icons.view_in_ar, size: 12, color: EColors.warning),
-          const SizedBox(width: ELayout.spaceXs),
+          ELayout.hSpace.xs,
           Text(
             equipment,
             style: EText.caption.copyWith(color: EColors.warning),

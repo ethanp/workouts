@@ -60,7 +60,7 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
       ).plusBottomInset(context),
       children: [
         _templateHeader(template),
-        const SizedBox(height: ELayout.spaceLg),
+        ELayout.vSpace.lg,
         _blocksSection(template),
         const SizedBox(height: 32),
       ],
@@ -85,19 +85,19 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
       children: [
         Text(template.name, style: EText.sectionTitle),
         if (template.goal.isNotEmpty) ...[
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           Text(
             template.goal,
             style: EText.body.medium.copyWith(color: EColors.textTertiary),
           ),
         ],
-        const SizedBox(height: ELayout.spaceMd),
+        ELayout.vSpace.md,
         _headerStatsRow(template),
         if (template.notes != null && template.notes!.isNotEmpty) ...[
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           _headerNotesBox(template),
         ],
-        const SizedBox(height: ELayout.spaceMd),
+        ELayout.vSpace.md,
         _startWorkoutButton(template),
       ],
     );
@@ -125,7 +125,7 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
           icon: Icons.layers,
           label: '$totalBlocks ${totalBlocks == 1 ? 'block' : 'blocks'}',
         ),
-        const SizedBox(width: ELayout.spaceLg),
+        ELayout.hSpace.lg,
         _metaStat(
           icon: Icons.format_list_bulleted,
           label:
@@ -155,7 +155,7 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 13, color: EColors.textMuted),
-        const SizedBox(width: ELayout.spaceXs),
+        ELayout.hSpace.xs,
         Text(label, style: EText.caption.copyWith(color: EColors.textMuted)),
       ],
     );
@@ -168,11 +168,11 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
         Row(
           children: [
             const Icon(Icons.layers, size: 12, color: EColors.textMuted),
-            const SizedBox(width: ELayout.spaceXs),
+            ELayout.hSpace.xs,
             Text('Blocks', style: EText.sectionTitle),
           ],
         ),
-        const SizedBox(height: ELayout.spaceSm),
+        ELayout.vSpace.sm,
         ...template.blocks.map(_blockCard),
       ],
     );
@@ -203,7 +203,7 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
               ...block.exercises.map(
                 (exercise) => _exerciseRow(block, exercise),
               ),
-              const SizedBox(height: ELayout.spaceXs),
+              ELayout.vSpace.xs,
             ],
           ],
         ),
@@ -223,7 +223,7 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
         child: Row(
           children: [
             _BlockTypeBadge(type: block.type),
-            const SizedBox(width: ELayout.spaceMd),
+            ELayout.hSpace.md,
             Expanded(child: _blockTitleColumn(block, durationLabel)),
             Icon(
               isExpanded ? Icons.expand_less : Icons.expand_more,
@@ -271,18 +271,18 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
             durationLabel,
             style: EText.caption.copyWith(color: EColors.textMuted),
           ),
-          const SizedBox(width: ELayout.spaceSm),
+          ELayout.hSpace.sm,
           _dotSeparator(),
-          const SizedBox(width: ELayout.spaceSm),
+          ELayout.hSpace.sm,
         ],
         if (block.rounds > 1) ...[
           Text(
             '${block.rounds} rounds',
             style: EText.caption.copyWith(color: EColors.textMuted),
           ),
-          const SizedBox(width: ELayout.spaceSm),
+          ELayout.hSpace.sm,
           _dotSeparator(),
-          const SizedBox(width: ELayout.spaceSm),
+          ELayout.hSpace.sm,
         ],
         Text(
           '${block.exercises.length} ${block.exercises.length == 1 ? 'exercise' : 'exercises'}',

@@ -51,7 +51,7 @@ class const ExerciseCardActions({
         const Spacer(),
         if (_showsWarmupGroup) ...[
           _warmupGroup(),
-          const SizedBox(width: ELayout.spaceSm),
+          ELayout.hSpace.sm,
         ],
         _progressBadge(
           isComplete: isComplete,

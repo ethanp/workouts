@@ -26,16 +26,16 @@ class const SessionSummaryCard({
               _statusBadge(),
             ],
           ),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           _durationRow(),
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           _summaryRow(
             icon: Icons.calendar_today,
             label: 'Completed',
             value: (session.completedAt ?? session.startedAt).dateAtTime,
           ),
           if (session.feeling?.isNotEmpty ?? false) ...[
-            const SizedBox(height: ELayout.spaceSm),
+            ELayout.vSpace.sm,
             _summaryRow(
               icon: Icons.favorite,
               label: 'Feeling',
@@ -43,9 +43,9 @@ class const SessionSummaryCard({
             ),
           ],
           if (session.notes?.isNotEmpty ?? false) ...[
-            const SizedBox(height: ELayout.spaceMd),
+            ELayout.vSpace.md,
             Text('Notes', style: EText.cardTitle),
-            const SizedBox(height: ELayout.spaceXs),
+            ELayout.vSpace.xs,
             Text(
               session.notes!,
               style: EText.body.medium.copyWith(color: EColors.textTertiary),
@@ -60,14 +60,14 @@ class const SessionSummaryCard({
     return Row(
       children: [
         Icon(Icons.access_time, size: 20, color: EColors.textTertiary),
-        const SizedBox(width: ELayout.spaceSm),
+        ELayout.hSpace.sm,
         Text(
           'Duration: ',
           style: EText.body.medium.copyWith(color: EColors.textTertiary),
         ),
         Text(_durationText(session.duration), style: EText.body.medium),
         if (onEditDuration != null) ...[
-          const SizedBox(width: ELayout.spaceMd),
+          ELayout.hSpace.md,
           TextButton.icon(
             style: TextButton.styleFrom(
               foregroundColor: EColors.accent,
@@ -97,7 +97,7 @@ class const SessionSummaryCard({
     return Row(
       children: [
         Icon(icon, size: 20, color: EColors.textTertiary),
-        const SizedBox(width: ELayout.spaceSm),
+        ELayout.hSpace.sm,
         Text(
           '$label: ',
           style: EText.body.medium.copyWith(color: EColors.textTertiary),

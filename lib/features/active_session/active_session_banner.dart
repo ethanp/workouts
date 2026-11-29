@@ -38,7 +38,7 @@ class const ActiveSessionBanner({required final Widget child})
               color: Colors.white,
               size: 20,
             ),
-            const SizedBox(width: ELayout.spaceSm),
+            ELayout.hSpace.sm,
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

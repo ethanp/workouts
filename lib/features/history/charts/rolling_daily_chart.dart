@@ -46,7 +46,7 @@ class _RollingDailyChartState() extends State<RollingDailyChart> {
         children: [
           _header(),
           ..._inspectedDaySummary(),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           _chartArea(),
           ..._rangeScrubber(),
         ],
@@ -100,7 +100,7 @@ class _RollingDailyChartState() extends State<RollingDailyChart> {
           'day',
           valueStyle,
         ),
-        const SizedBox(width: ELayout.spaceMd),
+        ELayout.hSpace.md,
         _summaryPeriodColumn(
           formatDayAndWeekSummary(latestPoint.smoothedValue),
           'week',
@@ -168,7 +168,7 @@ class _RollingDailyChartState() extends State<RollingDailyChart> {
     final RollingDailyPoint? inspectedPoint = _visibleInspectedPoint();
     if (inspectedPoint == null) return const [];
     return [
-      const SizedBox(height: ELayout.spaceXs),
+      ELayout.vSpace.xs,
       Text(
         '${_formatDate(inspectedPoint.date)} · '
         '${widget.formatValue(inspectedPoint.smoothedValue)} smoothed '
@@ -189,7 +189,7 @@ class _RollingDailyChartState() extends State<RollingDailyChart> {
 
   List<Widget> _rangeScrubber() {
     if (widget.rangeScrubber == null) return const [];
-    return [const SizedBox(height: ELayout.spaceSm), widget.rangeScrubber!];
+    return [ELayout.vSpace.sm, widget.rangeScrubber!];
   }
 
   Widget _emptyState() {

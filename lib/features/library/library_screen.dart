@@ -118,7 +118,7 @@ class const LibraryScreen() extends ConsumerWidget {
       ).plusBottomInset(context),
       sliver: SliverList.separated(
         itemCount: librarySections.length,
-        separatorBuilder: (_, _) => const SizedBox(height: ELayout.spaceSm),
+        separatorBuilder: (_, _) => ELayout.vSpace.sm,
         itemBuilder: (context, sectionIndex) {
           final section = librarySections[sectionIndex];
           return _LibraryIndexRow(
@@ -157,7 +157,7 @@ class const _LibraryIndexRow({
         child: Row(
           children: [
             _sectionIcon(),
-            const SizedBox(width: ELayout.spaceMd),
+            ELayout.hSpace.md,
             Expanded(child: _sectionLabels()),
             const Icon(Icons.chevron_right, size: 16, color: EColors.textMuted),
           ],
@@ -357,19 +357,19 @@ class _NewTemplateSheetState() extends ConsumerState<_NewTemplateSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _dragHandle(),
-          const SizedBox(height: ELayout.spaceLg),
+          ELayout.vSpace.lg,
           Text(
             'New template',
             style: EText.sectionTitle,
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: ELayout.spaceXl),
+          ELayout.vSpace.xl,
           _nameFormField(),
-          const SizedBox(height: ELayout.spaceLg),
+          ELayout.vSpace.lg,
           _goalFormField(),
-          const SizedBox(height: ELayout.spaceXl),
+          ELayout.vSpace.xl,
           _createButton(context),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           _cancelButton(context),
         ],
       ),
@@ -440,7 +440,7 @@ class _NewTemplateSheetState() extends ConsumerState<_NewTemplateSheet> {
             fontWeight: FontWeight.w500,
           ),
         ),
-        const SizedBox(height: ELayout.spaceSm),
+        ELayout.vSpace.sm,
         child,
       ],
     );

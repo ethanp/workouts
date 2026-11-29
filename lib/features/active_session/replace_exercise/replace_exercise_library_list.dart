@@ -129,7 +129,7 @@ class const ReplaceExerciseLibraryRow({
                         color: EColors.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: ELayout.spaceXs),
+                    ELayout.vSpace.xs,
                     ReplaceExerciseBadges(exercise: exercise),
                   ],
                 ),

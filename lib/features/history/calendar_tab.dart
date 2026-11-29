@@ -87,7 +87,7 @@ class const DayDetailSheet({required final DateTime date})
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(date.fullDateOmittingCurrentYear, style: EText.sectionTitle),
-            const SizedBox(height: ELayout.spaceMd),
+            ELayout.vSpace.md,
             itemsAsync.when(
               data: (items) => items.isEmpty
                   ? const Text('No activity on this day')
@@ -100,7 +100,7 @@ class const DayDetailSheet({required final DateTime date})
               loading: () => const CircularProgressIndicator(),
               error: (_, _) => const Text('Unable to load'),
             ),
-            const SizedBox(height: ELayout.spaceMd),
+            ELayout.vSpace.md,
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
               child: const Text('Close'),
@@ -161,7 +161,7 @@ class const DayDetailCardioRow({required final CardioWorkout workout})
           Row(
             children: [
               const Icon(Icons.local_fire_department, size: 20),
-              const SizedBox(width: ELayout.spaceSm),
+              ELayout.hSpace.sm,
               Text(_label(), style: EText.body.medium),
             ],
           ),
@@ -196,7 +196,7 @@ class const DayDetailSessionRow({required final Session session})
           Row(
             children: [
               const Icon(Icons.schedule, size: 20),
-              const SizedBox(width: ELayout.spaceSm),
+              ELayout.hSpace.sm,
               templatesMapAsync.when(
                 data: (templatesMap) {
                   final template = templatesMap[session.templateId];

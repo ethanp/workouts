@@ -40,9 +40,9 @@ class _MetricTrendChartState() extends State<MetricTrendChart> {
     return _chartCard(
       children: [
         _title(),
-        const SizedBox(height: ELayout.spaceSm),
+        ELayout.vSpace.sm,
         _legend(),
-        const SizedBox(height: ELayout.spaceMd),
+        ELayout.vSpace.md,
         _chartArea(visibleTrends),
         ..._rangeScrubber(),
       ],
@@ -66,7 +66,7 @@ class _MetricTrendChartState() extends State<MetricTrendChart> {
 
   List<Widget> _rangeScrubber() {
     if (widget.rangeScrubber == null) return const [];
-    return [const SizedBox(height: ELayout.spaceSm), widget.rangeScrubber!];
+    return [ELayout.vSpace.sm, widget.rangeScrubber!];
   }
 
   Widget _title() {

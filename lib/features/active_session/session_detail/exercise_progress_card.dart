@@ -34,10 +34,10 @@ class const ExerciseProgressCard({
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _header(),
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           _progressChart(historyAsync),
           if (exerciseLogs.isNotEmpty) ...[
-            const SizedBox(height: ELayout.spaceSm),
+            ELayout.vSpace.sm,
             _loggedSets(),
           ],
         ],

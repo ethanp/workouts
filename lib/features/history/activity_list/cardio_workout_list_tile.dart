@@ -35,7 +35,7 @@ class const CardioWorkoutListTile({required final CardioWorkout workout})
     child: Row(
       children: [
         _activityTypeColorBar(),
-        const SizedBox(width: ELayout.spaceSm),
+        ELayout.hSpace.sm,
         Expanded(child: _workoutInfo()),
         ..._trailingIcons(),
       ],
@@ -58,7 +58,7 @@ class const CardioWorkoutListTile({required final CardioWorkout workout})
       const SizedBox(height: 2),
       _summaryLine(),
       if (_showsZoneBreakdown()) ...[
-        const SizedBox(height: ELayout.spaceXs),
+        ELayout.vSpace.xs,
         _zoneBreakdown(),
       ],
     ],
@@ -91,7 +91,7 @@ class const CardioWorkoutListTile({required final CardioWorkout workout})
         padding: const EdgeInsets.only(left: ELayout.spaceSm),
         child: Icon(Icons.map, color: workout.activityType.color, size: 16),
       ),
-    const SizedBox(width: ELayout.spaceXs),
+    ELayout.hSpace.xs,
     const Icon(Icons.chevron_right, color: EColors.textMuted, size: 14),
   ];
 

@@ -108,7 +108,7 @@ class _CardioImportDebugTileState()
                       size: 20,
                     ),
                   ),
-                  const SizedBox(width: ELayout.spaceMd),
+                  ELayout.hSpace.md,
                   Expanded(child: Text('Import debug', style: EText.cardTitle)),
                   Icon(
                     _expanded ? Icons.expand_less : Icons.expand_more,
@@ -153,7 +153,7 @@ class _CardioImportDebugTileState()
           'Compares cardio workouts stored locally with those in Apple Health.',
           style: EText.caption.copyWith(color: EColors.textTertiary),
         ),
-        const SizedBox(height: ELayout.spaceMd),
+        ELayout.vSpace.md,
         DebugRow('Local workouts (total)', '${importSnapshot.localWorkouts}'),
         DebugRow(
           '  Imported from Health',
@@ -166,12 +166,12 @@ class _CardioImportDebugTileState()
               ? '${importSnapshot.healthKitWorkouts}'
               : 'Unavailable',
         ),
-        const SizedBox(height: ELayout.spaceXs),
+        ELayout.vSpace.xs,
         Text(
           'As of ${formatDebugTime(importSnapshot.fetchedAt)}',
           style: EText.caption.copyWith(color: EColors.textMuted),
         ),
-        const SizedBox(height: ELayout.spaceMd),
+        ELayout.vSpace.md,
         SizedBox(
           width: double.infinity,
           child: FilledButton(
@@ -318,7 +318,7 @@ class _SyncDebugTileState() extends ConsumerState<SyncDebugTile> {
                 size: 20,
               ),
             ),
-            const SizedBox(width: ELayout.spaceMd),
+            ELayout.hSpace.md,
             Expanded(child: Text('Sync debug', style: EText.cardTitle)),
             Icon(
               _expanded ? Icons.expand_less : Icons.expand_more,
@@ -337,7 +337,7 @@ class _SyncDebugTileState() extends ConsumerState<SyncDebugTile> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _rowCountSection(),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           _actionButtons(),
         ],
       ),
@@ -355,7 +355,7 @@ class _SyncDebugTileState() extends ConsumerState<SyncDebugTile> {
             fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: ELayout.spaceXs),
+        ELayout.vSpace.xs,
         DebugRow('Local workouts', '$_localWorkouts'),
         DebugRow(
           'Postgres workouts (direct)',
@@ -381,7 +381,7 @@ class _SyncDebugTileState() extends ConsumerState<SyncDebugTile> {
               'Use to check whether sync is making progress.',
           onActivated: _refreshCounts,
         ),
-        const SizedBox(height: ELayout.spaceMd),
+        ELayout.vSpace.md,
         _DebugAction(
           title: 'Reconnect to backend',
           description:
@@ -392,7 +392,7 @@ class _SyncDebugTileState() extends ConsumerState<SyncDebugTile> {
           inProgress: _reconnecting,
           accent: EColors.accent,
         ),
-        const SizedBox(height: ELayout.spaceMd),
+        ELayout.vSpace.md,
         _DebugAction(
           title: 'Reset local sync data',
           description:
@@ -425,7 +425,7 @@ class const _DebugAction({
           description,
           style: EText.caption.copyWith(color: EColors.textTertiary),
         ),
-        const SizedBox(height: ELayout.spaceXs),
+        ELayout.vSpace.xs,
         SizedBox(
           width: double.infinity,
           child: FilledButton(
@@ -462,7 +462,7 @@ class const DebugRow(final String label, final String value)
               style: EText.caption.copyWith(color: EColors.textTertiary),
             ),
           ),
-          const SizedBox(width: ELayout.spaceSm),
+          ELayout.hSpace.sm,
           Flexible(
             child: Text(
               value,

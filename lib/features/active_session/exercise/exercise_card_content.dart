@@ -50,7 +50,7 @@ class const ExerciseCardContent({
         ..._exerciseDetails(),
         ..._completedSetsSection(),
         ..._currentSetEditorSection(),
-        const SizedBox(height: ELayout.spaceSm),
+        ELayout.vSpace.sm,
         _actionRow(),
         ..._timerSection(),
       ],
@@ -81,15 +81,15 @@ class const ExerciseCardContent({
 
   List<Widget> _exerciseDetails() => [
     if (exercise.restDuration != null) ...[
-      const SizedBox(height: ELayout.spaceXs),
+      ELayout.vSpace.xs,
       _restLabel(),
     ],
     if (exercise.cues.isNotEmpty) ...[
-      const SizedBox(height: ELayout.spaceSm),
+      ELayout.vSpace.sm,
       ExpandableCues(cues: exercise.cues),
     ],
     if (planContext.showsTimingWarning) ...[
-      const SizedBox(height: ELayout.spaceXs),
+      ELayout.vSpace.xs,
       _timingWarning(),
     ],
   ];
@@ -98,12 +98,12 @@ class const ExerciseCardContent({
     final logs = planContext.exerciseLogs;
     if (logs.isEmpty) return const [];
     return [
-      const SizedBox(height: ELayout.spaceSm),
+      ELayout.vSpace.sm,
       Text(
         'Completed',
         style: EText.caption.copyWith(color: EColors.textTertiary),
       ),
-      const SizedBox(height: ELayout.spaceXs),
+      ELayout.vSpace.xs,
       for (final log in logs) SessionSetLogRow(log: log, exercise: exercise),
     ];
   }
@@ -111,7 +111,7 @@ class const ExerciseCardContent({
   List<Widget> _currentSetEditorSection() {
     if (!planContext.showsCurrentSetEditor) return const [];
     return [
-      const SizedBox(height: ELayout.spaceSm),
+      ELayout.vSpace.sm,
       CurrentSetEditor(
         key: ValueKey(planContext.setDraftKey),
         exercise: exercise,
@@ -126,7 +126,7 @@ class const ExerciseCardContent({
   List<Widget> _timerSection() {
     if (!planContext.hasTiming) return const [];
     return [
-      const SizedBox(height: ELayout.spaceMd),
+      ELayout.vSpace.md,
       ExerciseIntervalTimer(
         identity: timerIdentity,
         planContext: planContext,

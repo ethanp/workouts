@@ -28,7 +28,7 @@ class const CardioMetricsCard({
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CardioMetricsHeader(samples: samples, speedSamples: speedSamples),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           CardioMetricsTimeline(samples: samples, speedSamples: speedSamples),
         ],
       ),
@@ -47,7 +47,7 @@ class const CardioMetricsHeader({
       children: [
         if (samples.isNotEmpty) ..._heartRateSection() else ..._waitingState(),
         if (speedSamples.isNotEmpty) ...[
-          const SizedBox(width: ELayout.spaceMd),
+          ELayout.hSpace.md,
           _speedSection(),
         ],
       ],
@@ -61,7 +61,7 @@ class const CardioMetricsHeader({
 
     return [
       CardioChartLegendDot(color: CardioChartSeries.heartRate.color),
-      const SizedBox(width: ELayout.spaceXs),
+      ELayout.hSpace.xs,
       Text(
         'Avg $avg · Max $max',
         style: EText.caption.copyWith(color: EColors.textTertiary),
@@ -71,7 +71,7 @@ class const CardioMetricsHeader({
 
   List<Widget> _waitingState() => [
     const Icon(Icons.favorite_border, color: EColors.textTertiary, size: 20),
-    const SizedBox(width: ELayout.spaceXs),
+    ELayout.hSpace.xs,
     Text(
       'No heart rate data',
       style: EText.caption.copyWith(color: EColors.textTertiary),
@@ -88,7 +88,7 @@ class const CardioMetricsHeader({
     return Row(
       children: [
         CardioChartLegendDot(color: CardioChartSeries.speed.color),
-        const SizedBox(width: ELayout.spaceXs),
+        ELayout.hSpace.xs,
         Text(
           'Avg ${_mphCaption(avgKmh)} · Max ${_mphCaption(maxKmh)}',
           style: EText.caption.copyWith(color: EColors.textTertiary),

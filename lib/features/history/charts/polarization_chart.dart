@@ -48,15 +48,15 @@ class _PolarizationChartState() extends State<PolarizationChart> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _header(),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           _barsSection(),
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           Padding(
             padding: const EdgeInsets.only(left: PolarizationMinuteAxis.width),
             child: _labels(),
           ),
           ..._rangeScrubber(),
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           _inspectExpander(),
         ],
       ),
@@ -99,7 +99,7 @@ class _PolarizationChartState() extends State<PolarizationChart> {
 
   List<Widget> _rangeScrubber() {
     if (widget.rangeScrubber == null) return const [];
-    return [const SizedBox(height: ELayout.spaceSm), widget.rangeScrubber!];
+    return [ELayout.vSpace.sm, widget.rangeScrubber!];
   }
 
   Widget _header() {
@@ -107,7 +107,7 @@ class _PolarizationChartState() extends State<PolarizationChart> {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text('Polarization', style: EText.sectionTitle),
-        const SizedBox(width: ELayout.spaceSm),
+        ELayout.hSpace.sm,
         Expanded(child: PolarizationLegend()),
       ],
     );

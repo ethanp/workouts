@@ -147,10 +147,10 @@ class const ImportProgressBanner({
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Sync from Apple Health', style: EText.sectionTitle),
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           _statusText(),
           if (importProgress.inProgress) ...[
-            const SizedBox(height: ELayout.spaceSm),
+            ELayout.vSpace.sm,
             if (importProgress.totalWorkouts > 0)
               _progressBar()
             else
@@ -176,7 +176,7 @@ class const ImportProgressBanner({
           fontWeight: FontWeight.w500,
         ),
       ),
-      const SizedBox(height: ELayout.spaceXs),
+      ELayout.vSpace.xs,
       ClipRRect(
         borderRadius: BorderRadius.circular(ELayout.radiusSm),
         child: Container(

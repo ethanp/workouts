@@ -60,9 +60,9 @@ class const ExerciseTimerPanel({
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _headerRow(),
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           _countdownRow(),
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           _controlsRow(),
         ],
       ),
@@ -82,7 +82,7 @@ class const ExerciseTimerPanel({
           ),
         ),
         if (_showsPhaseLength) ...[
-          const SizedBox(width: ELayout.spaceXs),
+          ELayout.hSpace.xs,
           Text(
             '/ ${phaseLength!.formattedClock}',
             style: EText.caption.copyWith(
@@ -116,12 +116,12 @@ class const ExerciseTimerPanel({
       children: [
         if (canAdjust) ...[
           _timerButton('-10s', () => onAdjustTime(-10)),
-          const SizedBox(width: ELayout.spaceXs),
+          ELayout.hSpace.xs,
           _timerButton('+10s', () => onAdjustTime(10)),
-          const SizedBox(width: ELayout.spaceSm),
+          ELayout.hSpace.sm,
         ],
         Expanded(child: _primaryButton()),
-        const SizedBox(width: ELayout.spaceXs),
+        ELayout.hSpace.xs,
         Expanded(child: _resetButton()),
       ],
     );

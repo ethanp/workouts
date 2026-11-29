@@ -80,7 +80,7 @@ class _CurrentSetEditorState() extends State<CurrentSetEditor> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _header(),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           _inputTiles(),
         ],
       ),
@@ -122,7 +122,7 @@ class _CurrentSetEditorState() extends State<CurrentSetEditor> {
           ),
         ),
         if (plannedSetLabel != null) ...[
-          const SizedBox(width: ELayout.spaceMd),
+          ELayout.hSpace.md,
           Flexible(
             child: Text(
               plannedSetLabel,
@@ -186,7 +186,7 @@ class _CurrentSetEditorState() extends State<CurrentSetEditor> {
 
   void _addMetricGap(List<Widget> inputTiles) {
     if (inputTiles.isEmpty) return;
-    inputTiles.add(const SizedBox(width: ELayout.spaceSm));
+    inputTiles.add(ELayout.hSpace.sm);
   }
 
   Widget _metricTile({

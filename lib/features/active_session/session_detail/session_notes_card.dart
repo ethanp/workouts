@@ -27,7 +27,7 @@ class const SessionNotesCard({required final List<SessionNote> notes})
                 size: 20,
                 color: EColors.textSecondary,
               ),
-              const SizedBox(width: ELayout.spaceSm),
+              ELayout.hSpace.sm,
               Text('Session notes', style: EText.sectionTitle),
               const Spacer(),
               Text(
@@ -36,7 +36,7 @@ class const SessionNotesCard({required final List<SessionNote> notes})
               ),
             ],
           ),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           ...notes.map((note) => _buildNoteItem(note)),
         ],
       ),
@@ -57,13 +57,13 @@ class const SessionNotesCard({required final List<SessionNote> notes})
             ),
             child: Text(note.noteType.icon, style: EText.body.small.copyWith()),
           ),
-          const SizedBox(width: ELayout.spaceSm),
+          ELayout.hSpace.sm,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(note.content, style: EText.body.medium),
-                const SizedBox(height: ELayout.spaceXs),
+                ELayout.vSpace.xs,
                 Text(
                   note.timestamp.clockTime(),
                   style: EText.caption.copyWith(color: EColors.textMuted),

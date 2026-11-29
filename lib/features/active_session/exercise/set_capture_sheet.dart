@@ -59,15 +59,15 @@ class SetCaptureSheetState() extends State<SetCaptureSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _header(),
-            const SizedBox(height: ELayout.spaceMd),
+            ELayout.vSpace.md,
             _numberField(_repsController, 'Reps'),
-            const SizedBox(height: ELayout.spaceSm),
+            ELayout.vSpace.sm,
             _numberField(
               _weightController,
               'Weight (${widget.exercise.weightUnit.label})',
               decimal: true,
             ),
-            const SizedBox(height: ELayout.spaceLg),
+            ELayout.vSpace.lg,
             _actions(context),
           ],
         ),
@@ -88,7 +88,7 @@ class SetCaptureSheetState() extends State<SetCaptureSheet> {
       children: [
         Text('$typeLabel: ${widget.exercise.name}', style: EText.sectionTitle),
         if (plannedSet != null) ...[
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           Text(
             'Planned ${_plannedSetLabel(plannedSet)}',
             style: EText.caption.copyWith(color: EColors.textTertiary),
@@ -120,7 +120,7 @@ class SetCaptureSheetState() extends State<SetCaptureSheet> {
             child: const Text('Cancel'),
           ),
         ),
-        const SizedBox(width: ELayout.spaceSm),
+        ELayout.hSpace.sm,
         Expanded(
           child: FilledButton(
             onPressed: () => Navigator.of(context).pop(_input()),

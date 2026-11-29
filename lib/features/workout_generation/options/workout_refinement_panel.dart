@@ -28,10 +28,10 @@ class const WorkoutRefinementPanel({
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _modePicker(),
-        const SizedBox(height: ELayout.spaceMd),
+        ELayout.vSpace.md,
         if (followupAnswer != null && followupAnswer!.isNotEmpty) ...[
           WorkoutFollowupAnswer(answer: followupAnswer!, answering: false),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
         ],
         TextField(
           controller: feedbackController,
@@ -43,7 +43,7 @@ class const WorkoutRefinementPanel({
           maxLines: 2,
           onChanged: (_) => onFeedbackChanged(),
         ),
-        const SizedBox(height: ELayout.spaceMd),
+        ELayout.vSpace.md,
         SizedBox(
           width: double.infinity,
           child: FilledButton(

@@ -26,7 +26,7 @@ class const SessionFinishSheet._() {
               child: Column(
                 children: [
                   Text('Finish session', style: EText.sectionTitle),
-                  const SizedBox(height: ELayout.spaceXs),
+                  ELayout.vSpace.xs,
                   Text(
                     'Choose how to wrap up your workout.',
                     style: EText.caption,

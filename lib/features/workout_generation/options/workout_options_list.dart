@@ -27,7 +27,7 @@ class const WorkoutOptionsList({
           ),
         ),
         if (footer != null) ...[
-          const SizedBox(height: ELayout.spaceXl),
+          ELayout.vSpace.xl,
           footer!,
         ],
       ],

@@ -20,7 +20,7 @@ class const CurrentSetMetricTile({
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _metricLabel(),
-        const SizedBox(height: ELayout.spaceXs),
+        ELayout.vSpace.xs,
         _inputRow(),
       ],
     ),
@@ -48,13 +48,13 @@ class const CurrentSetMetricTile({
     crossAxisAlignment: CrossAxisAlignment.end,
     children: [
       _stepperButton('-', onDecrement),
-      const SizedBox(width: ELayout.spaceXs),
+      ELayout.hSpace.xs,
       Expanded(child: _inputField()),
       if (suffix != null) ...[
-        const SizedBox(width: ELayout.spaceXs),
+        ELayout.hSpace.xs,
         _metricSuffix(suffix!),
       ],
-      const SizedBox(width: ELayout.spaceXs),
+      ELayout.hSpace.xs,
       _stepperButton('+', onIncrement),
     ],
   );

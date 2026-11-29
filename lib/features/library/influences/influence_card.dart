@@ -90,7 +90,7 @@ class _InfluenceCardState() extends ConsumerState<InfluenceCard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(influence.name, style: EText.section),
-                  const SizedBox(height: ELayout.spaceXs),
+                  ELayout.vSpace.xs,
                   Text(
                     influence.description,
                     style: EText.body.medium.copyWith(
@@ -139,7 +139,7 @@ class _InfluenceCardState() extends ConsumerState<InfluenceCard> {
               size: 16,
               color: EColors.textTertiary,
             ),
-            const SizedBox(width: ELayout.spaceXs),
+            ELayout.hSpace.xs,
             Text(
               _isExpanded ? 'Hide principles' : 'Show principles',
               style: EText.caption.copyWith(color: EColors.textTertiary),
@@ -163,7 +163,7 @@ class _InfluenceCardState() extends ConsumerState<InfluenceCard> {
               color: EColors.textPrimary,
             ),
           ),
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           ...principles.map(
             (principle) => Padding(
               padding: const EdgeInsets.only(bottom: ELayout.spaceXs),
@@ -174,7 +174,7 @@ class _InfluenceCardState() extends ConsumerState<InfluenceCard> {
                     '•',
                     style: EText.body.medium.copyWith(color: EColors.accent),
                   ),
-                  const SizedBox(width: ELayout.spaceSm),
+                  ELayout.hSpace.sm,
                   Expanded(
                     child: Text(
                       principle,

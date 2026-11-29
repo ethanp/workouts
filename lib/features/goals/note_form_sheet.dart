@@ -63,19 +63,19 @@ class _NoteFormSheetState() extends State<NoteFormSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _dragHandle(),
-              const SizedBox(height: ELayout.spaceLg),
+              ELayout.vSpace.lg,
               _sheetHeader(isEditing),
-              const SizedBox(height: ELayout.spaceXl),
+              ELayout.vSpace.xl,
               _contentField(),
-              const SizedBox(height: ELayout.spaceLg),
+              ELayout.vSpace.lg,
               _categoryField(),
               if (widget.availableGoals.isNotEmpty) ...[
-                const SizedBox(height: ELayout.spaceLg),
+                ELayout.vSpace.lg,
                 _goalLinkField(),
               ],
-              const SizedBox(height: ELayout.spaceXl),
+              ELayout.vSpace.xl,
               _saveButton(isEditing),
-              const SizedBox(height: ELayout.spaceMd),
+              ELayout.vSpace.md,
               _cancelButton(context),
             ],
           ),
@@ -102,7 +102,7 @@ class _NoteFormSheetState() extends State<NoteFormSheet> {
         style: EText.sectionTitle,
         textAlign: TextAlign.center,
       ),
-      const SizedBox(height: ELayout.spaceSm),
+      ELayout.vSpace.sm,
       Text(
         'Add context about your body, preferences, or constraints.',
         style: EText.caption.copyWith(color: EColors.textMuted),
@@ -152,7 +152,7 @@ class _NoteFormSheetState() extends State<NoteFormSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(cat.icon, style: EText.body.small.copyWith()),
-            const SizedBox(width: ELayout.spaceXs),
+            ELayout.hSpace.xs,
             Text(
               cat.displayName,
               style: EText.body.small.copyWith(
@@ -171,7 +171,7 @@ class _NoteFormSheetState() extends State<NoteFormSheet> {
     child: Column(
       children: [
         _goalOption(id: null, label: 'General (all goals)', icon: Icons.public),
-        const SizedBox(height: ELayout.spaceSm),
+        ELayout.vSpace.sm,
         ...widget.availableGoals
             .where((goal) => goal.isActive)
             .map(
@@ -214,7 +214,7 @@ class _NoteFormSheetState() extends State<NoteFormSheet> {
               size: 15,
               color: isSelected ? EColors.accent : EColors.textTertiary,
             ),
-            const SizedBox(width: ELayout.spaceSm),
+            ELayout.hSpace.sm,
             Expanded(
               child: Text(
                 label,

@@ -22,7 +22,7 @@ class const CardioSessionStructureCard({
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Session', style: EText.sectionTitle),
-                const SizedBox(height: ELayout.spaceSm),
+                ELayout.vSpace.sm,
                 for (final caption in structure.captions)
                   Padding(
                     padding: const EdgeInsets.only(bottom: ELayout.spaceXs),

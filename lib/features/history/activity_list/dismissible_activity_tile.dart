@@ -63,7 +63,7 @@ class const DismissibleActivityTile({
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const Icon(Icons.delete, color: Colors.white, size: 28),
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           Text(
             'Delete',
             style: EText.label.small.copyWith(

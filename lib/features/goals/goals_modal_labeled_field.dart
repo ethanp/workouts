@@ -17,7 +17,7 @@ class const GoalsModalLabeledField({
             fontWeight: FontWeight.w500,
           ),
         ),
-        const SizedBox(height: ELayout.spaceSm),
+        ELayout.vSpace.sm,
         child,
       ],
     );

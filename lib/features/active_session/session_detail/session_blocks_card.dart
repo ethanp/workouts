@@ -22,7 +22,7 @@ class const SessionDetailBlockCard({
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _blockHeader(),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           for (
             var exerciseIndex = 0;
             exerciseIndex < block.exercises.length;
@@ -30,7 +30,7 @@ class const SessionDetailBlockCard({
           ) ...[
             _exerciseCard(block.exercises[exerciseIndex]),
             if (exerciseIndex < block.exercises.length - 1)
-              const SizedBox(height: ELayout.spaceSm),
+              ELayout.vSpace.sm,
           ],
         ],
       ),

@@ -21,19 +21,19 @@ class const SettingsScreen() extends ConsumerWidget {
         bottom: false,
         child: ListView(
           padding: ELayout.pagePadding.plusBottomInset(context),
-          children: const [
+          children: [
             ESettingsSection(title: 'Connection', children: [ConnectionTile()]),
-            SizedBox(height: ELayout.spaceXl),
+            ELayout.vSpace.xl,
             ESettingsSection(
               title: 'Apple Health',
               children: [AppleHealthSyncTile(), HealthDataInventoryTile()],
             ),
-            SizedBox(height: ELayout.spaceXl),
+            ELayout.vSpace.xl,
             ESettingsSection(
               title: 'Diagnostics',
               children: [CardioImportDebugTile(), SyncDebugTile()],
             ),
-            SizedBox(height: ELayout.spaceXl),
+            ELayout.vSpace.xl,
             ESettingsSection(
               title: 'Debug log',
               children: [SizedBox(height: 360, child: EAppLogViewer())],

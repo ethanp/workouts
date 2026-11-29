@@ -51,9 +51,9 @@ class const _EmptyView() extends StatelessWidget {
                 color: EColors.accent,
               ),
             ),
-            const SizedBox(height: ELayout.spaceXl),
+            ELayout.vSpace.xl,
             Text('No Locations Yet', style: EText.title),
-            const SizedBox(height: ELayout.spaceSm),
+            ELayout.vSpace.sm,
             Text(
               'Add your training locations so the AI knows what equipment is available.',
               style: EText.body.medium.copyWith(color: EColors.textTertiary),
@@ -91,7 +91,7 @@ class const _LocationsList({required final List<TrainingLocation> locations})
       child: Row(
         children: [
           Icon(Icons.lightbulb_outline, color: EColors.textSecondary, size: 20),
-          const SizedBox(width: ELayout.spaceSm),
+          ELayout.hSpace.sm,
           Expanded(
             child: Text(
               'Define where you train and what equipment is available. '
@@ -150,7 +150,7 @@ class const _LocationCard({required final TrainingLocation location})
       child: Row(
         children: [
           _locationIcon(),
-          const SizedBox(width: ELayout.spaceMd),
+          ELayout.hSpace.md,
           Expanded(child: _cardContent()),
           IconButton(
             tooltip: 'Edit',
@@ -190,7 +190,7 @@ class const _LocationCard({required final TrainingLocation location})
           ),
         ),
         if (location.equipment.isNotEmpty) ...[
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           Text(
             location.equipment,
             style: EText.caption.copyWith(color: EColors.textTertiary),
@@ -265,23 +265,23 @@ class _LocationFormSheetState() extends ConsumerState<LocationFormSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _dragHandle(),
-          const SizedBox(height: ELayout.spaceLg),
+          ELayout.vSpace.lg,
           Text(
             _isEditing ? 'Edit location' : 'Add location',
             style: EText.sectionTitle,
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: ELayout.spaceXl),
+          ELayout.vSpace.xl,
           _nameField(),
-          const SizedBox(height: ELayout.spaceLg),
+          ELayout.vSpace.lg,
           _equipmentField(),
-          const SizedBox(height: ELayout.spaceLg),
+          ELayout.vSpace.lg,
           if (_errorMessage != null) ...[
             _errorBanner(),
-            const SizedBox(height: ELayout.spaceLg),
+            ELayout.vSpace.lg,
           ],
           _actionButtons(),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           _cancelButton(),
         ],
       ),
@@ -310,7 +310,7 @@ class _LocationFormSheetState() extends ConsumerState<LocationFormSheet> {
             fontWeight: FontWeight.w500,
           ),
         ),
-        const SizedBox(height: ELayout.spaceSm),
+        ELayout.vSpace.sm,
         TextField(
           controller: _nameController,
           onChanged: (_) => setState(() {}),
@@ -334,7 +334,7 @@ class _LocationFormSheetState() extends ConsumerState<LocationFormSheet> {
             fontWeight: FontWeight.w500,
           ),
         ),
-        const SizedBox(height: ELayout.spaceSm),
+        ELayout.vSpace.sm,
         TextField(
           controller: _equipmentController,
           maxLines: 4,
@@ -391,7 +391,7 @@ class _LocationFormSheetState() extends ConsumerState<LocationFormSheet> {
                           size: 16,
                           color: EColors.accent,
                         ),
-                        const SizedBox(width: ELayout.spaceXs),
+                        ELayout.hSpace.xs,
                         Text(
                           _equipmentController.text.trim().isNotEmpty
                               ? 'Revise with AI'

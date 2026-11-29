@@ -12,8 +12,8 @@ class const SessionResumeActionRow({
   Widget build(BuildContext context) => Row(
     children: [
       _pauseButton(),
-      if (isPaused) ...[const SizedBox(width: ELayout.spaceMd), _pausedPill()],
-      const SizedBox(width: ELayout.spaceMd),
+      if (isPaused) ...[ELayout.hSpace.md, _pausedPill()],
+      ELayout.hSpace.md,
       _addNoteButton(),
       if (!isPaused) ...[
         const Spacer(),

@@ -97,13 +97,13 @@ class _ExerciseBenefitsSheetState()
                   children: [
                     _generateButton(activeGoals),
                     if (_generationError != null) ...[
-                      const SizedBox(height: ELayout.spaceSm),
+                      ELayout.vSpace.sm,
                       Text(
                         _generationError!,
                         style: EText.caption.copyWith(color: EColors.danger),
                       ),
                     ],
-                    const SizedBox(height: ELayout.spaceLg),
+                    ELayout.vSpace.lg,
                   ],
                 ),
               ),
@@ -113,7 +113,7 @@ class _ExerciseBenefitsSheetState()
                 ..._editableBenefits.asMap().entries.map(
                   (entry) => _benefitTile(entry.value, entry.key, activeGoals),
                 ),
-              const SizedBox(height: ELayout.spaceMd),
+              ELayout.vSpace.md,
               _addBenefitButton(activeGoals),
             ],
           ),
@@ -143,7 +143,7 @@ class _ExerciseBenefitsSheetState()
               const CircularProgressIndicator()
             else
               const Icon(Icons.auto_awesome, size: 16, color: EColors.warning),
-            const SizedBox(width: ELayout.spaceSm),
+            ELayout.hSpace.sm,
             Text(
               _isGenerating ? 'Generating…' : 'Generate Benefits with AI',
               style: EText.body.medium.copyWith(
@@ -221,7 +221,7 @@ class _ExerciseBenefitsSheetState()
             style: EText.body.medium.copyWith(color: EColors.textPrimary),
           ),
           if (activeGoals.isNotEmpty) ...[
-            const SizedBox(height: ELayout.spaceSm),
+            ELayout.vSpace.sm,
             Wrap(
               spacing: ELayout.spaceXs,
               runSpacing: ELayout.spaceXs,
@@ -288,7 +288,7 @@ class _ExerciseBenefitsSheetState()
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(Icons.add, size: 16, color: EColors.textTertiary),
-            const SizedBox(width: ELayout.spaceSm),
+            ELayout.hSpace.sm,
             Text(
               'Add Benefit',
               style: EText.body.medium.copyWith(color: EColors.textTertiary),

@@ -15,12 +15,12 @@ class const HealthDataInventoryTile() extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Health data inventory', style: EText.cardTitle),
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           Text(
             'See which Apple Health signals each indoor cycle, treadmill, walk, and Watch source actually writes.',
             style: EText.body.medium.copyWith(color: EColors.textTertiary),
           ),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           SizedBox(
             width: double.infinity,
             child: FilledButton(
@@ -56,13 +56,13 @@ class const HealthDataInventoryScreen() extends ConsumerWidget {
           children: [
             _introCard(context, ref, inventoryState),
             if (inventoryState.errorMessage != null) ...[
-              const SizedBox(height: ELayout.spaceMd),
+              ELayout.vSpace.md,
               SelectableText(
                 'Unable to inspect Apple Health: ${inventoryState.errorMessage}',
                 style: EText.body.medium.copyWith(color: EColors.danger),
               ),
             ],
-            const SizedBox(height: ELayout.spaceLg),
+            ELayout.vSpace.lg,
             if (inventoryState.inventory != null)
               _inventoryBody(inventoryState.inventory!)
             else if (!inventoryState.isInspecting)
@@ -98,7 +98,7 @@ class const HealthDataInventoryScreen() extends ConsumerWidget {
             'reveal read denial.',
             style: EText.body.medium.copyWith(color: EColors.textTertiary),
           ),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           SizedBox(
             width: double.infinity,
             child: FilledButton(
@@ -115,12 +115,12 @@ class const HealthDataInventoryScreen() extends ConsumerWidget {
             ),
           ),
           if (inventoryState.inspectProgress != null) ...[
-            const SizedBox(height: ELayout.spaceMd),
+            ELayout.vSpace.md,
             _inspectProgress(inventoryState.inspectProgress!),
           ],
           if (inventoryState.inventory != null &&
               !inventoryState.isInspecting) ...[
-            const SizedBox(height: ELayout.spaceMd),
+            ELayout.vSpace.md,
             _emailAndCopyJson(context, inventoryState.inventory!),
           ],
         ],
@@ -137,12 +137,12 @@ class const HealthDataInventoryScreen() extends ConsumerWidget {
           style: EText.body.medium.copyWith(color: EColors.textSecondary),
         ),
         if (inspectProgress.totalWorkouts > 0) ...[
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           Text(
             '${inspectProgress.completedWorkouts} of ${inspectProgress.totalWorkouts} workouts',
             style: EText.caption.copyWith(color: EColors.textTertiary),
           ),
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           ClipRRect(
             borderRadius: BorderRadius.circular(ELayout.radiusSm),
             child: Container(
@@ -172,7 +172,7 @@ class const HealthDataInventoryScreen() extends ConsumerWidget {
             child: const Text('Email JSON'),
           ),
         ),
-        const SizedBox(width: ELayout.spaceSm),
+        ELayout.hSpace.sm,
         Expanded(
           child: FilledButton(
             style: FilledButton.styleFrom(backgroundColor: EColors.surface),
@@ -223,11 +223,11 @@ class const HealthDataInventoryScreen() extends ConsumerWidget {
                 .join(', '),
             style: EText.caption.copyWith(color: EColors.textSecondary),
           ),
-          const SizedBox(height: ELayout.spaceLg),
+          ELayout.vSpace.lg,
         ],
         _sectionTitle('Share status'),
         ...inventory.requestedTypes.map(_shareStatusRow),
-        const SizedBox(height: ELayout.spaceLg),
+        ELayout.vSpace.lg,
         _sectionTitle('Source matrix'),
         if (inventory.sourceMatrix.isEmpty)
           Text(
@@ -236,7 +236,7 @@ class const HealthDataInventoryScreen() extends ConsumerWidget {
           )
         else
           ...inventory.sourceMatrix.map(_matrixRow),
-        const SizedBox(height: ELayout.spaceLg),
+        ELayout.vSpace.lg,
         _sectionTitle('Workouts'),
         ...inventory.workouts.map(_workoutCard),
       ],
@@ -276,12 +276,12 @@ class const HealthDataInventoryScreen() extends ConsumerWidget {
             '${row.activityType.displayName} · ${row.cohortLabel}',
             style: EText.body.medium.copyWith(color: row.activityType.color),
           ),
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           Text(
             '${row.sourceKey} · ${row.workoutCount} workout${row.workoutCount == 1 ? '' : 's'}',
             style: EText.caption.copyWith(color: EColors.textTertiary),
           ),
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           Text(
             row.signalsPresent.isEmpty
                 ? 'No associated samples'
@@ -321,49 +321,49 @@ class const HealthDataInventoryScreen() extends ConsumerWidget {
             '${workout.activityType.displayName} · ${workout.startedAt.dateAtTime}',
             style: EText.body.medium,
           ),
-          const SizedBox(height: ELayout.spaceXs),
+          ELayout.vSpace.xs,
           Text(
             _workoutProvenance(workout),
             style: EText.caption.copyWith(color: EColors.textTertiary),
           ),
           if (_machineMetricsCaption(workout) case final machineMetrics
               when machineMetrics.isNotEmpty) ...[
-            const SizedBox(height: ELayout.spaceXs),
+            ELayout.vSpace.xs,
             Text(
               machineMetrics,
               style: EText.caption.copyWith(color: EColors.textSecondary),
             ),
           ],
           if (presentSignals.isNotEmpty) ...[
-            const SizedBox(height: ELayout.spaceXs),
+            ELayout.vSpace.xs,
             Text(
               presentSignals,
               style: EText.caption.copyWith(color: EColors.textSecondary),
             ),
           ],
           if (workout.eventTypes.isNotEmpty) ...[
-            const SizedBox(height: ELayout.spaceXs),
+            ELayout.vSpace.xs,
             Text(
               'Events: ${workout.eventTypes.join(', ')}',
               style: EText.caption.copyWith(color: EColors.textMuted),
             ),
           ],
           if (statisticsCaption.isNotEmpty) ...[
-            const SizedBox(height: ELayout.spaceXs),
+            ELayout.vSpace.xs,
             Text(
               'Statistics: $statisticsCaption',
               style: EText.caption.copyWith(color: EColors.textSecondary),
             ),
           ],
           if (workout.activities.isNotEmpty) ...[
-            const SizedBox(height: ELayout.spaceXs),
+            ELayout.vSpace.xs,
             Text(
               'Activities: ${workout.activities.map((activity) => activity.activityType).join(', ')}',
               style: EText.caption.copyWith(color: EColors.textMuted),
             ),
           ],
           if (metadataCaption.isNotEmpty) ...[
-            const SizedBox(height: ELayout.spaceXs),
+            ELayout.vSpace.xs,
             Text(
               'Metadata: $metadataCaption',
               style: EText.caption.copyWith(color: EColors.textMuted),

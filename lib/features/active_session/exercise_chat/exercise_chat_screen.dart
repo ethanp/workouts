@@ -195,7 +195,7 @@ class _ExerciseChatScreenState() extends ConsumerState<ExerciseChatScreen> {
             decoration: EInput.filledMd(hintText: 'Ask anything…'),
           ),
         ),
-        const SizedBox(width: ELayout.spaceSm),
+        ELayout.hSpace.sm,
         IconButton(
           onPressed: _isStreaming ? null : _send,
           icon: Icon(

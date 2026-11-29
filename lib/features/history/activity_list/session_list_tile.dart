@@ -33,7 +33,7 @@ class const SessionListTile({required final Session session})
         child: Row(
           children: [
             _sessionColorBar(isComplete),
-            const SizedBox(width: ELayout.spaceSm),
+            ELayout.hSpace.sm,
             Expanded(
               child: _sessionInfo(displayDate, isComplete, templatesMapAsync),
             ),
@@ -42,7 +42,7 @@ class const SessionListTile({required final Session session})
                 label: 'In progress',
                 tone: EStatusTone.warning,
               ),
-              const SizedBox(width: ELayout.spaceXs),
+              ELayout.hSpace.xs,
             ],
             const Icon(Icons.chevron_right, color: EColors.textMuted, size: 14),
           ],

@@ -40,7 +40,7 @@ class const PolarizationScrubDetailPanel({required final WeekZoneData? week})
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _weekHeader(week, totalSeconds ~/ 60),
-        const SizedBox(height: ELayout.spaceXs),
+        ELayout.vSpace.xs,
         for (var zoneIndex = 0; zoneIndex < 5; zoneIndex++) ...[
           if (zoneIndex > 0) const SizedBox(height: 2),
           _zoneRow(
@@ -65,7 +65,7 @@ class const PolarizationScrubDetailPanel({required final WeekZoneData? week})
             fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(width: ELayout.spaceSm),
+        ELayout.hSpace.sm,
         Text(
           '· Total zone time: ${formatPolarizationMinutes(totalMinutes)}',
           style: EText.caption.copyWith(color: EColors.textMuted),
@@ -87,9 +87,9 @@ class const PolarizationScrubDetailPanel({required final WeekZoneData? week})
       children: [
         _zoneLabel(label, range),
         Expanded(child: _fractionBar(color, fraction)),
-        const SizedBox(width: ELayout.spaceSm),
+        ELayout.hSpace.sm,
         _percentLabel(percent),
-        const SizedBox(width: ELayout.spaceSm),
+        ELayout.hSpace.sm,
         _minutesLabel(seconds ~/ 60),
       ],
     );

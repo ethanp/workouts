@@ -19,7 +19,7 @@ class const HrZonesReferenceTile() extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _header(),
-          const SizedBox(height: ELayout.spaceMd),
+          ELayout.vSpace.md,
           _zoneTable(context),
         ],
       ),
@@ -37,7 +37,7 @@ class const HrZonesReferenceTile() extends StatelessWidget {
         ),
         child: const Icon(Icons.favorite, color: EColors.danger, size: 18),
       ),
-      const SizedBox(width: ELayout.spaceMd),
+      ELayout.hSpace.md,
       Text('Heart rate zones', style: EText.sectionTitle),
     ],
   );
@@ -72,7 +72,7 @@ class const HrZonesReferenceTile() extends StatelessWidget {
       child: Row(
         children: [
           _zoneSwatch(zoneIndex),
-          const SizedBox(width: ELayout.spaceSm),
+          ELayout.hSpace.sm,
           SizedBox(
             width: zoneCodeWidth,
             child: Text(
@@ -84,7 +84,7 @@ class const HrZonesReferenceTile() extends StatelessWidget {
               softWrap: false,
             ),
           ),
-          const SizedBox(width: ELayout.spaceSm),
+          ELayout.hSpace.sm,
           Expanded(
             child: Text(
               HrZonePalette.zoneShortNames[zoneIndex],
@@ -93,7 +93,7 @@ class const HrZonesReferenceTile() extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: ELayout.spaceMd),
+          ELayout.hSpace.md,
           Text(
             '$lowerBpm–$upperBpm bpm',
             style: EText.caption.copyWith(color: EColors.textTertiary),

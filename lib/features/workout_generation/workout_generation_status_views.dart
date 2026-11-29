@@ -53,7 +53,7 @@ class _WorkoutGenerationStreamingViewState()
               height: 40,
               child: CircularProgressIndicator(strokeWidth: 3),
             ),
-            const SizedBox(height: ELayout.spaceLg),
+            ELayout.vSpace.lg,
             Text('Thinking about your training...', style: EText.body.medium),
           ],
         ),
@@ -71,7 +71,7 @@ class _WorkoutGenerationStreamingViewState()
             height: 1.5,
           ),
         ),
-        const SizedBox(height: ELayout.spaceMd),
+        ELayout.vSpace.md,
         const SizedBox(
           width: 16,
           height: 16,

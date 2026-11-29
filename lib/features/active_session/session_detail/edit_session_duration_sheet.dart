@@ -56,15 +56,15 @@ class _EditSessionDurationSheetState()
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _dragHandle(),
-          const SizedBox(height: ELayout.spaceLg),
+          ELayout.vSpace.lg,
           Text(
             'Edit duration',
             style: EText.sectionTitle,
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: ELayout.spaceLg),
+          ELayout.vSpace.lg,
           _durationFields(),
-          const SizedBox(height: ELayout.spaceLg),
+          ELayout.vSpace.lg,
           FilledButton(
             onPressed: _canSave ? _save : null,
             child: _saving
@@ -78,7 +78,7 @@ class _EditSessionDurationSheetState()
                   )
                 : const Text('Save'),
           ),
-          const SizedBox(height: ELayout.spaceSm),
+          ELayout.vSpace.sm,
           TextButton(
             onPressed: _saving ? null : () => Navigator.of(context).pop(),
             child: Text(
@@ -106,7 +106,7 @@ class _EditSessionDurationSheetState()
             ),
           ),
         ),
-        const SizedBox(width: ELayout.spaceMd),
+        ELayout.hSpace.md,
         Expanded(
           child: _unitDropdown(
             label: 'Minutes',
@@ -119,7 +119,7 @@ class _EditSessionDurationSheetState()
             ),
           ),
         ),
-        const SizedBox(width: ELayout.spaceMd),
+        ELayout.hSpace.md,
         Expanded(
           child: _unitDropdown(
             label: 'Seconds',
@@ -146,7 +146,7 @@ class _EditSessionDurationSheetState()
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: EText.caption.copyWith(color: EColors.textTertiary)),
-        const SizedBox(height: ELayout.spaceXs),
+        ELayout.vSpace.xs,
         DropdownButtonFormField<int>(
           initialValue: value,
           decoration: EInput.filled(isDense: true),
