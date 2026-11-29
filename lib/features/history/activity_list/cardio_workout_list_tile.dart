@@ -154,7 +154,7 @@ class const CardioWorkoutListTile({required final CardioWorkout workout})
         const SizedBox(width: 3),
         Text(
           'Z${zoneIndex + 1} ${minutes}m $percent%',
-          style: const TextStyle(fontSize: 10, color: EColors.textMuted),
+          style: EText.body.tiny.copyWith(color: EColors.textMuted),
         ),
       ],
     );

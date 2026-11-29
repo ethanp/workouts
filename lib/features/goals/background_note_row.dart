@@ -48,7 +48,7 @@ class const BackgroundNoteRow({
             ),
             child: Row(
               children: [
-                Text(note.category.icon, style: const TextStyle(fontSize: 18)),
+                Text(note.category.icon, style: EText.body.large.copyWith()),
                 const SizedBox(width: ELayout.spaceMd),
                 Expanded(child: _noteContent(linkedGoal, categoryColor)),
               ],
@@ -90,9 +90,8 @@ class const BackgroundNoteRow({
     note.content,
     maxLines: 2,
     overflow: TextOverflow.ellipsis,
-    style: EText.body.medium.copyWith(
+    style: EText.body.small.copyWith(
       color: isArchived ? EColors.textTertiary : EColors.textSecondary,
-      fontSize: 14,
     ),
   );
 
@@ -117,8 +116,7 @@ class const BackgroundNoteRow({
       ),
       child: Text(
         note.category.displayName,
-        style: TextStyle(
-          fontSize: 10,
+        style: EText.body.tiny.copyWith(
           color: categoryColor,
           fontWeight: FontWeight.w500,
         ),
@@ -133,7 +131,7 @@ class const BackgroundNoteRow({
     Flexible(
       child: Text(
         linkedGoal.title,
-        style: EText.caption.copyWith(fontSize: 11, color: EColors.textMuted),
+        style: EText.label.small.copyWith(color: EColors.textMuted),
         overflow: TextOverflow.ellipsis,
       ),
     ),

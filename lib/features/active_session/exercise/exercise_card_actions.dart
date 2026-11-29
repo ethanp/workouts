@@ -151,9 +151,9 @@ class const ExerciseCardActions({
             onPressed: onLogSet,
             child: Text(
               _logSetButtonLabel(isComplete),
-              style: const TextStyle(
+              style: EText.body.medium.copyWith(
                 color: Colors.white,
-                fontSize: 16,
+
                 fontWeight: FontWeight.w600,
               ),
             ),

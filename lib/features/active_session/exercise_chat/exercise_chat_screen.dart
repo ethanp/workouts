@@ -270,8 +270,8 @@ class _ExerciseChatScreenState() extends ConsumerState<ExerciseChatScreen> {
       if (!_scrollController.hasClients) return;
       _scrollController.animateTo(
         _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeOut,
+        duration: EMotion.fast,
+        curve: EMotion.curve,
       );
     });
   }

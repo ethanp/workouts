@@ -94,9 +94,9 @@ class const BackgroundNotesList({
           title: 'Background',
           action: TextButton(
             onPressed: onAddNote,
-            child: const Text(
+            child: Text(
               'Add',
-              style: TextStyle(fontSize: 14, color: EColors.accent),
+              style: EText.body.small.copyWith(color: EColors.accent),
             ),
           ),
         ),
@@ -143,7 +143,7 @@ class const _BackgroundEmptyState({required final VoidCallback onAddNote})
               height: 72,
               decoration: BoxDecoration(
                 color: EColors.accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(ELayout.radiusLg),
               ),
               child: const Icon(
                 Icons.description,

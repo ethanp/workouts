@@ -78,7 +78,7 @@ class _WorkoutPreferencesFormState()
           onTap: () =>
               setState(() => _selectedDuration = isSelected ? null : minutes),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
+            duration: EMotion.fast,
             padding: const EdgeInsets.symmetric(
               horizontal: ELayout.spaceMd,
               vertical: ELayout.spaceSm,
@@ -128,7 +128,7 @@ class _WorkoutPreferencesFormState()
                 }
               }),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
+                duration: EMotion.fast,
                 padding: const EdgeInsets.symmetric(
                   horizontal: ELayout.spaceMd,
                   vertical: ELayout.spaceSm,
@@ -181,7 +181,7 @@ class _WorkoutPreferencesFormState()
                 _selectedLocationId = isSelected ? null : location.id;
               }),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
+                duration: EMotion.fast,
                 margin: const EdgeInsets.only(bottom: ELayout.spaceSm),
                 padding: const EdgeInsets.all(ELayout.spaceMd),
                 decoration: BoxDecoration(

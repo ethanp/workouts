@@ -326,10 +326,7 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
           Expanded(
             child: Text(
               exercise.name,
-              style: EText.body.medium.copyWith(
-                color: EColors.textSecondary,
-                fontSize: 14,
-              ),
+              style: EText.body.small.copyWith(color: EColors.textSecondary),
             ),
           ),
           if (exercise.prescriptionLabel.isNotEmpty)
@@ -403,8 +400,7 @@ class const _BlockTypeBadge({required final WorkoutBlockType type})
       ),
       child: Text(
         type.name.capitalize,
-        style: TextStyle(
-          fontSize: 11,
+        style: EText.label.small.copyWith(
           color: type.color,
           fontWeight: FontWeight.w600,
         ),

@@ -131,7 +131,7 @@ class _GoalFormSheetState() extends State<GoalFormSheet> {
                 ),
                 decoration: BoxDecoration(
                   color: isSelected ? EColors.accent : EColors.surface,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(ELayout.radiusLg),
                   border: Border.all(
                     color: isSelected ? EColors.accent : EColors.borderStrong,
                   ),
@@ -139,8 +139,7 @@ class _GoalFormSheetState() extends State<GoalFormSheet> {
                 alignment: Alignment.center,
                 child: Text(
                   cat.name,
-                  style: TextStyle(
-                    fontSize: 13,
+                  style: EText.body.small.copyWith(
                     color: isSelected ? Colors.white : EColors.textSecondary,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                   ),
@@ -176,8 +175,7 @@ class _GoalFormSheetState() extends State<GoalFormSheet> {
               alignment: Alignment.center,
               child: Text(
                 '$priority',
-                style: TextStyle(
-                  fontSize: 16,
+                style: EText.body.medium.copyWith(
                   fontWeight: FontWeight.w600,
                   color: isSelected ? Colors.white : EColors.textSecondary,
                 ),

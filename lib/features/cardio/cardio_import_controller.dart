@@ -15,39 +15,19 @@ part 'cardio_import_controller.g.dart';
 
 const _log = ELogger('CardioImportController');
 
-class CardioImportProgress {
-  const new({
-    required this.totalWorkouts,
-    required this.processedWorkouts,
-    required this.inProgress,
-    this.writtenWorkouts = 0,
-    this.skippedUnchanged = 0,
-    this.removedWorkouts = 0,
-    this.newWorkouts = 0,
-    this.completedAt,
-    this.status = '',
-  });
-
+class const CardioImportProgress({
+  required final int totalWorkouts,
+  required final int processedWorkouts,
+  required final bool inProgress,
+  final int writtenWorkouts = 0,
+  final int skippedUnchanged = 0,
+  final int removedWorkouts = 0,
+  final int newWorkouts = 0,
+  final DateTime? completedAt,
+  final String status = '',
+}) {
   const new idle()
-    : totalWorkouts = 0,
-      processedWorkouts = 0,
-      writtenWorkouts = 0,
-      skippedUnchanged = 0,
-      removedWorkouts = 0,
-      newWorkouts = 0,
-      inProgress = false,
-      completedAt = null,
-      status = '';
-
-  final int totalWorkouts;
-  final int processedWorkouts;
-  final int writtenWorkouts;
-  final int skippedUnchanged;
-  final int removedWorkouts;
-  final int newWorkouts;
-  final bool inProgress;
-  final DateTime? completedAt;
-  final String status;
+    : this(totalWorkouts: 0, processedWorkouts: 0, inProgress: false);
 
   double get progressFraction {
     if (totalWorkouts <= 0) return 0;

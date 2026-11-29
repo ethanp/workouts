@@ -109,10 +109,7 @@ class _MetricTrendChartState() extends State<MetricTrendChart> {
           const SizedBox(width: 6),
           Text(
             metricTrend.label,
-            style: EText.caption.copyWith(
-              color: EColors.textTertiary,
-              fontSize: 10,
-            ),
+            style: EText.body.tiny.copyWith(color: EColors.textTertiary),
           ),
         ],
       ),
@@ -127,7 +124,7 @@ class _MetricTrendChartState() extends State<MetricTrendChart> {
         padding: const EdgeInsets.only(left: ELayout.spaceMd),
         child: Text(
           latest,
-          style: EText.caption.copyWith(color: EColors.textMuted, fontSize: 10),
+          style: EText.body.tiny.copyWith(color: EColors.textMuted),
         ),
       ),
     );
@@ -141,7 +138,7 @@ class _MetricTrendChartState() extends State<MetricTrendChart> {
         padding: const EdgeInsets.only(left: ELayout.spaceSm),
         child: Text(
           slope,
-          style: EText.caption.copyWith(color: EColors.textMuted, fontSize: 10),
+          style: EText.body.tiny.copyWith(color: EColors.textMuted),
         ),
       ),
     );

@@ -74,8 +74,8 @@ class const SameTypeMetric({
       };
 
   String captionFor(CardioWorkout workout) {
-    final value = valueOf(workout);
-    return value == null ? '—' : format(value);
+    final metricValue = valueOf(workout);
+    return metricValue == null ? '—' : format(metricValue);
   }
 
   List<double> valuesAcross(List<CardioWorkout> workouts) => [

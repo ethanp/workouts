@@ -108,7 +108,7 @@ class const PolarizationScrubDetailPanel({required final WeekZoneData? week})
           ),
           Text(
             range,
-            style: const TextStyle(fontSize: 8, color: EColors.textMuted),
+            style: EText.body.tiny.copyWith(color: EColors.textMuted),
           ),
         ],
       ),

@@ -151,12 +151,11 @@ class _NoteFormSheetState() extends State<NoteFormSheet> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(cat.icon, style: const TextStyle(fontSize: 14)),
+            Text(cat.icon, style: EText.body.small.copyWith()),
             const SizedBox(width: ELayout.spaceXs),
             Text(
               cat.displayName,
-              style: TextStyle(
-                fontSize: 13,
+              style: EText.body.small.copyWith(
                 color: isSelected ? Colors.white : EColors.textSecondary,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
               ),

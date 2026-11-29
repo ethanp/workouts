@@ -225,8 +225,8 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
   void _goToBlock(int blockIndex) {
     _pageController.animateToPage(
       blockIndex,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
+      duration: EMotion.emphasized,
+      curve: EMotion.curve,
     );
   }
 

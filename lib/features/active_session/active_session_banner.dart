@@ -55,9 +55,9 @@ class const ActiveSessionBanner({required final Widget child})
   Widget _pausedOrActive(Session session) {
     return Text(
       session.isPaused ? 'Workout Paused' : 'Workout Active',
-      style: const TextStyle(
+      style: EText.body.small.copyWith(
         color: Colors.white,
-        fontSize: 14,
+
         fontWeight: FontWeight.w600,
       ),
     );
@@ -66,9 +66,9 @@ class const ActiveSessionBanner({required final Widget child})
   Widget _elapsedTime(Session session) {
     return Text(
       '${_elapsed(session).formattedClock} elapsed',
-      style: const TextStyle(
+      style: EText.label.small.copyWith(
         color: Colors.white,
-        fontSize: 12,
+
         fontWeight: FontWeight.w400,
       ),
     );
@@ -77,11 +77,11 @@ class const ActiveSessionBanner({required final Widget child})
   Widget _openButton(WidgetRef ref) {
     return TextButton(
       onPressed: () => ref.read(sessionUIVisibilityProvider.notifier).show(),
-      child: const Text(
+      child: Text(
         'Open',
-        style: TextStyle(
+        style: EText.body.small.copyWith(
           color: Colors.white,
-          fontSize: 14,
+
           fontWeight: FontWeight.w600,
         ),
       ),

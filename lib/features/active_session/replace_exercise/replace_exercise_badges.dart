@@ -34,9 +34,9 @@ class const ReplaceExerciseModalityBadge({
       ),
       child: Text(
         modality.name,
-        style: EText.caption.copyWith(
+        style: EText.body.tiny.copyWith(
           color: EColors.textTertiary,
-          fontSize: 10,
+
           fontWeight: FontWeight.w500,
         ),
       ),
@@ -109,9 +109,9 @@ class const ReplaceExerciseNewBadge() extends StatelessWidget {
       ),
       child: Text(
         'NEW',
-        style: EText.caption.copyWith(
+        style: EText.body.tiny.copyWith(
           color: EColors.accent,
-          fontSize: 10,
+
           fontWeight: FontWeight.w600,
           letterSpacing: 0.5,
         ),

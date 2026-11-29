@@ -79,9 +79,9 @@ class const SessionSummaryCard({
             ),
             onPressed: onEditDuration,
             icon: const Icon(Icons.edit, size: 14),
-            label: const Text(
+            label: Text(
               'Edit',
-              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              style: EText.body.small.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -120,9 +120,9 @@ class const SessionSummaryCard({
       ),
       child: Text(
         isComplete ? 'Completed' : 'In Progress',
-        style: const TextStyle(
+        style: EText.label.small.copyWith(
           color: Colors.white,
-          fontSize: 12,
+
           fontWeight: FontWeight.w600,
         ),
       ),

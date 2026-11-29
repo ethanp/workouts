@@ -36,9 +36,9 @@ class const GoalsList({
         title: 'Goals',
         action: TextButton(
           onPressed: onAddGoal,
-          child: const Text(
+          child: Text(
             'Add',
-            style: TextStyle(fontSize: 14, color: EColors.accent),
+            style: EText.body.small.copyWith(color: EColors.accent),
           ),
         ),
       ),

@@ -66,10 +66,8 @@ class _WorkoutGenerationStreamingViewState()
       children: [
         Text(
           widget.partialText,
-          style: EText.body.medium.copyWith(
+          style: EText.mono.copyWith(
             color: EColors.textSecondary,
-            fontFamily: 'Menlo',
-            fontSize: 12,
             height: 1.5,
           ),
         ),

@@ -43,7 +43,7 @@ class const _EmptyView() extends StatelessWidget {
               height: 72,
               decoration: BoxDecoration(
                 color: EColors.accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(ELayout.radiusLg),
               ),
               child: const Icon(
                 Icons.location_on_outlined,

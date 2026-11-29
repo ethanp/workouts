@@ -274,10 +274,7 @@ class const HistoryChartsTab() extends ConsumerWidget {
               const SizedBox(width: 4),
               Text(
                 'Reset zoom',
-                style: EText.caption.copyWith(
-                  color: EColors.accent,
-                  fontSize: 11,
-                ),
+                style: EText.label.small.copyWith(color: EColors.accent),
               ),
             ],
           ),

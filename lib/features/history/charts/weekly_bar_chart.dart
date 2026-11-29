@@ -214,8 +214,7 @@ class _WeeklyBarChartState() extends State<WeeklyBarChart> {
         children: [
           Text(
             goalLine.label,
-            style: TextStyle(
-              fontSize: 8,
+            style: EText.body.tiny.copyWith(
               color: goalLine.color.withValues(alpha: 0.6),
             ),
           ),
@@ -279,8 +278,7 @@ class _WeeklyBarChartState() extends State<WeeklyBarChart> {
                     right: -12,
                     child: Text(
                       _formatValue(week.value),
-                      style: TextStyle(
-                        fontSize: 9,
+                      style: EText.body.tiny.copyWith(
                         color: EColors.textSecondary,
                         fontWeight: FontWeight.w600,
                       ),
@@ -346,8 +344,7 @@ class _WeeklyBarChartState() extends State<WeeklyBarChart> {
                       child: Text(
                         widget.weeks[weekIndex].label,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 9,
+                        style: EText.body.tiny.copyWith(
                           color: widget.weeks[weekIndex].isCurrent
                               ? EColors.accent
                               : EColors.textMuted,

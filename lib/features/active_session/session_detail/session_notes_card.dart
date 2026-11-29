@@ -55,10 +55,7 @@ class const SessionNotesCard({required final List<SessionNote> notes})
               color: note.noteType.color.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(ELayout.radiusSm),
             ),
-            child: Text(
-              note.noteType.icon,
-              style: const TextStyle(fontSize: 14),
-            ),
+            child: Text(note.noteType.icon, style: EText.body.small.copyWith()),
           ),
           const SizedBox(width: ELayout.spaceSm),
           Expanded(

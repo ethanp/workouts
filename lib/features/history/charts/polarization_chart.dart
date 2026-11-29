@@ -315,7 +315,9 @@ class _PolarizationChartState() extends State<PolarizationChart> {
         children: [
           Text(
             label,
-            style: TextStyle(fontSize: 8, color: color.withValues(alpha: 0.6)),
+            style: EText.body.tiny.copyWith(
+              color: color.withValues(alpha: 0.6),
+            ),
           ),
           Container(height: 1, color: color.withValues(alpha: 0.35)),
         ],
@@ -506,8 +508,7 @@ class _PolarizationChartState() extends State<PolarizationChart> {
   }
 
   TextStyle _weekLabelStyle(WeekZoneData week) {
-    return TextStyle(
-      fontSize: 9,
+    return EText.body.tiny.copyWith(
       color: week.isCurrent ? EColors.accent : EColors.textMuted,
       fontWeight: week.isCurrent ? FontWeight.w600 : FontWeight.normal,
     );

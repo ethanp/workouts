@@ -58,7 +58,7 @@ class const CardioRouteMapCard({
             options: MapOptions(
               initialCameraFit: CameraFit.coordinates(
                 coordinates: routeLatLngPoints,
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(ELayout.spaceXl),
               ),
             ),
             children: [

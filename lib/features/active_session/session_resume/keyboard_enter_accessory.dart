@@ -17,7 +17,7 @@ class const KeyboardEnterAccessory({
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 44,
+          height: 32,
           child: Row(
             children: [
               const Spacer(),

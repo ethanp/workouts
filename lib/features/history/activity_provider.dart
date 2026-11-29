@@ -228,9 +228,11 @@ class MetricsBackfillController() extends _$MetricsBackfillController {
   Future<void> runBackfill({
     void Function(int done, int total)? onZoneProgress,
   }) {
-    final existing = _inFlight;
-    if (existing != null) {
-      return existing.then((_) => runBackfill(onZoneProgress: onZoneProgress));
+    final backfillInFlight = _inFlight;
+    if (backfillInFlight != null) {
+      return backfillInFlight.then(
+        (_) => runBackfill(onZoneProgress: onZoneProgress),
+      );
     }
     final flight = _computeZones(onZoneProgress);
     _inFlight = flight;

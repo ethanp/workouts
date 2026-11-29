@@ -16,7 +16,7 @@ class const GoalsEmptyState({required final VoidCallback onAddGoal})
               height: 72,
               decoration: BoxDecoration(
                 color: EColors.accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(ELayout.radiusLg),
               ),
               child: const Icon(Icons.flag, size: 32, color: EColors.accent),
             ),

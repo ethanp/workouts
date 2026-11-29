@@ -118,10 +118,7 @@ class const GoalCard({
     const SizedBox(width: ELayout.spaceSm),
     const Icon(Icons.verified, size: 13, color: EColors.success),
     const SizedBox(width: 3),
-    Text(
-      'Achieved',
-      style: EText.caption.copyWith(fontSize: 12, color: EColors.success),
-    ),
+    Text('Achieved', style: EText.label.small.copyWith(color: EColors.success)),
   ];
 
   List<Widget> _pausedBadge() => [
@@ -130,7 +127,7 @@ class const GoalCard({
     const SizedBox(width: 3),
     Text(
       'Archived',
-      style: EText.caption.copyWith(fontSize: 12, color: EColors.textMuted),
+      style: EText.label.small.copyWith(color: EColors.textMuted),
     ),
   ];
 
@@ -251,8 +248,7 @@ class const _CategoryPill({
       ),
       child: Text(
         label,
-        style: TextStyle(
-          fontSize: 11,
+        style: EText.label.small.copyWith(
           color: effectiveColor,
           fontWeight: FontWeight.w500,
         ),

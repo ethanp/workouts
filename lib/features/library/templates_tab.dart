@@ -165,8 +165,7 @@ class const _TemplateCard({required final WorkoutTemplate template})
       ),
       child: Text(
         label,
-        style: const TextStyle(
-          fontSize: 11,
+        style: EText.label.small.copyWith(
           color: EColors.textMuted,
           fontWeight: FontWeight.w400,
         ),
@@ -190,7 +189,7 @@ class const _EmptyState({required final VoidCallback onTemplateAddRequested})
               height: 72,
               decoration: BoxDecoration(
                 color: EColors.accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(ELayout.radiusLg),
               ),
               child: const Icon(Icons.layers, size: 32, color: EColors.accent),
             ),

@@ -125,9 +125,9 @@ class const WorkoutOptionCard({
       ),
       child: Text(
         option.goal.toUpperCase(),
-        style: EText.caption.copyWith(
+        style: EText.body.tiny.copyWith(
           fontWeight: FontWeight.bold,
-          fontSize: 10,
+
           letterSpacing: 0.5,
         ),
       ),

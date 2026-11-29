@@ -73,9 +73,9 @@ class MetricTrendPainter({
     final textPainter = TextPainter(
       text: TextSpan(
         text: text,
-        style: TextStyle(
+        style: EText.body.tiny.copyWith(
           color: color,
-          fontSize: 9,
+
           fontWeight: FontWeight.w600,
         ),
       ),

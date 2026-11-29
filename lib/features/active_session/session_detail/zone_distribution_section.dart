@@ -72,7 +72,7 @@ class const ZoneBreakdown({required final List<HeartRateSample> samples})
       children: [
         Text(
           'Shown as Aerobic Base · Gray Zone · VO₂max — metabolic context only.',
-          style: EText.caption.copyWith(color: EColors.textMuted, fontSize: 11),
+          style: EText.label.small.copyWith(color: EColors.textMuted),
         ),
         const SizedBox(height: ELayout.spaceSm),
         ClipRRect(
@@ -124,10 +124,7 @@ class const ZoneBreakdown({required final List<HeartRateSample> samples})
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(ELayout.radiusSm),
       ),
-      child: Text(
-        label,
-        style: EText.caption.copyWith(color: color, fontSize: 11),
-      ),
+      child: Text(label, style: EText.label.small.copyWith(color: color)),
     );
   }
 

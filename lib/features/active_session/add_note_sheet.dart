@@ -113,7 +113,7 @@ class _AddNoteSheetState() extends ConsumerState<AddNoteSheet> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(type.icon, style: const TextStyle(fontSize: 16)),
+                Text(type.icon, style: EText.body.medium.copyWith()),
                 const SizedBox(width: ELayout.spaceXs),
                 Text(
                   type.displayName,

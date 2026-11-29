@@ -134,9 +134,8 @@ class const WorkoutPolarizationCard({
         children: [
           Text(
             '$percent%',
-            style: EText.section.copyWith(
+            style: EText.label.medium.copyWith(
               color: HrZonePalette.zoneColors[zoneIndex],
-              fontSize: 14,
             ),
           ),
           const SizedBox(height: 2),
@@ -147,10 +146,7 @@ class const WorkoutPolarizationCard({
           const SizedBox(height: 1),
           Text(
             HrZonePalette.zoneNames[zoneIndex],
-            style: EText.caption.copyWith(
-              color: EColors.textMuted,
-              fontSize: 10,
-            ),
+            style: EText.body.tiny.copyWith(color: EColors.textMuted),
             textAlign: TextAlign.center,
           ),
         ],

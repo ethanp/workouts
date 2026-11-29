@@ -304,8 +304,7 @@ class const _ExerciseRow({required final WorkoutExercise exercise})
           benefitCount == 0
               ? 'No benefits'
               : '$benefitCount ${benefitCount == 1 ? 'benefit' : 'benefits'}',
-          style: EText.caption.copyWith(
-            fontSize: 12,
+          style: EText.label.small.copyWith(
             color: benefitCount == 0 ? EColors.textMuted : EColors.textTertiary,
           ),
         ),
@@ -349,10 +348,7 @@ class const _UnilateralToggle({required final WorkoutExercise exercise})
         children: [
           Text(
             'Unilateral',
-            style: EText.caption.copyWith(
-              fontSize: 11,
-              color: EColors.textTertiary,
-            ),
+            style: EText.label.small.copyWith(color: EColors.textTertiary),
           ),
           const SizedBox(width: ELayout.spaceXs),
           Transform.scale(
@@ -387,8 +383,7 @@ class const _SetMetricsPill({required final String label})
       ),
       child: Text(
         label,
-        style: const TextStyle(
-          fontSize: 10,
+        style: EText.body.tiny.copyWith(
           color: EColors.accent,
           fontWeight: FontWeight.w500,
         ),
@@ -433,8 +428,7 @@ class const _ModalityPill({required final ExerciseModality modality})
       ),
       child: Text(
         modality.name,
-        style: const TextStyle(
-          fontSize: 10,
+        style: EText.body.tiny.copyWith(
           color: EColors.textTertiary,
           fontWeight: FontWeight.w500,
         ),

@@ -280,7 +280,7 @@ class _ExercisePickerBodyState() extends State<_ExercisePickerBody> {
           const SizedBox(width: 2),
           Text(
             '$count',
-            style: EText.caption.copyWith(color: EColors.warning, fontSize: 10),
+            style: EText.body.tiny.copyWith(color: EColors.warning),
           ),
         ],
       ),

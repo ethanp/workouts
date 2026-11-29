@@ -31,23 +31,23 @@ void main() {
       );
       final exercise = _exercise(plannedSets: const [sibling]);
 
-      final result = PlannedSet.newWarmup(exercise: exercise, sibling: sibling);
+      final warmupSet = PlannedSet.newWarmup(exercise: exercise, sibling: sibling);
 
-      expect(result.type, PlannedSetType.warmup);
-      expect(result.reps, 5);
-      expect(result.weight, const Weight.kilograms(40));
+      expect(warmupSet.type, PlannedSetType.warmup);
+      expect(warmupSet.reps, 5);
+      expect(warmupSet.weight, const Weight.kilograms(40));
     });
 
     test('coerces a working sibling to warmup type', () {
       const workingSibling = PlannedSet(reps: 8, weight: Weight.kilograms(20));
 
-      final result = PlannedSet.newWarmup(
+      final warmupSet = PlannedSet.newWarmup(
         exercise: _exercise(plannedSets: const [workingSibling]),
         sibling: workingSibling,
       );
 
-      expect(result.type, PlannedSetType.warmup);
-      expect(result.reps, 8);
+      expect(warmupSet.type, PlannedSetType.warmup);
+      expect(warmupSet.reps, 8);
     });
 
     test(
@@ -60,12 +60,12 @@ void main() {
         );
         final exercise = _exercise(plannedSets: const [workingSet]);
 
-        final result = PlannedSet.newWarmup(exercise: exercise);
+        final warmupSet = PlannedSet.newWarmup(exercise: exercise);
 
-        expect(result.type, PlannedSetType.warmup);
-        expect(result.reps, 5);
-        expect(result.weight, isNull);
-        expect(result.targetIntensity, isNull);
+        expect(warmupSet.type, PlannedSetType.warmup);
+        expect(warmupSet.reps, 5);
+        expect(warmupSet.weight, isNull);
+        expect(warmupSet.targetIntensity, isNull);
       },
     );
 
@@ -75,11 +75,11 @@ void main() {
         setMetricsStyle: ExerciseSetMetricsStyle.repsAndWeight,
       );
 
-      final result = PlannedSet.newWarmup(exercise: exercise);
+      final warmupSet = PlannedSet.newWarmup(exercise: exercise);
 
-      expect(result.type, PlannedSetType.warmup);
-      expect(result.reps, 8);
-      expect(result.duration, isNull);
+      expect(warmupSet.type, PlannedSetType.warmup);
+      expect(warmupSet.reps, 8);
+      expect(warmupSet.duration, isNull);
     });
 
     test('falls back to workDuration for empty timed-modality exercises', () {
@@ -89,11 +89,11 @@ void main() {
         workDuration: const Duration(seconds: 45),
       );
 
-      final result = PlannedSet.newWarmup(exercise: exercise);
+      final warmupSet = PlannedSet.newWarmup(exercise: exercise);
 
-      expect(result.type, PlannedSetType.warmup);
-      expect(result.reps, isNull);
-      expect(result.duration, const Duration(seconds: 45));
+      expect(warmupSet.type, PlannedSetType.warmup);
+      expect(warmupSet.reps, isNull);
+      expect(warmupSet.duration, const Duration(seconds: 45));
     });
 
     test('falls back to 30s when timed exercise has no workDuration', () {
@@ -102,9 +102,9 @@ void main() {
         setMetricsStyle: ExerciseSetMetricsStyle.durationOnly,
       );
 
-      final result = PlannedSet.newWarmup(exercise: exercise);
+      final warmupSet = PlannedSet.newWarmup(exercise: exercise);
 
-      expect(result.duration, const Duration(seconds: 30));
+      expect(warmupSet.duration, const Duration(seconds: 30));
     });
   });
 

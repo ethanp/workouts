@@ -115,9 +115,9 @@ class RollingDailyPainter({
     final textPainter = TextPainter(
       text: TextSpan(
         text: goal.label,
-        style: TextStyle(
+        style: EText.body.tiny.copyWith(
           color: goal.color.withValues(alpha: 0.7),
-          fontSize: 8,
+
           fontWeight: FontWeight.w600,
         ),
       ),

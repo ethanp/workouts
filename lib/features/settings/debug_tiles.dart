@@ -6,6 +6,9 @@ import 'package:workouts/features/cardio/cardio_import_controller.dart';
 import 'package:workouts/providers/health_kit_provider.dart';
 import 'package:workouts/services/backend/service_urls.dart';
 import 'package:ethan_sync/ethan_sync.dart';
+import 'package:ethan_utils/ethan_utils.dart';
+
+const _log = ELogger('DebugTiles');
 
 class const CardioImportSnapshot({
   required final int localWorkouts,
@@ -235,7 +238,9 @@ class _SyncDebugTileState() extends ConsumerState<SyncDebugTile> {
             }
           }
         }
-      } catch (_) {}
+      } catch (error, stackTrace) {
+        _log.warn('Server workout count unavailable', error, stackTrace);
+      }
 
       if (mounted) {
         setState(() {
@@ -244,7 +249,9 @@ class _SyncDebugTileState() extends ConsumerState<SyncDebugTile> {
           _countsFetchedAt = DateTime.now();
         });
       }
-    } catch (_) {}
+    } catch (error, stackTrace) {
+      _log.warn('Local workout count failed', error, stackTrace);
+    }
   }
 
   Future<void> _forceReconnect() async {

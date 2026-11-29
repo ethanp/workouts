@@ -173,8 +173,8 @@ class _BlockViewState() extends ConsumerState<BlockView> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         Scrollable.ensureVisible(
           key!.currentContext!,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
+          duration: EMotion.emphasized,
+          curve: EMotion.curve,
           alignment: 0.15,
         );
       });

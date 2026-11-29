@@ -59,16 +59,16 @@ class const DismissibleActivityTile({
         color: EColors.danger,
         borderRadius: BorderRadius.circular(ELayout.radiusMd),
       ),
-      child: const Column(
+      child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.delete, color: Colors.white, size: 28),
-          SizedBox(height: ELayout.spaceXs),
+          const Icon(Icons.delete, color: Colors.white, size: 28),
+          const SizedBox(height: ELayout.spaceXs),
           Text(
             'Delete',
-            style: TextStyle(
+            style: EText.label.small.copyWith(
               color: Colors.white,
-              fontSize: 12,
+
               fontWeight: FontWeight.w600,
             ),
           ),

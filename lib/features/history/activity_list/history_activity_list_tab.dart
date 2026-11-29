@@ -84,12 +84,12 @@ class const HistoryActivityListTab({
     WidgetRef ref,
     List<ActivityItem> items,
   ) {
-    return ListView.separated(
+    return EDatedHistoryList<ActivityItem>(
+      items: items,
+      dateOf: (item) => item.startedAt,
+      itemBuilder: (context, item) => _buildActivityTile(context, ref, item),
+      separatorHeight: ELayout.spaceSm,
       padding: ELayout.pagePadding.plusBottomInset(context),
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: ELayout.spaceSm),
-      itemBuilder: (context, index) =>
-          _buildActivityTile(context, ref, items[index]),
     );
   }
 

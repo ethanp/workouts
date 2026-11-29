@@ -128,7 +128,7 @@ class SessionExerciseStore(
   }
 
   Future<int> _nextExerciseIndexIn(String blockId) async {
-    final rows = await _powerSync.getAll(
+    final lastExerciseIndexRows = await _powerSync.getAll(
       '''
       SELECT exercise_index FROM session_block_exercises
       WHERE block_id = ?
@@ -137,7 +137,9 @@ class SessionExerciseStore(
       ''',
       [blockId],
     );
-    return rows.isEmpty ? 0 : (rows.first['exercise_index'] as int) + 1;
+    return lastExerciseIndexRows.isEmpty
+        ? 0
+        : (lastExerciseIndexRows.first['exercise_index'] as int) + 1;
   }
 
   Future<void> _insertExerciseRow({
