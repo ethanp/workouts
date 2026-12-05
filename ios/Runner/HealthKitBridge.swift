@@ -86,7 +86,8 @@ final class HealthKitBridge {
   }
 
   private static let cardioActivityTypes: [HKWorkoutActivityType] = [
-    .running, .walking, .cycling, .elliptical, .stairClimbing, .rowing
+    .running, .walking, .cycling, .elliptical, .stairClimbing, .rowing,
+    .functionalStrengthTraining
   ]
 
   func countCardioWorkouts(completion: @escaping (Int, Error?) -> Void) {
@@ -637,6 +638,7 @@ final class HealthKitBridge {
     case .elliptical: return "elliptical"
     case .stairClimbing: return "stairClimbing"
     case .rowing: return "rowing"
+    case .functionalStrengthTraining: return "functionalStrength"
     default: return "outdoorRun"
     }
   }
@@ -1516,6 +1518,7 @@ final class HealthKitBridge {
     case .elliptical: return "elliptical"
     case .stairClimbing: return "stairClimbing"
     case .rowing: return "rowing"
+    case .functionalStrengthTraining: return "functionalStrengthTraining"
     case .cycling: return "cycling"
     case .hiking: return "hiking"
     case .coreTraining: return "coreTraining"

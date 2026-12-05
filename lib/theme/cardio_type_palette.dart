@@ -13,5 +13,6 @@ extension CardioTypeColor on CardioType {
     CardioType.elliptical => const Color(0xFFFF9F0A),
     CardioType.stairClimbing => EColors.success,
     CardioType.rowing => const Color(0xFF64D2FF),
+    CardioType.functionalStrength => const Color(0xFFAC8E68),
   };
 }

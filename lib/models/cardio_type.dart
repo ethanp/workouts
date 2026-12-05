@@ -49,6 +49,11 @@ enum CardioType({
     primaryWork: CardioPrimaryWork.machineDistanceAndMets,
     hasDistance: false,
     hasRoute: false,
+  ),
+  functionalStrength(
+    primaryWork: CardioPrimaryWork.machineDistanceAndMets,
+    hasDistance: false,
+    hasRoute: false,
   );
 
   final CardioPrimaryWork primaryWork;

@@ -164,28 +164,10 @@ class _InfluenceCardState() extends ConsumerState<InfluenceCard> {
             ),
           ),
           ELayout.vSpace.sm,
-          ...principles.map(
-            (principle) => Padding(
-              padding: const EdgeInsets.only(bottom: ELayout.spaceXs),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '•',
-                    style: EText.body.medium.copyWith(color: EColors.accent),
-                  ),
-                  ELayout.hSpace.sm,
-                  Expanded(
-                    child: Text(
-                      principle,
-                      style: EText.body.medium.copyWith(
-                        color: EColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          EBulletList(
+            bullets: principles,
+            bulletColor: EColors.accent,
+            style: EText.body.medium.copyWith(color: EColors.textSecondary),
           ),
         ],
       ),
