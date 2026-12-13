@@ -28,6 +28,8 @@ import 'package:workouts/services/llm/llm_workout_stream.dart';
 part 'llm_service.g.dart';
 
 const _log = ELogger('LlmService');
+const _model = 'gpt-6-luna';
+const _workoutCompletionTokenLimit = 6000;
 
 class LlmService({
   required final String proxyUrl,
@@ -63,6 +65,7 @@ class LlmService({
       systemPrompt: prompt.buildSystemPrompt(),
       userPrompt: prompt.buildUserPrompt(context, userFeedback),
       httpClient: client,
+      maxCompletionTokens: _workoutCompletionTokenLimit,
       failedLabel: 'Request failed',
     );
     return const LlmResponseParser().parseWorkoutResponse(body);
@@ -85,7 +88,7 @@ class LlmService({
           },
         ],
         httpClient: httpClient,
-        maxTokens: 2000,
+        maxTokens: _workoutCompletionTokenLimit,
         jsonObject: true,
         failedLabel: 'Streaming failed',
       ),
@@ -230,6 +233,7 @@ class LlmService({
     required String systemPrompt,
     required String userPrompt,
     http.Client? httpClient,
+    int maxCompletionTokens = 2000,
     required String failedLabel,
   }) async {
     final url = '$proxyUrl/v1/chat/completions';
@@ -242,13 +246,14 @@ class LlmService({
             Uri.parse(url),
             headers: _proxyHeaders,
             body: jsonEncode({
-              'model': 'gpt-4o-mini',
+              'model': _model,
+              'reasoning_effort': 'none',
               'messages': [
                 {'role': 'system', 'content': systemPrompt},
                 {'role': 'user', 'content': userPrompt},
               ],
               'response_format': {'type': 'json_object'},
-              'max_tokens': 2000,
+              'max_completion_tokens': maxCompletionTokens,
             }),
           )
           .timeout(const Duration(seconds: 60));
@@ -277,10 +282,11 @@ class LlmService({
         http.Request('POST', Uri.parse('$proxyUrl/v1/chat/completions'))
           ..headers.addAll(_proxyHeaders)
           ..body = jsonEncode({
-            'model': 'gpt-4o-mini',
+            'model': _model,
+            'reasoning_effort': 'none',
             'messages': messages,
             if (jsonObject) 'response_format': {'type': 'json_object'},
-            'max_tokens': maxTokens,
+            'max_completion_tokens': maxTokens,
             'stream': true,
           });
 

@@ -166,6 +166,7 @@ class _InfluenceCardState() extends ConsumerState<InfluenceCard> {
           ELayout.vSpace.sm,
           EBulletList(
             bullets: principles,
+            selectable: false,
             bulletColor: EColors.accent,
             style: EText.body.medium.copyWith(color: EColors.textSecondary),
           ),
