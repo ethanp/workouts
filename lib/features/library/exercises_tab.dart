@@ -367,7 +367,6 @@ class const _UnilateralToggle({required final WorkoutExercise exercise})
     final powerSync = await ref.read(powerSyncDatabaseProvider.future);
     final store = LibraryExerciseStore(powerSync);
     await store.upsert(exercise.copyWith(isUnilateral: next));
-    ref.invalidate(allExercisesProvider);
   }
 }
 

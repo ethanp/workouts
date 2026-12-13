@@ -9,7 +9,6 @@ import 'package:workouts/features/history/activity_list/dismissible_activity_til
 import 'package:workouts/features/history/activity_list/empty_activity_placeholder.dart';
 import 'package:workouts/features/history/activity_list/session_list_tile.dart';
 import 'package:workouts/features/history/activity_provider.dart';
-import 'package:workouts/features/history/history_provider.dart';
 import 'package:workouts/models/activity_item.dart';
 import 'package:workouts/models/cardio_type.dart';
 import 'package:workouts/models/cardio_workout.dart';
@@ -155,11 +154,13 @@ class const HistoryActivityListTab({
 
   Future<void> _deleteSession(WidgetRef ref, Session session) async {
     final repository = ref.read(sessionRepositoryPowerSyncProvider);
+    // Deleting removes this tile, so its ref may be unmounted by the time
+    // discardSession finishes; the container outlives every widget.
+    final ProviderContainer container = ProviderScope.containerOf(ref.context);
     await repository.discardSession(session.id);
-    ref.invalidate(sessionHistoryProvider);
-    final activeSession = ref.read(activeSessionProvider).value;
+    final Session? activeSession = container.read(activeSessionProvider).value;
     if (activeSession?.id == session.id) {
-      ref.read(activeSessionProvider.notifier).discard();
+      container.read(activeSessionProvider.notifier).discard();
     }
   }
 
