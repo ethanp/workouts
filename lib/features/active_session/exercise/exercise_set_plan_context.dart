@@ -19,16 +19,8 @@ class const ExerciseSetPlanContext({
   bool get isFullyLogged =>
       plannedSetCount > 0 && loggedSetCount >= plannedSetCount;
 
-  /// The planned set definition for the next logged "side" of this exercise.
-  /// Bilateral exercises (sidesPerSet = 1) map 1:1; unilateral exercises map
-  /// every two logged sides back to the same underlying definition, so both
-  /// sides of a 1x20s split squat hold draw their target from `plannedSets[0]`.
-  PlannedSet? get nextPlannedSet {
-    final int sideIndex = exerciseLogs.length;
-    final int plannedSetIndex = sideIndex ~/ exercise.sidesPerSet;
-    if (plannedSetIndex >= exercise.plannedSets.length) return null;
-    return exercise.plannedSets[plannedSetIndex];
-  }
+  PlannedSet? get nextPlannedSet =>
+      exercise.plannedSetForLogIndex(loggedSetCount);
 
   /// 1-based index of the side currently being prepared (1 for bilateral
   /// exercises, 1 or 2 for unilateral). Drives the "Side N of 2" caption.

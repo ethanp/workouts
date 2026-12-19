@@ -1,85 +1,98 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:ethan_ui/ethan_ui.dart';
+import 'package:ethan_utils/ethan_utils.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/workout_exercise.dart';
 
 class const SessionSetLogRow({
-  required final SessionSetLog log,
   required final WorkoutExercise exercise,
+  required final int setIndex,
+  final SessionSetLog? log,
+  final bool isNext = false,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final PlannedSet? plannedSet = exercise.plannedSetForLogIndex(setIndex);
+    final String label = _setLabel(plannedSet);
+    final String details = _details(plannedSet);
     return Padding(
-      padding: const EdgeInsets.only(bottom: ELayout.spaceXs),
+      padding: const EdgeInsets.symmetric(vertical: ELayout.spaceXs),
       child: Row(
         children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: const BoxDecoration(
-              color: EColors.textMuted,
-              shape: BoxShape.circle,
-            ),
-          ),
+          _statusIcon(),
+          ELayout.hSpace.xs,
+          Expanded(flex: 3, child: _cell(label)),
           ELayout.hSpace.sm,
-          Expanded(
-            child: Text(
-              'Set ${log.setIndex + 1}: ${_details().join(' · ')}',
-              style: EText.body.medium.copyWith(color: EColors.textTertiary),
-            ),
-          ),
+          Expanded(flex: 2, child: _cell(details, align: TextAlign.end)),
         ],
       ),
     );
   }
 
-  List<String> _details() {
-    final plannedSet = _plannedSet;
-    final details = <String>[];
-
-    if (plannedSet != null) details.add(plannedSet.type.name);
-    if (log.weight != null) {
-      details.add(log.weight!.formatFor(exercise));
-    }
-    if (log.reps != null) details.add('${log.reps} reps');
-    if (log.duration != null) details.add(_durationLabel(log.duration!));
-    if (log.unitRemaining != null) {
-      details.add('${log.unitRemaining} left in tank');
-    }
-    if (plannedSet != null && !_matchesPlan(plannedSet)) {
-      details.add('planned ${_plannedSetLabel(plannedSet)}');
-    }
-
-    return details;
+  Widget _statusIcon() {
+    final (IconData icon, Color color, String label) = switch ((log, isNext)) {
+      (SessionSetLog(), _) => (
+        Icons.check_circle_outline,
+        EColors.success,
+        'Logged',
+      ),
+      (null, true) => (Icons.radio_button_checked, EColors.accent, 'Next'),
+      _ => (Icons.radio_button_unchecked, EColors.textMuted, 'Planned'),
+    };
+    return Tooltip(
+      message: label,
+      child: Icon(icon, size: 16, color: color),
+    );
   }
 
-  PlannedSet? get _plannedSet {
-    if (log.setIndex >= exercise.plannedSets.length) return null;
-    return exercise.plannedSets[log.setIndex];
+  Widget _cell(String value, {TextAlign? align}) => Tooltip(
+    message: value,
+    child: Text(
+      value,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: align,
+      style: EText.caption.copyWith(color: EColors.textSecondary),
+    ),
+  );
+
+  String _setLabel(PlannedSet? plannedSet) {
+    final bool extra = setIndex >= exercise.effectiveTargetSets;
+    final int index = extra
+        ? setIndex - exercise.effectiveTargetSets
+        : setIndex;
+    final int setNumber = index ~/ exercise.sidesPerSet + 1;
+    return [
+      '${extra ? 'Extra' : 'Set'} $setNumber',
+      if (exercise.isUnilateral) 'Side ${index % exercise.sidesPerSet + 1}',
+      if (!extra) plannedSet?.isWarmup == true ? 'Warmup' : 'Working',
+    ].join(' · ');
   }
 
-  bool _matchesPlan(PlannedSet plannedSet) {
-    return log.reps == plannedSet.reps &&
-        log.weight == plannedSet.weight &&
-        log.duration == plannedSet.duration;
-  }
+  String _details(PlannedSet? plannedSet) {
+    final entry = log;
+    final List<String> target = [
+      if (plannedSet?.reps case final int reps) '$reps reps',
+      if (plannedSet?.weight case final weight?) weight.formatFor(exercise),
+      if (plannedSet?.duration case final Duration duration)
+        duration.formattedMinutesOrSeconds,
+    ];
+    if (entry == null) return target.isEmpty ? '—' : target.join(' · ');
 
-  String _plannedSetLabel(PlannedSet plannedSet) {
-    final labelParts = <String>[];
-    if (plannedSet.reps != null) labelParts.add('${plannedSet.reps} reps');
-    if (plannedSet.weight != null) {
-      labelParts.add(plannedSet.weight!.formatFor(exercise));
+    final List<String> recorded = [
+      if (entry.weight case final weight?) weight.formatFor(exercise),
+      if (entry.reps case final int reps) '$reps reps',
+      if (entry.duration case final Duration duration)
+        duration.formattedMinutesOrSeconds,
+      if (entry.unitRemaining case final int remaining)
+        '$remaining left in tank',
+    ];
+    if (target.isNotEmpty &&
+        (entry.reps != plannedSet?.reps ||
+            entry.weight != plannedSet?.weight ||
+            entry.duration != plannedSet?.duration)) {
+      recorded.add('planned ${target.join(' @ ')}');
     }
-    if (plannedSet.duration != null) {
-      labelParts.add(_durationLabel(plannedSet.duration!));
-    }
-    return labelParts.isEmpty ? 'set' : labelParts.join(' @ ');
-  }
-
-  String _durationLabel(Duration duration) {
-    final minutes = duration.inMinutes;
-    final seconds = duration.inSeconds % 60;
-    if (minutes > 0) return '${minutes}m ${seconds}s';
-    return '${seconds}s';
+    return recorded.isEmpty ? '—' : recorded.join(' · ');
   }
 }

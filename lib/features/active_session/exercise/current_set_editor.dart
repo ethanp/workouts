@@ -18,6 +18,7 @@ class const CurrentSetEditor({
   /// exercises. Drives the "Side N of 2" header annotation. Ignored when
   /// `exercise.isUnilateral` is false.
   final int currentSide = 1,
+  final bool isExtraSet = false,
 }) extends StatefulWidget {
   @override
   State<CurrentSetEditor> createState() => _CurrentSetEditorState();
@@ -78,11 +79,7 @@ class _CurrentSetEditorState() extends State<CurrentSetEditor> {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _header(),
-          ELayout.vSpace.md,
-          _inputTiles(),
-        ],
+        children: [header(), ELayout.vSpace.md, _inputTiles()],
       ),
     );
   }
@@ -107,33 +104,45 @@ class _CurrentSetEditorState() extends State<CurrentSetEditor> {
     return duration.inSeconds.toString();
   }
 
-  Widget _header() {
+  Widget header() {
     final String? plannedSetLabel = _plannedSetLabel;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    if (!widget.isExtraSet) {
+      return setHeader('Current set', plannedSetLabel);
+    }
+
+    // Finishing the planned sets must leave the controls in the same place.
+    return Stack(
       children: [
-        Expanded(
-          child: Text(
-            _currentSetHeaderText,
-            style: EText.caption.copyWith(
-              color: EColors.textSecondary,
-              fontWeight: FontWeight.w600,
-            ),
+        SelectionContainer.disabled(
+          child: Opacity(
+            opacity: 0,
+            child: setHeader('Current set', plannedSetLabel),
           ),
         ),
-        if (plannedSetLabel != null) ...[
-          ELayout.hSpace.md,
-          Flexible(
-            child: Text(
-              plannedSetLabel,
-              textAlign: TextAlign.end,
-              style: EText.caption.copyWith(color: EColors.textMuted),
-            ),
-          ),
-        ],
+        setHeader('Extra set', null),
       ],
     );
   }
+
+  Widget setHeader(String label, String? plannedSetLabel) => Wrap(
+    spacing: ELayout.spaceMd,
+    runSpacing: ELayout.spaceXs,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      Text(
+        _headerText(label),
+        style: EText.caption.copyWith(
+          color: EColors.textSecondary,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      if (plannedSetLabel != null)
+        Text(
+          plannedSetLabel,
+          style: EText.caption.copyWith(color: EColors.textMuted),
+        ),
+    ],
+  );
 
   Widget _inputTiles() {
     final inputTiles = <Widget>[];
@@ -250,14 +259,18 @@ class _CurrentSetEditorState() extends State<CurrentSetEditor> {
 
   String? get _plannedSetLabel {
     return CurrentSetPlannedLabel(
-      plannedSet: widget.plannedSet,
+      plannedSet: widget.isExtraSet
+          ? widget.exercise.plannedSetForLogIndex(
+              widget.exercise.effectiveTargetSets - 1,
+            )
+          : widget.plannedSet,
       exercise: widget.exercise,
     ).text;
   }
 
-  String get _currentSetHeaderText {
-    if (!widget.exercise.isUnilateral) return 'Current set';
-    return 'Current set · Side ${widget.currentSide} of '
+  String _headerText(String label) {
+    if (!widget.exercise.isUnilateral) return label;
+    return '$label · Side ${widget.currentSide} of '
         '${widget.exercise.sidesPerSet}';
   }
 }

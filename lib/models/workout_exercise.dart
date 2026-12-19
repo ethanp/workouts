@@ -219,6 +219,12 @@ abstract class WorkoutExercise with _$WorkoutExercise {
     return base * sidesPerSet;
   }
 
+  PlannedSet? plannedSetForLogIndex(int logIndex) {
+    final int plannedIndex = logIndex ~/ sidesPerSet;
+    if (logIndex < 0 || plannedIndex >= plannedSets.length) return null;
+    return plannedSets[plannedIndex];
+  }
+
   int get warmupSetCount =>
       plannedSets.where((plannedSet) => plannedSet.isWarmup).length;
 

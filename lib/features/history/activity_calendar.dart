@@ -3,6 +3,9 @@ import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/models/activity_calendar_day.dart';
 
+/// The aerobic-load calendar card. It shows the most recent weeks side by
+/// side, ending at the current week; earlier weeks are reached by scrolling
+/// right to left inside the card.
 class const ActivityCalendar({
   required final Map<DateTime, ActivityCalendarDay> activityData,
   required final void Function(DateTime date) onDateSelected,
@@ -15,12 +18,7 @@ class const ActivityCalendar({
         borderRadius: BorderRadius.circular(ELayout.radiusMd),
         border: Border.all(color: EColors.border),
       ),
-      padding: const EdgeInsets.fromLTRB(
-        ELayout.spaceLg,
-        ELayout.spaceLg,
-        ELayout.spaceLg,
-        ELayout.spaceXl,
-      ),
+      padding: const EdgeInsets.all(ELayout.spaceLg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -28,13 +26,13 @@ class const ActivityCalendar({
           ELayout.vSpace.sm,
           EHeatmapLegend(scale: AerobicLoadCalendar.scale),
           ELayout.vSpace.md,
-          _grid(),
+          _weeks(),
         ],
       ),
     );
   }
 
-  Widget _grid() {
+  Widget _weeks() {
     if (activityData.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(ELayout.spaceXl),
@@ -43,16 +41,13 @@ class const ActivityCalendar({
     }
 
     final oldest = activityData.keys.reduce((a, b) => a.isBefore(b) ? a : b);
-    final now = DateTime.now();
-    return EMonthStackCalendar<DateTime>(
-      firstVisibleMonth: DateTime(oldest.year, oldest.month, 1),
-      lastVisibleMonth: DateTime(now.year, now.month, 1),
+    return EWeekColumnCalendar<DateTime>(
+      firstVisibleDate: oldest,
+      lastVisibleDate: DateTime.now(),
       presentationFor: (date) =>
           AerobicLoadCalendar.day(date, activityData[date.startOfDay]),
       weekPresentation: (weekMonday) =>
           AerobicLoadCalendar.week(weekMonday, activityData),
-      monthPresentation: (monthStart) =>
-          AerobicLoadCalendar.month(monthStart, activityData),
       onDaySelected: (day) => onDateSelected(day.date),
     );
   }
@@ -119,30 +114,6 @@ abstract final class AerobicLoadCalendar() {
     var periodCardioMinutes = 0.0;
     for (var offset = 0; offset < DateTime.daysPerWeek; offset++) {
       final entry = activityData[weekMonday.shiftedByDays(offset)];
-      if (entry == null || !entry.hasActivity) continue;
-      activeDays++;
-      if (entry.cardioHasHrData) {
-        periodCardioMinutes += entry.cardioZoneTime.cardioMinutes;
-      }
-    }
-    return ECalendarPeriodPresentation(
-      activeDays: activeDays,
-      measureCaption: periodCardioMinutes > 0
-          ? '${periodCardioMinutes.round()}m'
-          : null,
-    );
-  }
-
-  static ECalendarPeriodPresentation month(
-    DateTime monthStart,
-    Map<DateTime, ActivityCalendarDay> activityData,
-  ) {
-    final daysInMonth = DateTime(monthStart.year, monthStart.month + 1, 0).day;
-    var activeDays = 0;
-    var periodCardioMinutes = 0.0;
-    for (var day = 1; day <= daysInMonth; day++) {
-      final entry =
-          activityData[DateTime(monthStart.year, monthStart.month, day)];
       if (entry == null || !entry.hasActivity) continue;
       activeDays++;
       if (entry.cardioHasHrData) {

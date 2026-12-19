@@ -37,14 +37,17 @@ class SessionHydrator(final PowerSyncDatabase _powerSync) {
     return mappers.sessionFromRow(sessionRow, blocks);
   }
 
-  /// Re-hydrates whenever the session row changes. PowerSync's
-  /// [_markSessionDirty] touches `updated_at` on every mutation that should
-  /// be observed, so a watch on the session row picks up exercise/log/notes
-  /// edits without having to multiplex watches over child tables.
+  /// PowerSync can sync session rows and their child rows separately.
   Stream<Session> watchSessionById(String sessionId) async* {
     await for (final _ in _powerSync.watch(
       'SELECT id FROM sessions WHERE id = ? LIMIT 1',
       parameters: [sessionId],
+      triggerOnTables: const {
+        'sessions',
+        'session_blocks',
+        'session_block_exercises',
+        'session_set_logs',
+      },
     )) {
       yield await fetchSessionById(sessionId);
     }

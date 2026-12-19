@@ -6,8 +6,8 @@ import 'package:workouts/features/active_session/exercise/exercise_card_actions.
 import 'package:workouts/features/active_session/exercise/exercise_card_menu_button.dart';
 import 'package:workouts/features/active_session/exercise/exercise_interval_timer.dart';
 import 'package:workouts/features/active_session/exercise/exercise_set_plan_context.dart';
+import 'package:workouts/features/active_session/exercise/exercise_set_rows.dart';
 import 'package:workouts/features/active_session/exercise/set_log_input.dart';
-import 'package:workouts/features/active_session/session_detail/session_set_log_row.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/widgets/expandable_cues.dart';
@@ -39,21 +39,24 @@ class const ExerciseCardContent({
   WorkoutExercise get exercise => planContext.exercise;
 
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: ELayout.spaceMd),
-    padding: const EdgeInsets.all(ELayout.spaceMd),
-    decoration: _cardDecoration(),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _exerciseHeader(),
-        ..._exerciseDetails(),
-        ..._completedSetsSection(),
-        ..._currentSetEditorSection(),
-        ELayout.vSpace.sm,
-        _actionRow(),
-        ..._timerSection(),
-      ],
+  Widget build(BuildContext context) => ESelectableLines(
+    child: Container(
+      margin: const EdgeInsets.only(bottom: ELayout.spaceMd),
+      padding: const EdgeInsets.all(ELayout.spaceMd),
+      decoration: _cardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _exerciseHeader(),
+          ..._exerciseDetails(),
+          ELayout.vSpace.sm,
+          ExerciseSetRows(plan: planContext),
+          ..._currentSetEditorSection(),
+          ELayout.vSpace.sm,
+          _actionRow(),
+          ..._timerSection(),
+        ],
+      ),
     ),
   );
 
@@ -80,10 +83,7 @@ class const ExerciseCardContent({
   }
 
   List<Widget> _exerciseDetails() => [
-    if (exercise.restDuration != null) ...[
-      ELayout.vSpace.xs,
-      _restLabel(),
-    ],
+    if (exercise.restDuration != null) ...[ELayout.vSpace.xs, _restLabel()],
     if (exercise.cues.isNotEmpty) ...[
       ELayout.vSpace.sm,
       ExpandableCues(cues: exercise.cues),
@@ -93,20 +93,6 @@ class const ExerciseCardContent({
       _timingWarning(),
     ],
   ];
-
-  List<Widget> _completedSetsSection() {
-    final logs = planContext.exerciseLogs;
-    if (logs.isEmpty) return const [];
-    return [
-      ELayout.vSpace.sm,
-      Text(
-        'Completed',
-        style: EText.caption.copyWith(color: EColors.textTertiary),
-      ),
-      ELayout.vSpace.xs,
-      for (final log in logs) SessionSetLogRow(log: log, exercise: exercise),
-    ];
-  }
 
   List<Widget> _currentSetEditorSection() {
     if (!planContext.showsCurrentSetEditor) return const [];
@@ -119,6 +105,7 @@ class const ExerciseCardContent({
         initialInput: currentSetInput,
         onChanged: onCurrentSetChanged,
         currentSide: planContext.currentSideOfPair,
+        isExtraSet: planContext.isFullyLogged,
       ),
     ];
   }
@@ -183,8 +170,7 @@ class const ExerciseCardContent({
   );
 
   Widget _actionRow() => ExerciseCardActions(
-    completedSetCount: planContext.loggedSetCount,
-    plannedSetCount: planContext.plannedSetCount,
+    isComplete: planContext.isFullyLogged,
     nextPlannedSet: planContext.nextPlannedSet,
     onLogSet: onLogSet,
     onUnlogSet: onUnlogSet,

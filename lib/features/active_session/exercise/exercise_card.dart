@@ -13,6 +13,7 @@ import 'package:workouts/features/active_session/replace_exercise/replace_exerci
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/session_rounds.dart';
 import 'package:workouts/models/workout_exercise.dart';
+import 'package:workouts/providers/exercise_cues_provider.dart';
 import 'package:workouts/widgets/replace_confirmation_dialog.dart';
 
 class const ExerciseCard({
@@ -46,7 +47,14 @@ class _ExerciseCardState() extends ConsumerState<ExerciseCard> {
 
   @override
   Widget build(BuildContext context) {
-    final ExerciseSetPlanContext planContext = _syncedPlanContext();
+    final WorkoutExercise exercise = widget.exercise;
+    final List<String>? cues = ref
+        .watch(exerciseCuesProvider(exercise.id))
+        .value;
+    final planContext = ExerciseSetPlanContext(
+      block: widget.block,
+      exercise: cues == null ? exercise : exercise.copyWith(cues: cues),
+    );
     final isStoppedEarly = ref
         .watch(earlyStoppedProvider)
         .includes(blockId: widget.block.id, exerciseId: widget.exercise.id);
@@ -148,8 +156,11 @@ class _ExerciseCardState() extends ConsumerState<ExerciseCard> {
   }
 
   Future<void> _logSetAndAdvance() async {
+    final ExerciseSetPlanContext plan = _planContext;
+    final bool finishesExercise =
+        plan.loggedSetCount + 1 == plan.plannedSetCount;
     await _logSet();
-    widget.onSetLogged();
+    if (mounted && finishesExercise) widget.onSetLogged();
   }
 
   Future<void> _runReplaceFlow() async {

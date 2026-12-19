@@ -30,7 +30,13 @@ class _ExpandableCuesState() extends State<ExpandableCues> {
         _toggleButton(),
         if (_isExpanded) ...[
           ELayout.vSpace.xs,
-          ..._cueItems(),
+          Padding(
+            padding: const EdgeInsets.only(left: ELayout.spaceMd),
+            child: EBulletList(
+              bullets: widget.cues,
+              style: EText.body.medium.copyWith(color: EColors.textTertiary),
+            ),
+          ),
         ],
       ],
     );
@@ -57,38 +63,4 @@ class _ExpandableCuesState() extends State<ExpandableCues> {
       ],
     ),
   );
-
-  List<Widget> _cueItems() => widget.cues
-      .map(
-        (cue) => Padding(
-          padding: const EdgeInsets.only(
-            bottom: ELayout.spaceXs,
-            left: ELayout.spaceMd,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                margin: const EdgeInsets.only(top: 8),
-                width: 4,
-                height: 4,
-                decoration: const BoxDecoration(
-                  color: EColors.textMuted,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              ELayout.hSpace.sm,
-              Expanded(
-                child: Text(
-                  cue,
-                  style: EText.body.medium.copyWith(
-                    color: EColors.textTertiary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      )
-      .toList();
 }

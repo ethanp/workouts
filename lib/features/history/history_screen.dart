@@ -2,18 +2,11 @@ import 'package:ethan_ui/ethan_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workouts/features/cardio/cardio_import_controller.dart';
+import 'package:workouts/features/history/activity_list/recent_activity_list.dart';
 import 'package:workouts/features/history/activity_provider.dart';
-import 'package:workouts/features/history/activity_list/history_activity_list_tab.dart';
-import 'package:workouts/features/history/calendar_tab.dart';
-import 'package:workouts/features/history/charts/history_charts_tab.dart';
-import 'package:workouts/models/cardio_type.dart';
+import 'package:workouts/features/history/charts/history_chart_carousel.dart';
+import 'package:workouts/features/history/history_calendar_card.dart';
 import 'package:ethan_sync/ethan_sync.dart';
-
-enum HistoryTab() {
-  charts,
-  list,
-  calendar,
-}
 
 class const HistoryScreen() extends ConsumerStatefulWidget {
   @override
@@ -21,13 +14,6 @@ class const HistoryScreen() extends ConsumerStatefulWidget {
 }
 
 class _HistoryScreenState() extends ConsumerState<HistoryScreen> {
-  HistoryTab _selectedTab = HistoryTab.charts;
-  CardioType? _listedActivityType;
-
-  void _selectListedActivityType(CardioType? activityType) {
-    setState(() => _listedActivityType = activityType);
-  }
-
   @override
   Widget build(BuildContext context) {
     final importAsync = ref.watch(cardioImportControllerProvider);
@@ -62,8 +48,7 @@ class _HistoryScreenState() extends ConsumerState<HistoryScreen> {
               ImportProgressBanner(importProgress: importProgress)
             else if (backfillStatus.inProgress)
               _zoneComputeStatus(backfillStatus.label),
-            _segmentedControl(),
-            Expanded(child: _tabContent()),
+            Expanded(child: _dashboard()),
           ],
         ),
       ),
@@ -103,34 +88,17 @@ class _HistoryScreenState() extends ConsumerState<HistoryScreen> {
     );
   }
 
-  Widget _segmentedControl() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: ELayout.spaceLg,
-        vertical: ELayout.spaceSm,
-      ),
-      child: SegmentedButton<HistoryTab>(
-        segments: const [
-          ButtonSegment(value: HistoryTab.charts, label: Text('Charts')),
-          ButtonSegment(value: HistoryTab.list, label: Text('List')),
-          ButtonSegment(value: HistoryTab.calendar, label: Text('Calendar')),
-        ],
-        selected: {_selectedTab},
-        onSelectionChanged: (tabs) =>
-            setState(() => _selectedTab = tabs.single),
-      ),
+  Widget _dashboard() {
+    return ListView(
+      padding: ELayout.pagePadding.plusBottomInset(context),
+      children: [
+        const HistoryChartCarousel(),
+        ELayout.vSpace.lg,
+        const HistoryCalendarCard(),
+        ELayout.vSpace.lg,
+        const RecentActivityList(),
+      ],
     );
-  }
-
-  Widget _tabContent() {
-    return switch (_selectedTab) {
-      HistoryTab.charts => const HistoryChartsTab(),
-      HistoryTab.list => HistoryActivityListTab(
-        activityType: _listedActivityType,
-        onActivityTypeSelected: _selectListedActivityType,
-      ),
-      HistoryTab.calendar => const HistoryCalendarTab(),
-    };
   }
 }
 

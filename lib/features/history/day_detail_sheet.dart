@@ -10,69 +10,6 @@ import 'package:workouts/features/library/templates_provider.dart';
 import 'package:workouts/features/cardio/cardio_detail_screen.dart';
 import 'package:workouts/features/active_session/session_detail/session_detail_screen.dart';
 import 'package:workouts/models/distance_bucket.dart';
-import 'package:workouts/features/history/activity_calendar.dart';
-
-class const HistoryCalendarTab() extends ConsumerStatefulWidget {
-  @override
-  ConsumerState<HistoryCalendarTab> createState() => _HistoryCalendarTabState();
-}
-
-class _HistoryCalendarTabState() extends ConsumerState<HistoryCalendarTab> {
-  final _scrollController = ScrollController();
-  bool _hasScrolledToBottom = false;
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  void _scrollToBottom() {
-    if (_hasScrolledToBottom) return;
-    _hasScrolledToBottom = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final calendarAsync = ref.watch(activityCalendarDaysProvider);
-
-    return calendarAsync.when(
-      data: (days) {
-        final activityData = {for (final day in days) day.date: day};
-        _scrollToBottom();
-        return ListView(
-          controller: _scrollController,
-          padding: ELayout.pagePadding.plusBottomInset(context),
-          children: [
-            ActivityCalendar(
-              activityData: activityData,
-              onDateSelected: (date) => _showDayDetail(context, date),
-            ),
-          ],
-        );
-      },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => Center(
-        child: Text(
-          'Unable to load calendar: $error',
-          style: EText.body.medium.copyWith(color: EColors.danger),
-        ),
-      ),
-    );
-  }
-
-  void _showDayDetail(BuildContext context, DateTime date) {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (_) => DayDetailSheet(date: date),
-    );
-  }
-}
 
 class const DayDetailSheet({required final DateTime date})
     extends ConsumerWidget {

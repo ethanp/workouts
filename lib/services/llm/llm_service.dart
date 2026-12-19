@@ -8,6 +8,7 @@ import 'package:workouts/services/sse_content_transformer.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:workouts/models/chat_message.dart';
 import 'package:workouts/models/exercise_benefit.dart';
+import 'package:workouts/models/exercise_cue_edit.dart';
 import 'package:workouts/models/exercise_replacement_suggestion.dart';
 import 'package:workouts/models/fitness_goal.dart';
 import 'package:workouts/models/llm_workout_option.dart';
@@ -18,6 +19,7 @@ import 'package:workouts/services/llm/llm_errors.dart';
 import 'package:workouts/services/backend/service_urls.dart';
 import 'package:workouts/services/llm/llm_exercise_benefits_prompt.dart';
 import 'package:workouts/services/llm/llm_followup_prompt.dart';
+import 'package:workouts/services/llm/llm_form_cue_prompt.dart';
 import 'package:workouts/services/llm/llm_influence_prompt.dart';
 import 'package:workouts/services/llm/llm_location_equipment_prompt.dart';
 import 'package:workouts/services/llm/llm_replacement_prompt.dart';
@@ -131,6 +133,23 @@ class LlmService({
       maxTokens: 500,
       failedLabel: 'Followup streaming failed',
     );
+  }
+
+  Future<ExerciseCueEdit?> suggestFormCue({
+    required WorkoutExercise exercise,
+    required List<ChatMessage> conversation,
+  }) async {
+    final prompt = LlmFormCuePrompt(
+      exercise: exercise,
+      conversation: conversation,
+    );
+    final body = await _feedToLlm(
+      systemPrompt: LlmFormCuePrompt.systemPrompt,
+      userPrompt: prompt.userPrompt,
+      maxCompletionTokens: 400,
+      failedLabel: 'Form cue update failed',
+    );
+    return const LlmResponseParser().parseFormCueResponse(body);
   }
 
   Future<List<ExerciseBenefit>> generateExerciseBenefits({

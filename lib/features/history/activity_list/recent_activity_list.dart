@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,17 +20,30 @@ import 'package:ethan_utils/ethan_utils.dart';
 import 'package:workouts/services/repositories/cardio_repository_powersync.dart';
 import 'package:workouts/services/repositories/session/session_repository_powersync.dart';
 
-class const HistoryActivityListTab({
-  required final CardioType? activityType,
-  required final ValueChanged<CardioType?> onActivityTypeSelected,
-}) extends ConsumerWidget {
+/// The activity list as a dashboard section: a window onto the latest
+/// [visibleRowCount] workouts that scrolls through all of them.
+class const RecentActivityList() extends ConsumerStatefulWidget {
+  static const visibleRowCount = 5;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RecentActivityList> createState() => _RecentActivityListState();
+}
+
+class _RecentActivityListState() extends ConsumerState<RecentActivityList> {
+  /// The tallest tile, a cardio workout with its heart-rate zone line, is
+  /// about 97pt. Sizing every row to it shows the latest five workouts in
+  /// full with the start of the sixth, which reads as "scrolls for more".
+  static const _tileHeight = 97.0;
+
+  CardioType? _listedActivityType;
+
+  @override
+  Widget build(BuildContext context) {
     final activityAsync = ref.watch(activityListProvider);
     final dbReady = ref.watch(powerSyncDatabaseProvider).hasValue;
 
     return activityAsync.when(
-      data: (items) => _loadedList(context, ref, items, dbReady),
+      data: (items) => _loadedList(items, dbReady),
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) => Center(
         child: Text(
@@ -39,19 +54,17 @@ class const HistoryActivityListTab({
     );
   }
 
-  Widget _loadedList(
-    BuildContext context,
-    WidgetRef ref,
-    List<ActivityItem> items,
-    bool dbReady,
-  ) {
+  Widget _loadedList(List<ActivityItem> items, bool dbReady) {
     if (items.isEmpty) {
-      return EmptyActivityPlaceholder(
-        onImport: dbReady
-            ? () => ref
-                  .read(cardioImportControllerProvider.notifier)
-                  .importRecentWorkouts()
-            : null,
+      return SizedBox(
+        height: _windowHeight(RecentActivityList.visibleRowCount),
+        child: EmptyActivityPlaceholder(
+          onImport: dbReady
+              ? () => ref
+                    .read(cardioImportControllerProvider.notifier)
+                    .importRecentWorkouts()
+              : null,
+        ),
       );
     }
 
@@ -62,21 +75,35 @@ class const HistoryActivityListTab({
     );
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Text('Recent activity', style: EText.sectionTitle),
+        ELayout.vSpace.sm,
         if (_offersActivityTypeFilter(items))
           ActivityTypeFilterStrip(
             activityTypes: _activityTypesIn(items),
             selectedActivityType: listedActivityType,
-            onActivityTypeSelected: onActivityTypeSelected,
+            onActivityTypeSelected: (activityType) =>
+                setState(() => _listedActivityType = activityType),
           ),
-        Expanded(
-          child: visibleItems.isEmpty
-              ? _noneOfThisType(listedActivityType)
-              : _activityList(context, ref, visibleItems),
-        ),
+        if (visibleItems.isEmpty)
+          SizedBox(
+            height: _windowHeight(1),
+            child: _noneOfThisType(listedActivityType),
+          )
+        else
+          SizedBox(
+            height: _windowHeight(
+              math.min(visibleItems.length, RecentActivityList.visibleRowCount),
+            ),
+            child: _activityList(context, ref, visibleItems),
+          ),
       ],
     );
   }
+
+  double _windowHeight(int rowCount) =>
+      rowCount * _tileHeight + (rowCount - 1) * ELayout.spaceSm;
 
   Widget _activityList(
     BuildContext context,
@@ -88,7 +115,6 @@ class const HistoryActivityListTab({
       dateOf: (item) => item.startedAt,
       itemBuilder: (context, item) => _buildActivityTile(context, ref, item),
       separatorHeight: ELayout.spaceSm,
-      padding: ELayout.pagePadding.plusBottomInset(context),
     );
   }
 
@@ -113,7 +139,7 @@ class const HistoryActivityListTab({
   }
 
   CardioType? _activityTypeStillPresent(List<ActivityItem> items) {
-    final CardioType? listedActivityType = activityType;
+    final CardioType? listedActivityType = _listedActivityType;
     if (listedActivityType == null) return null;
     if (_activityTypesIn(items).contains(listedActivityType)) {
       return listedActivityType;

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/exercise_benefit.dart';
+import 'package:workouts/models/exercise_cue_edit.dart';
 import 'package:workouts/models/exercise_replacement_suggestion.dart';
 import 'package:workouts/models/exercise_set_metrics.dart';
 import 'package:workouts/models/llm_workout_option.dart';
@@ -13,6 +14,25 @@ import 'package:workouts/services/llm/llm_errors.dart';
 const _log = ELogger('LlmResponseParser');
 
 class const LlmResponseParser() {
+  ExerciseCueEdit? parseFormCueResponse(String body) {
+    final parsed = _jsonObjectFromText(_messageContent(body), 'Form cue edit');
+    if (parsed.containsKey('edit') && parsed['edit'] == null) return null;
+
+    final edit = jsonMapFromObject(parsed['edit']);
+    final cue = edit?['cue'];
+    final replaces = edit?['replaces'];
+    if (cue is! String ||
+        cue.trim().isEmpty ||
+        cue.trim().length > ExerciseCueEdit.maxCharacters ||
+        cue.trim().contains(RegExp(r'[\r\n]')) ||
+        !edit!.containsKey('replaces') ||
+        (replaces != null &&
+            (replaces is! String || replaces.trim().isEmpty))) {
+      throw LlmException('Invalid form cue edit');
+    }
+    return ExerciseCueEdit(cue: cue.trim(), replaces: replaces as String?);
+  }
+
   LlmWorkoutResponse parseWorkoutResponse(String body) {
     final content = _messageContent(body);
     _log.fine('Raw LLM content: $content');

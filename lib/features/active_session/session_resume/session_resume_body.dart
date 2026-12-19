@@ -11,6 +11,7 @@ import 'package:workouts/features/active_session/add_note_sheet.dart';
 import 'package:workouts/features/active_session/block_progress.dart';
 import 'package:workouts/features/active_session/block_view.dart';
 import 'package:workouts/features/active_session/early_stopped_notifier.dart';
+import 'package:workouts/features/active_session/session_resume/block_navigation_bar.dart';
 import 'package:workouts/features/active_session/session_resume/keyboard_enter_accessory.dart';
 import 'package:workouts/features/active_session/session_resume/session_finish_sheet.dart';
 import 'package:workouts/features/active_session/session_resume/session_resume_metrics_panel.dart';
@@ -117,20 +118,16 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (!keyboardVisible)
+                if (!keyboardVisible) ...[
                   SessionResumeMetricsPanel(
                     session: session,
                     heartRateSamples: heartRateSamples,
                     watchConnected: watchConnected,
-                    onPreviousBlock: _canGoPrevious
-                        ? () => _goToBlock(_currentBlockIndex - 1)
-                        : null,
-                    onNextBlock: _canGoNext(session)
-                        ? () => _goToBlock(_currentBlockIndex + 1)
-                        : null,
                     onTogglePause: () => _togglePause(session),
                     onAddNote: () => _showAddNoteSheet(context, session),
                   ),
+                  if (session.blocks.isNotEmpty) blockNavigation(session),
+                ],
                 _blockPager(session),
               ],
             ),
@@ -153,7 +150,7 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
   EAppHeader _appHeader(Session session) {
     return EAppHeader(
       title: _elapsedDuration(session).formattedClock,
-      subtitle: _headerSubtitle(session),
+      subtitle: session.isPaused ? 'Paused' : null,
       automaticallyImplyLeading: false,
       leading: IconButton(
         tooltip: 'Hide session',
@@ -169,15 +166,16 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
     );
   }
 
-  String? _headerSubtitle(Session session) {
-    if (session.blocks.isEmpty) {
-      return session.isPaused ? 'Paused' : null;
-    }
-    final blockCaption =
-        'Block ${_currentBlockIndex + 1} of ${session.blocks.length}';
-    if (session.isPaused) return 'Paused · $blockCaption';
-    return blockCaption;
-  }
+  Widget blockNavigation(Session session) => BlockNavigationBar(
+    blockNumber: _currentBlockIndex + 1,
+    totalBlocks: session.blocks.length,
+    onPrevious: _canGoPrevious
+        ? () => _goToBlock(_currentBlockIndex - 1)
+        : null,
+    onNext: _canGoNext(session)
+        ? () => _goToBlock(_currentBlockIndex + 1)
+        : null,
+  );
 
   Widget _blockPager(Session session) {
     return Expanded(

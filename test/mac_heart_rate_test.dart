@@ -67,8 +67,6 @@ void main() {
                     session: session,
                     heartRateSamples: samples,
                     watchConnected: null,
-                    onPreviousBlock: null,
-                    onNextBlock: null,
                     onTogglePause: () {},
                     onAddNote: () {},
                   ),

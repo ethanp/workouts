@@ -51,7 +51,10 @@ class TemplateRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
 
   Stream<List<WorkoutTemplate>> watchTemplates() {
     return _powerSync
-        .watch('SELECT * FROM workout_templates ORDER BY created_at DESC')
+        .watch(
+          'SELECT * FROM workout_templates ORDER BY created_at DESC',
+          triggerOnTables: const {'workout_templates', 'exercises'},
+        )
         .asyncMap((templateRows) async {
           if (templateRows.isEmpty) return _runSeedRefresh(_reseedTemplates);
           if (await _needsSeedReset()) {

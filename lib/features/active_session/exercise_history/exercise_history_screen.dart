@@ -152,7 +152,11 @@ class _SessionSectionState() extends ConsumerState<_SessionSection> {
     return widget.entry.sets.map(
       (log) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: ELayout.spaceMd),
-        child: SessionSetLogRow(log: log, exercise: widget.exercise),
+        child: SessionSetLogRow(
+          log: log,
+          exercise: widget.exercise,
+          setIndex: log.setIndex,
+        ),
       ),
     );
   }

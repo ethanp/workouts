@@ -16,7 +16,7 @@ class const SessionResumeScreen({required final String sessionId})
               backgroundColor: Colors.transparent,
               body: Center(child: Text('No active session.')),
             )
-          : SessionResumeBody(session: session),
+          : SelectionArea(child: SessionResumeBody(session: session)),
       loading: () => const Scaffold(
         backgroundColor: Colors.transparent,
         body: Center(child: CircularProgressIndicator()),

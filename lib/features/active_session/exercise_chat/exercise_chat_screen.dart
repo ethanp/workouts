@@ -2,13 +2,18 @@ import 'dart:async';
 
 import 'package:ethan_ui/ethan_ui.dart';
 
+import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:workouts/features/active_session/exercise_chat/exercise_chat_prompt.dart';
 import 'package:workouts/models/chat_message.dart';
 import 'package:workouts/models/workout_exercise.dart';
+import 'package:workouts/providers/exercise_cues_provider.dart';
 import 'package:workouts/services/llm/llm_service.dart';
+import 'package:workouts/services/repositories/library_exercise_store.dart';
+
+const _log = ELogger('ExerciseChat');
 
 class const ExerciseChatScreen({required final WorkoutExercise exercise})
     extends ConsumerStatefulWidget {
@@ -17,24 +22,16 @@ class const ExerciseChatScreen({required final WorkoutExercise exercise})
 }
 
 class _ExerciseChatScreenState() extends ConsumerState<ExerciseChatScreen> {
-  late final String _systemPrompt;
   final List<ChatMessage> _messages = [];
   String? _streamingDraft;
   String? _streamError;
+  bool _updatingCue = false;
 
   final TextEditingController _composer = TextEditingController();
   final FocusNode _composerFocus = FocusNode();
   final ScrollController _scrollController = ScrollController();
   final http.Client _httpClient = http.Client();
   StreamSubscription<String>? _streamSubscription;
-
-  @override
-  void initState() {
-    super.initState();
-    _systemPrompt = const ExerciseChatPromptBuilder().buildSystemPrompt(
-      widget.exercise,
-    );
-  }
 
   @override
   void dispose() {
@@ -47,9 +44,16 @@ class _ExerciseChatScreenState() extends ConsumerState<ExerciseChatScreen> {
   }
 
   bool get _isStreaming => _streamingDraft != null;
+  bool get _isBusy => _isStreaming || _updatingCue;
 
   @override
   Widget build(BuildContext context) {
+    final List<String>? cues = ref
+        .watch(exerciseCuesProvider(widget.exercise.id))
+        .value;
+    final WorkoutExercise exercise = cues == null
+        ? widget.exercise
+        : widget.exercise.copyWith(cues: cues);
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: EAppHeader(title: 'Ask about: ${widget.exercise.name}'),
@@ -57,7 +61,7 @@ class _ExerciseChatScreenState() extends ConsumerState<ExerciseChatScreen> {
         child: Column(
           children: [
             Expanded(child: _conversation()),
-            _composerRow(),
+            _composerRow(exercise),
           ],
         ),
       ),
@@ -174,7 +178,7 @@ class _ExerciseChatScreenState() extends ConsumerState<ExerciseChatScreen> {
     ),
   );
 
-  Widget _composerRow() => Container(
+  Widget _composerRow(WorkoutExercise exercise) => Container(
     padding: const EdgeInsets.all(ELayout.spaceMd),
     decoration: BoxDecoration(
       color: EColors.backgroundLift,
@@ -190,27 +194,30 @@ class _ExerciseChatScreenState() extends ConsumerState<ExerciseChatScreen> {
             minLines: 1,
             maxLines: 4,
             textInputAction: TextInputAction.send,
-            onSubmitted: (_) => _send(),
+            onSubmitted: (_) => _send(exercise),
             style: EText.body.medium.copyWith(color: EColors.textPrimary),
             decoration: EInput.filledMd(hintText: 'Ask anything…'),
           ),
         ),
         ELayout.hSpace.sm,
         IconButton(
-          onPressed: _isStreaming ? null : _send,
+          onPressed: _isBusy ? null : () => _send(exercise),
           icon: Icon(
             Icons.arrow_circle_up,
             size: 32,
-            color: _isStreaming ? EColors.textMuted : EColors.accent,
+            color: _isBusy ? EColors.textMuted : EColors.accent,
           ),
         ),
       ],
     ),
   );
 
-  void _send() {
+  void _send(WorkoutExercise exercise) {
     final text = _composer.text.trim();
-    if (text.isEmpty || _isStreaming) return;
+    if (text.isEmpty || _isBusy) return;
+
+    final llmService = ref.read(llmServiceProvider);
+    final cueStore = ref.read(libraryExerciseStoreProvider);
 
     setState(() {
       _messages.add(ChatMessage(role: ChatRole.user, content: text));
@@ -220,12 +227,13 @@ class _ExerciseChatScreenState() extends ConsumerState<ExerciseChatScreen> {
     });
     _scrollToBottom();
 
-    final llmService = ref.read(llmServiceProvider);
     final draftBuffer = StringBuffer();
 
     _streamSubscription = llmService
         .streamChat(
-          systemPrompt: _systemPrompt,
+          systemPrompt: const ExerciseChatPromptBuilder().buildSystemPrompt(
+            exercise,
+          ),
           history: List.unmodifiable(_messages),
           httpClient: _httpClient,
         )
@@ -244,24 +252,53 @@ class _ExerciseChatScreenState() extends ConsumerState<ExerciseChatScreen> {
             });
             _scrollToBottom();
           },
-          onDone: () {
-            if (!mounted) return;
-            final completedDraft = draftBuffer.toString();
-            setState(() {
-              if (completedDraft.isNotEmpty) {
-                _messages.add(
-                  ChatMessage(
-                    role: ChatRole.assistant,
-                    content: completedDraft,
-                  ),
-                );
-              }
-              _streamingDraft = null;
-            });
-            _scrollToBottom();
-          },
+          onDone: () => unawaited(
+            _completeReply(
+              draftBuffer.toString().trim(),
+              exercise: exercise,
+              llmService: llmService,
+              cueStore: cueStore,
+            ),
+          ),
           cancelOnError: true,
         );
+  }
+
+  Future<void> _completeReply(
+    String answer, {
+    required WorkoutExercise exercise,
+    required LlmService llmService,
+    required LibraryExerciseStore? cueStore,
+  }) async {
+    if (!mounted) return;
+    setState(() {
+      _streamingDraft = null;
+      if (answer.isNotEmpty) {
+        _messages.add(ChatMessage(role: ChatRole.assistant, content: answer));
+        _updatingCue = cueStore != null;
+      }
+    });
+    _scrollToBottom();
+    if (!_updatingCue || cueStore == null) return;
+
+    try {
+      final edit = await llmService.suggestFormCue(
+        exercise: exercise,
+        conversation: List.unmodifiable(_messages),
+      );
+      if (edit == null) return;
+      final bool saved = await cueStore.applyCueEdit(exercise.id, edit);
+      if (!saved || !mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Form cue updated')));
+    } catch (error, stackTrace) {
+      _log.error('Could not update the exercise cue', error, stackTrace);
+      if (!mounted) return;
+      setState(() => _streamError = 'Couldn’t update the form cues.');
+      _scrollToBottom();
+    } finally {
+      if (mounted) setState(() => _updatingCue = false);
+    }
   }
 
   void _scrollToBottom() {

@@ -5,38 +5,33 @@ import 'package:workouts/models/workout_exercise.dart';
 /// every rule the UI and repositories need: whether add/remove is currently
 /// allowed, and how to produce the next list.
 ///
-/// A logged set is identified by index < [loggedSetCount]; warmups behind a
-/// logged set are immutable (the predicates and mutators only ever touch the
-/// unlogged tail). This is the single source of truth for warmup-list rules
-/// — no other code should reason about warmup add/remove directly.
+/// A set stays fixed once any of its sides is logged. Warmup adjustments can
+/// only touch later sets.
 class const WarmupSets({
   required final List<PlannedSet> plannedSets,
   required final WorkoutExercise exercise,
   required final int loggedSetCount,
 }) {
-  /// True when there is at least one unlogged set in front. A new warmup
-  /// will be inserted at index [loggedSetCount], pushing the rest back.
-  bool get canAdd => loggedSetCount < plannedSets.length;
+  int get _firstUnloggedSet =>
+      (loggedSetCount + exercise.sidesPerSet - 1) ~/ exercise.sidesPerSet;
+
+  bool get canAdd => _firstUnloggedSet < plannedSets.length;
 
   /// True when the next unlogged set is itself a warmup. Removing means
   /// dropping that next set; we never delete a logged set.
-  bool get canRemove =>
-      loggedSetCount < plannedSets.length &&
-      plannedSets[loggedSetCount].isWarmup;
+  bool get canRemove => canAdd && plannedSets[_firstUnloggedSet].isWarmup;
 
-  /// Returns the planned-set list with one additional warmup inserted at
-  /// [loggedSetCount]. Mirrors the next unlogged warmup when one exists so
-  /// stacked warmups stay consistent.
+  /// Inserts a warmup before the first wholly unlogged set.
   List<PlannedSet> withOneAdded() {
-    final sibling = canRemove ? plannedSets[loggedSetCount] : null;
+    final sibling = canRemove ? plannedSets[_firstUnloggedSet] : null;
     final newWarmup = PlannedSet.newWarmup(
       exercise: exercise,
       sibling: sibling,
     );
     return [
-      ...plannedSets.sublist(0, loggedSetCount),
+      ...plannedSets.sublist(0, _firstUnloggedSet),
       newWarmup,
-      ...plannedSets.sublist(loggedSetCount),
+      ...plannedSets.sublist(_firstUnloggedSet),
     ];
   }
 
@@ -50,8 +45,8 @@ class const WarmupSets({
       );
     }
     return [
-      ...plannedSets.sublist(0, loggedSetCount),
-      ...plannedSets.sublist(loggedSetCount + 1),
+      ...plannedSets.sublist(0, _firstUnloggedSet),
+      ...plannedSets.sublist(_firstUnloggedSet + 1),
     ];
   }
 }

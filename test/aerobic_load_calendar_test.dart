@@ -113,8 +113,8 @@ void main() {
     expect(strengthOnly.visual, isA<ECalendarDayRecordedWithoutMeasure>());
   });
 
-  test('month totals sum cardio minutes and active days', () {
-    final month = AerobicLoadCalendar.month(DateTime(2026, 9, 1), {
+  test('week totals sum cardio minutes and active days', () {
+    final week = AerobicLoadCalendar.week(DateTime(2026, 9, 7), {
       DateTime(2026, 9, 8): _day(
         date: DateTime(2026, 9, 8),
         cardioHasHrData: true,
@@ -127,8 +127,8 @@ void main() {
         totalSessionDurationSeconds: 3600,
       ),
     });
-    expect(month.activeDays, 2);
-    expect(month.measureCaption, '20m');
+    expect(week.activeDays, 2);
+    expect(week.measureCaption, '20m');
   });
 
   test('46m+ is peak regardless of other loaded history', () {

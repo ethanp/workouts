@@ -27,7 +27,7 @@ class const SessionDetailScreen({required final Session session})
     final liveSession =
         ref.watch(sessionByIdProvider(session.id)).value ?? session;
 
-    return Scaffold(
+    final page = Scaffold(
       backgroundColor: Colors.transparent,
       appBar: EAppHeader(
         title: templatesMapAsync.when(
@@ -67,13 +67,13 @@ class const SessionDetailScreen({required final Session session})
                 index: blockIndex,
                 sessionDate: liveSession.completedAt ?? liveSession.startedAt,
               ),
-              if (blockIndex < liveSession.blocks.length - 1)
-                ELayout.vSpace.md,
+              if (blockIndex < liveSession.blocks.length - 1) ELayout.vSpace.md,
             ],
           ],
         ),
       ),
     );
+    return SelectionArea(child: page);
   }
 
   List<Widget> _heartRateSlot(Session session, List<HeartRateSample> samples) {
@@ -94,9 +94,6 @@ class const SessionDetailScreen({required final Session session})
 
   List<Widget> _notesSlot(List<SessionNote> notes) {
     if (notes.isEmpty) return const [];
-    return [
-      SessionNotesCard(notes: notes),
-      ELayout.vSpace.lg,
-    ];
+    return [SessionNotesCard(notes: notes), ELayout.vSpace.lg];
   }
 }

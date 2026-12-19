@@ -1,4 +1,6 @@
 import 'package:ethan_utils/ethan_utils.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show ProviderSubscription;
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:workouts/features/active_session/exercise/active_timer_store_provider.dart';
@@ -25,25 +27,16 @@ const _watchBridge = WatchConnectivityBridge();
 class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
   @override
   Future<Session?> build() async {
-    // If build() is re-triggered while a session is already active (e.g. due
-    // to a watch-command stream emission), preserve the current session rather
-    // than querying the DB again.
-    try {
-      final alreadyActive = state.value;
-      if (alreadyActive != null) return alreadyActive;
-    } catch (_) {
-      // state is not yet initialized on the very first build — continue.
-    }
-
-    final commandStream = ref.watch(watchCommandStreamProvider);
-    commandStream.whenData((command) {
-      if (command == 'workoutStopped' && state.value != null) {
+    ref.listen(watchCommandStreamProvider, (_, next) {
+      if (next.value == 'workoutStopped' && state.value != null) {
         complete();
       }
     });
+    _followActiveSession();
 
     // Wait for the DB before querying for a resumable session.
     await ref.watch(powerSyncDatabaseProvider.future);
+    if (!ref.mounted) return null;
 
     try {
       final repository = ref.read(sessionRepositoryPowerSyncProvider);
@@ -56,6 +49,31 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
       _log.log('Failed to restore session: $error');
       return null;
     }
+  }
+
+  void _followActiveSession() {
+    ProviderSubscription<AsyncValue<Session>>? subscription;
+    String? observedSessionId;
+    listenSelf((_, next) {
+      final String? sessionId = next.value?.id;
+      if (observedSessionId == sessionId) return;
+      observedSessionId = sessionId;
+      subscription?.close();
+      if (sessionId == null) return;
+
+      subscription = ref.listen(sessionByIdProvider(sessionId), (_, snapshot) {
+        final Session? session = snapshot.value;
+        final Session? current = state.value;
+        if (session == null || current?.id != sessionId || current == session) {
+          return;
+        }
+        if (session.isComplete) {
+          _endActiveSession(sessionId);
+          return;
+        }
+        state = AsyncValue.data(session);
+      });
+    });
   }
 
   Future<void> _sendWatchCommand(Future<void> Function() command) async {
@@ -94,7 +112,9 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
   }
 
   Future<void> resumeExisting(Session session) async {
-    state = AsyncValue.data(session);
+    if (state.value?.id != session.id) {
+      state = AsyncValue.data(session);
+    }
     // Automatically show session UI when resuming
     ref.read(sessionUIVisibilityProvider.notifier).show();
     _sendWatchCommand(
@@ -129,8 +149,7 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
     );
     final repository = ref.read(sessionRepositoryPowerSyncProvider);
     await repository.logSet(session: activeSession, setLog: sessionSetLog);
-    final updatedSession = await repository.fetchSessionById(activeSession.id);
-    state = AsyncValue.data(updatedSession);
+    await _refreshSetProgress(repository, activeSession.id);
   }
 
   Future<void> unlogSet({
@@ -147,7 +166,20 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
       block: block,
       exercise: exercise,
     );
-    final updatedSession = await repository.fetchSessionById(activeSession.id);
+    await _refreshSetProgress(repository, activeSession.id);
+  }
+
+  Future<void> _refreshSetProgress(
+    SessionRepositoryPowerSync repository,
+    String sessionId,
+  ) async {
+    if (!ref.mounted || state.value?.id != sessionId) return;
+    final Session updatedSession = await repository.fetchSessionById(sessionId);
+    if (!ref.mounted ||
+        state.value?.id != sessionId ||
+        updatedSession.isComplete) {
+      return;
+    }
     state = AsyncValue.data(updatedSession);
   }
 
@@ -162,13 +194,7 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
       notes: notes,
       feeling: feeling,
     );
-    await _clearActiveIntervalTimer();
-    if (ref.mounted) {
-      state = const AsyncValue.data(null);
-      _invalidateSessionStreamsIfMounted();
-      ref.read(sessionUIVisibilityProvider.notifier).hide();
-      _sendWatchCommand(_watchBridge.stopWatchWorkout);
-    }
+    await _endActiveSession(activeSession.id);
   }
 
   Future<void> pause() async {
@@ -200,27 +226,22 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
   }
 
   Future<void> discard() async {
-    final activeSession = state.value;
-    if (activeSession != null) {
-      final repository = ref.read(sessionRepositoryPowerSyncProvider);
-      await repository.discardSession(activeSession.id);
-    }
-    await _clearActiveIntervalTimer();
-    if (ref.mounted) {
-      state = const AsyncValue.data(null);
-      _invalidateSessionStreamsIfMounted();
-      ref.read(sessionUIVisibilityProvider.notifier).hide();
-      _sendWatchCommand(_watchBridge.stopWatchWorkout);
-    }
+    final Session? activeSession = state.value;
+    if (activeSession == null) return;
+    final repository = ref.read(sessionRepositoryPowerSyncProvider);
+    await repository.discardSession(activeSession.id);
+    await _endActiveSession(activeSession.id);
   }
 
-  /// Removes any persisted interval-timer record and cancels its
-  /// scheduled notification. Called when the session ends so a stale
-  /// quit-survival alert from mid-rest can't fire after the user has
-  /// already finished or thrown away the workout.
-  Future<void> _clearActiveIntervalTimer() async {
-    await ref.read(activeTimerStoreProvider).clear();
-    await ref.read(timerNotificationServiceProvider).cancel();
+  Future<void> _endActiveSession(String sessionId) async {
+    if (!ref.mounted || state.value?.id != sessionId) return;
+    final timerStore = ref.read(activeTimerStoreProvider);
+    final notifications = ref.read(timerNotificationServiceProvider);
+    state = const AsyncValue.data(null);
+    _invalidateSessionStreamsIfMounted();
+    ref.read(sessionUIVisibilityProvider.notifier).hide();
+    _sendWatchCommand(_watchBridge.stopWatchWorkout);
+    await Future.wait([timerStore.clear(), notifications.cancel()]);
   }
 
   Future<void> addExercise(SessionBlock block, WorkoutExercise exercise) async {

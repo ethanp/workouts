@@ -34,7 +34,7 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
         widget.draft ?? ref.watch(templateByIdProvider(widget.templateId));
     if (template == null) return _missingTemplateScaffold();
     _ensureFirstBlockExpanded(template);
-    return _scaffold(template);
+    return SelectionArea(child: _scaffold(template));
   }
 
   void _ensureFirstBlockExpanded(WorkoutTemplate template) {

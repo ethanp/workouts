@@ -3,8 +3,7 @@ import 'package:ethan_ui/ethan_ui.dart';
 import 'package:workouts/models/workout_exercise.dart';
 
 class const ExerciseCardActions({
-  required final int completedSetCount,
-  required final int plannedSetCount,
+  required final bool isComplete,
   required final PlannedSet? nextPlannedSet,
   required final VoidCallback onLogSet,
   required final VoidCallback? onUnlogSet,
@@ -18,48 +17,16 @@ class const ExerciseCardActions({
   final int currentSide = 1,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) {
-    final isComplete =
-        plannedSetCount > 0 && completedSetCount >= plannedSetCount;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Phones (logical width 375..430) cannot fit the log pill + warmup
-        // pill + "X of N completed" badge on one line, so drop the trailing
-        // "completed" word whenever the warmup group is visible, an unlog
-        // button is present, the exercise is unilateral, or the row is just
-        // narrow. Tablets (>=500 logical) still get the full label.
-        final isCrowded =
-            _showsWarmupGroup || onUnlogSet != null || sidesPerSet > 1;
-        final useCompactProgressLabel =
-            isComplete || isCrowded || constraints.maxWidth < 500;
-        return _actionRow(
-          isComplete: isComplete,
-          useCompactProgressLabel: useCompactProgressLabel,
-        );
-      },
-    );
-  }
-
-  Widget _actionRow({
-    required bool isComplete,
-    required bool useCompactProgressLabel,
-  }) {
-    return Row(
-      children: [
-        _logGroup(isComplete: isComplete),
-        const Spacer(),
-        if (_showsWarmupGroup) ...[
-          _warmupGroup(),
-          ELayout.hSpace.sm,
-        ],
-        _progressBadge(
-          isComplete: isComplete,
-          useCompactLabel: useCompactProgressLabel,
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: ELayout.spaceXs,
+      runSpacing: ELayout.spaceXs,
+      children: [_logGroup(), if (_showsWarmupGroup) _warmupGroup()],
+    ),
+  );
 
   bool get _showsWarmupGroup =>
       onAddWarmupSet != null || onRemoveWarmupSet != null;
@@ -131,7 +98,7 @@ class const ExerciseCardActions({
   /// undo icon on the right when there's a logged set to remove. One pill
   /// avoids the overflow from pairing a filled "Log" button with a separate
   /// "Unlog" control.
-  Widget _logGroup({required bool isComplete}) {
+  Widget _logGroup() {
     return Container(
       decoration: BoxDecoration(
         color: EColors.accent,
@@ -150,7 +117,7 @@ class const ExerciseCardActions({
             ),
             onPressed: onLogSet,
             child: Text(
-              _logSetButtonLabel(isComplete),
+              _logSetButtonLabel,
               style: EText.body.medium.copyWith(
                 color: Colors.white,
 
@@ -180,57 +147,16 @@ class const ExerciseCardActions({
     );
   }
 
-  Widget _progressBadge({
-    required bool isComplete,
-    required bool useCompactLabel,
-  }) {
-    final background = isComplete
-        ? EColors.success.withValues(alpha: 0.15)
-        : EColors.surface;
-    final border = isComplete
-        ? EColors.success.withValues(alpha: 0.3)
-        : EColors.borderStrong;
-    final textColor = isComplete ? EColors.success : EColors.textTertiary;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: ELayout.spaceMd,
-        vertical: ELayout.spaceSm,
-      ),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(ELayout.radiusSm),
-        border: Border.all(color: border),
-      ),
-      child: Text(
-        _progressLabel(useCompactLabel),
-        style: EText.caption.copyWith(
-          fontWeight: FontWeight.w500,
-          color: textColor,
-        ),
-      ),
-    );
-  }
-
-  String _logSetButtonLabel(bool isComplete) {
+  String get _logSetButtonLabel {
     if (isComplete) return 'Log Extra Set';
     final isUnilateral = sidesPerSet > 1;
     if (nextPlannedSet == null) {
       return isUnilateral ? 'Log Side $currentSide' : 'Log Set';
     }
     return switch (nextPlannedSet!.type) {
-      // Warmup keeps the bare "Log Warmup" label even when unilateral; the
-      // current-set editor caption right above already says "Side N of 2",
-      // and adding the suffix here pushes the action row into overflow when
-      // the unlog button + warmup chips + progress badge are all visible.
       PlannedSetType.warmup => 'Log Warmup',
       PlannedSetType.working =>
         isUnilateral ? 'Log Side $currentSide' : 'Log Set',
     };
-  }
-
-  String _progressLabel(bool useCompactLabel) {
-    if (useCompactLabel) return '$completedSetCount of $plannedSetCount';
-    return '$completedSetCount of $plannedSetCount completed';
   }
 }

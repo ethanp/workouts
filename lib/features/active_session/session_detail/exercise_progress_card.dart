@@ -36,10 +36,7 @@ class const ExerciseProgressCard({
           _header(),
           ELayout.vSpace.sm,
           _progressChart(historyAsync),
-          if (exerciseLogs.isNotEmpty) ...[
-            ELayout.vSpace.sm,
-            _loggedSets(),
-          ],
+          if (exerciseLogs.isNotEmpty) ...[ELayout.vSpace.sm, _loggedSets()],
         ],
       ),
     );
@@ -103,7 +100,11 @@ class const ExerciseProgressCard({
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: exerciseLogs.mapL(
-        (log) => SessionSetLogRow(log: log, exercise: exercise),
+        (log) => SessionSetLogRow(
+          log: log,
+          exercise: exercise,
+          setIndex: log.setIndex,
+        ),
       ),
     );
   }
