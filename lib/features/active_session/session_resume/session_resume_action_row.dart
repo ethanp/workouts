@@ -4,7 +4,7 @@ import 'package:workouts/features/active_session/session_indicators.dart';
 
 class const SessionResumeActionRow({
   required final bool isPaused,
-  required final bool watchConnected,
+  required final bool? watchConnected,
   required final VoidCallback onTogglePause,
   required final VoidCallback onAddNote,
 }) extends StatelessWidget {
@@ -15,9 +15,9 @@ class const SessionResumeActionRow({
       if (isPaused) ...[ELayout.hSpace.md, _pausedPill()],
       ELayout.hSpace.md,
       _addNoteButton(),
-      if (!isPaused) ...[
+      if (!isPaused && watchConnected != null) ...[
         const Spacer(),
-        WatchConnectionIndicator(isConnected: watchConnected),
+        WatchConnectionIndicator(isConnected: watchConnected!),
       ],
     ],
   );

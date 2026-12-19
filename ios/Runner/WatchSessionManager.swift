@@ -1,4 +1,5 @@
 import Foundation
+import os
 import WatchConnectivity
 
 final class WatchSessionManager: NSObject, WCSessionDelegate {
@@ -8,6 +9,7 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
   private weak var heartRateHandler: HeartRateStreamHandler?
   private weak var watchCommandHandler: WatchCommandStreamHandler?
   private let dateFormatter = ISO8601DateFormatter()
+  private let log = Logger(subsystem: "me.ethanp.workouts", category: "WatchConnectivity")
 
   private override init() {
     super.init()
@@ -44,52 +46,41 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
   }
 
   func sendStartWorkout(sessionId: String, samplingIntervalSeconds: Double = 5.0, result: @escaping FlutterResult) {
-    let session = WCSession.default
-    guard canSendMessages(on: session) else {
-      result(FlutterError(code: "watch_unreachable", message: "Watch is not reachable", details: nil))
-      return
-    }
-    let message: [String: Any] = [
-      "command": "startWorkout",
-      "sessionId": sessionId,
-      "samplingIntervalSeconds": samplingIntervalSeconds
-    ]
-    session.sendMessage(message, replyHandler: { _ in result(nil) }) { error in
-      result(FlutterError(code: "watch_send_failed", message: error.localizedDescription, details: nil))
-    }
+    sendWorkoutCommand(
+      "startWorkout",
+      fields: ["sessionId": sessionId, "samplingIntervalSeconds": samplingIntervalSeconds],
+      result: result
+    )
   }
 
   func sendStopWorkout(result: @escaping FlutterResult) {
-    let session = WCSession.default
-    guard canSendMessages(on: session) else {
-      result(FlutterError(code: "watch_unreachable", message: "Watch is not reachable", details: nil))
-      return
-    }
-    session.sendMessage(["command": "stopWorkout"], replyHandler: { _ in result(nil) }) { error in
-      result(FlutterError(code: "watch_send_failed", message: error.localizedDescription, details: nil))
-    }
+    sendWorkoutCommand("stopWorkout", result: result)
   }
 
   func sendPauseWorkout(result: @escaping FlutterResult) {
-    let session = WCSession.default
-    guard canSendMessages(on: session) else {
-      result(FlutterError(code: "watch_unreachable", message: "Watch is not reachable", details: nil))
-      return
-    }
-    session.sendMessage(["command": "pauseWorkout"], replyHandler: { _ in result(nil) }) { error in
-      result(FlutterError(code: "watch_send_failed", message: error.localizedDescription, details: nil))
-    }
+    sendWorkoutCommand("pauseWorkout", result: result)
   }
 
   func sendResumeWorkout(result: @escaping FlutterResult) {
+    sendWorkoutCommand("resumeWorkout", result: result)
+  }
+
+  private func sendWorkoutCommand(
+    _ command: String,
+    fields: [String: Any] = [:],
+    result: @escaping FlutterResult
+  ) {
     let session = WCSession.default
     guard canSendMessages(on: session) else {
       result(FlutterError(code: "watch_unreachable", message: "Watch is not reachable", details: nil))
       return
     }
-    session.sendMessage(["command": "resumeWorkout"], replyHandler: { _ in result(nil) }) { error in
-      result(FlutterError(code: "watch_send_failed", message: error.localizedDescription, details: nil))
+    var message = fields
+    message["command"] = command
+    session.sendMessage(message, replyHandler: nil) { [log] error in
+      log.error("Watch command failed: \(error.localizedDescription)")
     }
+    result(nil)
   }
 
   func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {

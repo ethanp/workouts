@@ -1,4 +1,5 @@
 import 'package:powersync/powersync.dart';
+import 'package:powersync/sqlite_async.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/exercise_benefit.dart';
 import 'package:workouts/models/workout_exercise.dart';
@@ -7,27 +8,27 @@ import 'package:workouts/services/repositories/library_exercise_store.dart';
 const _uuid = Uuid();
 
 class TemplateExerciseStore(final PowerSyncDatabase _powerSync) {
-  final LibraryExerciseStore _libraryExerciseStore = LibraryExerciseStore(
-    _powerSync,
-  );
-
   Future<void> insertBlockExercises(
+    SqliteWriteContext transaction,
     String blockId,
     List<WorkoutExercise> exercises,
-    String now,
-  ) async {
+    String now, {
+    bool preserveExistingExercises = false,
+  }) async {
     for (
       var exerciseIndex = 0;
       exerciseIndex < exercises.length;
       exerciseIndex++
     ) {
       final exercise = exercises[exerciseIndex];
-      final canonicalExerciseId = await _libraryExerciseStore.upsert(
+      final canonicalExerciseId = await LibraryExerciseStore.saveInTransaction(
+        transaction,
         exercise,
         now: now,
+        preserveExisting: preserveExistingExercises,
       );
 
-      await _powerSync.execute(
+      await transaction.execute(
         '''
         INSERT INTO workout_block_exercises (
           id, block_id, exercise_id, exercise_index, prescription, planned_sets,

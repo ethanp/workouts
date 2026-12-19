@@ -1,5 +1,6 @@
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/powersync.dart';
+import 'package:powersync/sqlite_async.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/exercise_benefit.dart';
@@ -22,12 +23,10 @@ const _uuid = Uuid();
 class TemplateRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
   this {
     _hydrator = TemplateHydrator(_powerSync);
-    _blockStore = TemplateBlockStore(_powerSync);
     _exerciseStore = TemplateExerciseStore(_powerSync);
   }
 
   late final TemplateHydrator _hydrator;
-  late final TemplateBlockStore _blockStore;
   late final TemplateExerciseStore _exerciseStore;
   Future<List<WorkoutTemplate>>? _seedRefresh;
 
@@ -65,23 +64,56 @@ class TemplateRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
         });
   }
 
-  Future<void> saveTemplate(WorkoutTemplate template) async {
-    final now = DateTime.now().toIso8601String();
-
-    await _powerSync.upsert('workout_templates', {
-      'id': template.id,
-      'name': template.name,
-      'goal': template.goal,
-      'notes': template.notes ?? '',
-      'created_at': template.createdAt?.toIso8601String() ?? now,
-      'updated_at': now,
-    });
-
-    await _powerSync.execute(
-      'DELETE FROM workout_blocks WHERE template_id = ?',
+  Future<void> saveTemplate(
+    WorkoutTemplate template, {
+    bool importDraft = false,
+  }) => _powerSync.writeTransaction((transaction) async {
+    final existing = await transaction.getOptional(
+      'SELECT id FROM workout_templates WHERE id = ?',
       [template.id],
     );
+    if (importDraft && existing != null) return;
 
+    final String now = DateTime.now().toIso8601String();
+    final List<Object?> values = [
+      template.name,
+      template.goal,
+      template.notes ?? '',
+      template.createdAt?.toIso8601String() ?? now,
+      now,
+      template.id,
+    ];
+    if (existing == null) {
+      await transaction.execute('''
+        INSERT INTO workout_templates (name, goal, notes, created_at, updated_at, id)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ''', values);
+    } else {
+      await transaction.execute('''
+        UPDATE workout_templates SET name = ?, goal = ?, notes = ?,
+          created_at = ?, updated_at = ? WHERE id = ?
+        ''', values);
+      await transaction.execute(
+        'DELETE FROM workout_blocks WHERE template_id = ?',
+        [template.id],
+      );
+    }
+
+    await _saveBlocks(
+      transaction,
+      template,
+      now,
+      preserveExistingExercises: importDraft,
+    );
+  });
+
+  Future<void> _saveBlocks(
+    SqliteWriteContext transaction,
+    WorkoutTemplate template,
+    String now, {
+    required bool preserveExistingExercises,
+  }) async {
+    final blockStore = TemplateBlockStore(transaction);
     for (
       var blockIndex = 0;
       blockIndex < template.blocks.length;
@@ -89,8 +121,14 @@ class TemplateRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
     ) {
       final block = template.blocks[blockIndex];
       final blockId = block.id.isEmpty ? _uuid.v4() : block.id;
-      await _blockStore.insertBlock(template.id, blockId, blockIndex, block);
-      await _exerciseStore.insertBlockExercises(blockId, block.exercises, now);
+      await blockStore.insertBlock(template.id, blockId, blockIndex, block);
+      await _exerciseStore.insertBlockExercises(
+        transaction,
+        blockId,
+        block.exercises,
+        now,
+        preserveExistingExercises: preserveExistingExercises,
+      );
     }
   }
 

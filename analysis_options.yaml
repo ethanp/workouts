@@ -13,6 +13,7 @@ analyzer:
     - ios/**
     - "**/*.freezed.dart"
     - "**/*.g.dart"
+    - macos/**
 include: package:flutter_lints/flutter.yaml
 
 linter:

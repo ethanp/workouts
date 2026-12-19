@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,7 +17,9 @@ import 'package:workouts/features/library/hr_zones_reference_tile.dart';
 import 'package:workouts/features/library/influences/influence_form_sheet.dart';
 import 'package:workouts/features/library/influences_tab.dart';
 import 'package:workouts/features/library/locations_tab.dart';
+import 'package:workouts/features/library/template_detail_screen.dart';
 import 'package:workouts/features/library/templates_tab.dart';
+import 'package:workouts/features/library/today_workout_provider.dart';
 import 'package:workouts/features/workout_generation/options/workout_options_sheet.dart';
 import 'package:workouts/features/workout_generation/workout_generation_provider.dart';
 import 'package:workouts/models/workout_template.dart';
@@ -86,13 +90,53 @@ class const LibraryScreen() extends ConsumerWidget {
         automaticallyImplyLeading: false,
         leading: ESyncPhaseIcon(),
       ),
-      body: SafeArea(bottom: false, child: _libraryScroll(context)),
+      body: SafeArea(bottom: false, child: _libraryScroll(context, ref)),
     );
   }
 
-  Widget _libraryScroll(BuildContext context) {
+  Widget _libraryScroll(BuildContext context, WidgetRef ref) {
     return CustomScrollView(
-      slivers: [_heartRateZonesSliver(), _sectionsSliver(context)],
+      slivers: [
+        if (Platform.isMacOS) _todayWorkoutSliver(context, ref),
+        _heartRateZonesSliver(),
+        _sectionsSliver(context),
+      ],
+    );
+  }
+
+  Widget _todayWorkoutSliver(BuildContext context, WidgetRef ref) {
+    final pending = ref.watch(todayWorkoutProvider);
+    final WorkoutTemplate? draft = pending.value;
+    final int? totalSeconds = draft?.blocks.fold<int>(
+      0,
+      (seconds, block) => seconds + block.targetDuration.inSeconds,
+    );
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(
+        ELayout.spaceLg,
+        ELayout.spaceMd,
+        ELayout.spaceLg,
+        0,
+      ),
+      sliver: SliverToBoxAdapter(
+        child: _LibraryIndexRow(
+          icon: Icons.today_outlined,
+          label: 'Today’s Workout',
+          subtitle: switch (pending) {
+            AsyncError() => 'Couldn’t load today’s workout',
+            AsyncLoading() => 'Loading workout…',
+            _ when draft == null => 'No workout queued for today',
+            _ => '${draft.name} · ${(totalSeconds! / 60).ceil()} min',
+          },
+          onActivated: draft == null
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => TemplateDetailScreen.draft(draft),
+                  ),
+                ),
+        ),
+      ),
     );
   }
 
@@ -122,7 +166,9 @@ class const LibraryScreen() extends ConsumerWidget {
         itemBuilder: (context, sectionIndex) {
           final section = librarySections[sectionIndex];
           return _LibraryIndexRow(
-            section: section,
+            icon: section.icon,
+            label: section.label,
+            subtitle: section.subtitle,
             onActivated: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => LibrarySectionPage(section: section),
@@ -136,32 +182,35 @@ class const LibraryScreen() extends ConsumerWidget {
 }
 
 class const _LibraryIndexRow({
-  required final LibrarySection section,
-  required final VoidCallback onActivated,
+  required final IconData icon,
+  required final String label,
+  required final String subtitle,
+  final VoidCallback? onActivated,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onActivated,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: ELayout.spaceMd,
-          vertical: ELayout.spaceMd,
-        ),
-        decoration: BoxDecoration(
-          color: EColors.backgroundLift,
-          borderRadius: BorderRadius.circular(ELayout.radiusMd),
-          border: Border.all(color: EColors.border),
-        ),
-        child: Row(
-          children: [
-            _sectionIcon(),
-            ELayout.hSpace.md,
-            Expanded(child: _sectionLabels()),
+    return Material(
+      color: EColors.backgroundLift,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ELayout.radiusMd),
+        side: const BorderSide(color: EColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(onTap: onActivated, child: _rowContent()),
+    );
+  }
+
+  Widget _rowContent() {
+    return Padding(
+      padding: const EdgeInsets.all(ELayout.spaceMd),
+      child: Row(
+        children: [
+          _sectionIcon(),
+          ELayout.hSpace.md,
+          Expanded(child: _sectionLabels()),
+          if (onActivated != null)
             const Icon(Icons.chevron_right, size: 16, color: EColors.textMuted),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -174,7 +223,7 @@ class const _LibraryIndexRow({
         color: EColors.accent.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(ELayout.radiusSm),
       ),
-      child: Icon(section.icon, size: 18, color: EColors.accent),
+      child: Icon(icon, size: 18, color: EColors.accent),
     );
   }
 
@@ -183,17 +232,14 @@ class const _LibraryIndexRow({
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          section.label,
+          label,
           style: EText.body.medium.copyWith(
             color: EColors.textPrimary,
             fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          section.subtitle,
-          style: EText.caption.copyWith(color: EColors.textMuted),
-        ),
+        Text(subtitle, style: EText.caption.copyWith(color: EColors.textMuted)),
       ],
     );
   }

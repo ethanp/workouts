@@ -11,6 +11,7 @@ import 'heart_rate_and_speed_chart.dart';
 class const CardioMetricsCard({
   required final List<HeartRateSample> samples,
   final List<CardioRoutePoint> routePoints = const [],
+  final bool showLatest = false,
 }) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,7 +28,11 @@ class const CardioMetricsCard({
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CardioMetricsHeader(samples: samples, speedSamples: speedSamples),
+          CardioMetricsHeader(
+            samples: samples,
+            speedSamples: speedSamples,
+            showLatest: showLatest,
+          ),
           ELayout.vSpace.md,
           CardioMetricsTimeline(samples: samples, speedSamples: speedSamples),
         ],
@@ -39,6 +44,7 @@ class const CardioMetricsCard({
 class const CardioMetricsHeader({
   required final List<HeartRateSample> samples,
   required final List<SpeedSample> speedSamples,
+  final bool showLatest = false,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -46,10 +52,7 @@ class const CardioMetricsHeader({
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         if (samples.isNotEmpty) ..._heartRateSection() else ..._waitingState(),
-        if (speedSamples.isNotEmpty) ...[
-          ELayout.hSpace.md,
-          _speedSection(),
-        ],
+        if (speedSamples.isNotEmpty) ...[ELayout.hSpace.md, _speedSection()],
       ],
     );
   }
@@ -63,7 +66,7 @@ class const CardioMetricsHeader({
       CardioChartLegendDot(color: CardioChartSeries.heartRate.color),
       ELayout.hSpace.xs,
       Text(
-        'Avg $avg · Max $max',
+        '${showLatest ? '${bpmValues.last} bpm · ' : ''}Avg $avg · Max $max',
         style: EText.caption.copyWith(color: EColors.textTertiary),
       ),
     ];

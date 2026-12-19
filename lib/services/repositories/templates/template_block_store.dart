@@ -1,14 +1,14 @@
-import 'package:powersync/powersync.dart';
+import 'package:powersync/sqlite_async.dart';
 import 'package:workouts/models/workout_block.dart';
 
-class TemplateBlockStore(final PowerSyncDatabase _powerSync) {
+class TemplateBlockStore(final SqliteWriteContext _transaction) {
   Future<void> insertBlock(
     String templateId,
     String blockId,
     int blockIndex,
     WorkoutBlock block,
   ) async {
-    await _powerSync.execute(
+    await _transaction.execute(
       '''
       INSERT INTO workout_blocks (
         id, template_id, block_index, type, title,

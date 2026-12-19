@@ -96,6 +96,15 @@ extension PhoneConnectivity: WCSessionDelegate {
             self.isConnected = session.isReachable
         }
     }
+
+    func session(
+        _ session: WCSession,
+        didReceiveMessage message: [String: Any],
+        replyHandler: @escaping ([String: Any]) -> Void
+    ) {
+        self.session(session, didReceiveMessage: message)
+        replyHandler([:])
+    }
     
     func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
         DispatchQueue.main.async {

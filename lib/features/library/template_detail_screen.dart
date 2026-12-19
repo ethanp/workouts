@@ -11,8 +11,13 @@ import 'package:workouts/models/workout_template.dart';
 import 'package:workouts/services/repositories/templates/template_repository_powersync.dart';
 import 'package:workouts/theme/workout_block_type_palette.dart';
 
-class const TemplateDetailScreen({required final String templateId})
-    extends ConsumerStatefulWidget {
+class TemplateDetailScreen extends ConsumerStatefulWidget {
+  const new({required this.templateId}) : draft = null;
+  new draft(WorkoutTemplate this.draft) : templateId = draft.id;
+
+  final String templateId;
+  final WorkoutTemplate? draft;
+
   @override
   ConsumerState<TemplateDetailScreen> createState() =>
       _TemplateDetailScreenState();
@@ -21,12 +26,12 @@ class const TemplateDetailScreen({required final String templateId})
 class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
   final Set<String> _expandedBlockIds = {};
   bool _initializedExpanded = false;
+  bool _startingDraft = false;
 
   @override
   Widget build(BuildContext context) {
-    final WorkoutTemplate? template = ref.watch(
-      templateByIdProvider(widget.templateId),
-    );
+    final WorkoutTemplate? template =
+        widget.draft ?? ref.watch(templateByIdProvider(widget.templateId));
     if (template == null) return _missingTemplateScaffold();
     _ensureFirstBlockExpanded(template);
     return _scaffold(template);
@@ -104,14 +109,48 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
   }
 
   Widget _startWorkoutButton(WorkoutTemplate template) {
+    final isDraft = widget.draft != null;
+    final active = isDraft ? ref.watch(activeSessionProvider) : null;
     return SizedBox(
       width: double.infinity,
       child: FilledButton(
-        onPressed: () =>
-            ref.read(activeSessionProvider.notifier).start(template.id),
-        child: const Text('Start workout'),
+        onPressed:
+            _startingDraft ||
+                (active != null && (!active.hasValue || active.value != null))
+            ? null
+            : isDraft
+            ? () => _startDraft(template)
+            : () => ref.read(activeSessionProvider.notifier).start(template.id),
+        child: Text(
+          active?.value != null
+              ? 'Workout already in progress'
+              : _startingDraft
+              ? 'Starting…'
+              : 'Start workout',
+        ),
       ),
     );
+  }
+
+  Future<void> _startDraft(WorkoutTemplate draft) async {
+    final session = ref.read(activeSessionProvider.notifier);
+    final repository = ref.read(templateRepositoryPowerSyncProvider);
+    setState(() => _startingDraft = true);
+    try {
+      await repository.saveTemplate(draft, importDraft: true);
+      if (!mounted) return;
+      await session.start(draft.id);
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop();
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Couldn’t start the workout. Try again.')),
+      );
+    } finally {
+      if (mounted) setState(() => _startingDraft = false);
+    }
   }
 
   Widget _headerStatsRow(WorkoutTemplate template) {
@@ -340,12 +379,12 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
                 ),
               ),
             ),
-          if (warmupSets.canRemove)
+          if (widget.draft == null && warmupSets.canRemove)
             _warmupChip(
               icon: Icons.remove_circle_outline,
               onTap: () => _removeWarmupSet(block.id, exercise),
             ),
-          if (warmupSets.canAdd)
+          if (widget.draft == null && warmupSets.canAdd)
             _warmupChip(
               icon: Icons.add_circle_outline,
               onTap: () => _addWarmupSet(block.id, exercise),

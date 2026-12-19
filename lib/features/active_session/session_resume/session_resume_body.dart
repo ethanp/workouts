@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:ethan_ui/ethan_ui.dart';
 
 import 'package:ethan_utils/ethan_utils.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workouts/features/active_session/active_session_provider.dart';
@@ -15,6 +16,7 @@ import 'package:workouts/features/active_session/session_resume/session_finish_s
 import 'package:workouts/features/active_session/session_resume/session_resume_metrics_panel.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/providers/health_kit_provider.dart';
+import 'package:workouts/providers/heart_rate_samples_provider.dart';
 import 'package:workouts/providers/watch_connectivity_provider.dart';
 
 class const SessionResumeBody({required final Session session})
@@ -83,10 +85,15 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
   @override
   Widget build(BuildContext context) {
     final Session? activeSession = ref.watch(activeSessionProvider).value;
-    final heartRateSamples = ref.watch(heartRateTimelineProvider);
-    final bool watchConnected =
-        ref.watch(watchConnectionStatusProvider).value ?? false;
     final Session session = activeSession ?? widget.session;
+    final bool usesPairedWatch = defaultTargetPlatform == TargetPlatform.iOS;
+    final heartRateSamples = usesPairedWatch
+        ? ref.watch(heartRateTimelineProvider)
+        : ref.watch(heartRateSamplesStreamProvider(session.id)).value ??
+              const [];
+    final bool? watchConnected = usesPairedWatch
+        ? ref.watch(watchConnectionStatusProvider).value ?? false
+        : null;
     final bool keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     ref.listen<bool>(sessionAllExercisesDoneProvider, (previous, next) {

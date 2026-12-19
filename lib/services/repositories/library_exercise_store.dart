@@ -1,44 +1,83 @@
 import 'dart:convert';
 
-import 'package:ethan_sync/ethan_sync.dart';
+import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/powersync.dart';
+import 'package:powersync/sqlite_async.dart';
 import 'package:workouts/models/exercise_benefit.dart';
 import 'package:workouts/models/workout_exercise.dart';
 
-/// Single source of truth for writing into the `exercises` library table.
-///
-/// Used by both the template path (when inserting block exercises) and the
-/// active-session path (when an AI suggestion proposes a brand-new exercise
-/// during mid-session replacement). Centralising the upsert avoids divergence
-/// between the two paths.
 class LibraryExerciseStore(final PowerSyncDatabase _powerSync) {
-  /// Ensures [exercise] exists in the `exercises` table and returns the
-  /// canonical id to use when referencing it.
-  ///
-  /// If a row with the same `name` already exists, that row's id is reused
-  /// (and the row is updated with the supplied fields). Otherwise the
-  /// supplied [exercise.id] is used as the new row id.
-  Future<String> upsert(WorkoutExercise exercise, {String? now}) async {
-    final timestamp = now ?? DateTime.now().toIso8601String();
-    final existingRow = await _powerSync.getOptional(
-      'SELECT id FROM exercises WHERE name = ?',
-      [exercise.name],
-    );
-    final canonicalId = existingRow?['id'] as String? ?? exercise.id;
+  Future<String> upsert(WorkoutExercise exercise, {String? now}) =>
+      _powerSync.writeTransaction(
+        (transaction) => saveInTransaction(
+          transaction,
+          exercise,
+          now: now ?? DateTime.now().toIso8601String(),
+        ),
+      );
 
-    await _powerSync.upsert('exercises', {
-      'id': canonicalId,
-      'name': exercise.name,
-      'modality': exercise.modality.name,
-      'equipment': exercise.equipment ?? '',
-      'set_metrics_style': exercise.setMetricsStyle.name,
-      'cues': jsonEncode(exercise.cues),
-      'benefits': ExerciseBenefit.listToJsonString(exercise.benefits),
-      'is_unilateral': exercise.isUnilateral ? 1 : 0,
-      'created_at': timestamp,
-      'updated_at': timestamp,
-    });
-
-    return canonicalId;
+  static Future<String> saveInTransaction(
+    SqliteWriteContext transaction,
+    WorkoutExercise exercise, {
+    required String now,
+    bool preserveExisting = false,
+  }) async {
+    final List<Object?> details = [
+      exercise.modality.name,
+      exercise.equipment ?? '',
+      exercise.setMetricsStyle.name,
+      jsonEncode(exercise.cues),
+      ExerciseBenefit.listToJsonString(exercise.benefits),
+      exercise.isUnilateral ? 1 : 0,
+      now,
+      now,
+    ];
+    for (var variant = 0; ; variant++) {
+      final String name = switch (variant) {
+        0 => exercise.name,
+        1 => '${exercise.name} (workout variant)',
+        _ => '${exercise.name} (workout variant $variant)',
+      };
+      final row = await transaction.getOptional(
+        'SELECT * FROM exercises WHERE name = ?',
+        [name],
+      );
+      if (row == null) {
+        await transaction.execute(
+          '''
+          INSERT INTO exercises (id, name, modality, equipment, set_metrics_style,
+            cues, benefits, is_unilateral, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ''',
+          [exercise.id, name, ...details],
+        );
+        return exercise.id;
+      }
+      if (preserveExisting) {
+        if (_sameExercise(row, exercise)) return row['id'] as String;
+        continue;
+      }
+      final String id = row['id'] as String;
+      await transaction.execute(
+        '''
+        UPDATE exercises SET modality = ?, equipment = ?, set_metrics_style = ?,
+          cues = ?, benefits = ?, is_unilateral = ?, created_at = ?, updated_at = ?
+        WHERE id = ?
+        ''',
+        [...details, id],
+      );
+      return id;
+    }
   }
+
+  static bool _sameExercise(
+    Map<String, Object?> row,
+    WorkoutExercise exercise,
+  ) =>
+      row['modality'] == exercise.modality.name &&
+      (row['equipment'] ?? '') == (exercise.equipment ?? '') &&
+      row['set_metrics_style'] == exercise.setMetricsStyle.name &&
+      (row['is_unilateral'] ?? 0) == (exercise.isUnilateral ? 1 : 0) &&
+      jsonEncode(stringListFromJsonText(row['cues'] as String?)) ==
+          jsonEncode(exercise.cues);
 }

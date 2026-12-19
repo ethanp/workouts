@@ -9,7 +9,7 @@ import 'package:workouts/widgets/cardio_metrics_card.dart';
 class const SessionResumeMetricsPanel({
   required final Session session,
   required final List<HeartRateSample> heartRateSamples,
-  required final bool watchConnected,
+  required final bool? watchConnected,
   required final VoidCallback? onPreviousBlock,
   required final VoidCallback? onNextBlock,
   required final VoidCallback onTogglePause,
@@ -28,9 +28,15 @@ class const SessionResumeMetricsPanel({
           onPrevious: onPreviousBlock,
           onNext: onNextBlock,
         ),
-        if (watchConnected) ...[
+        if (watchConnected == true || heartRateSamples.isNotEmpty) ...[
           ELayout.vSpace.sm,
-          CardioMetricsCard(samples: heartRateSamples),
+          CardioMetricsCard(samples: heartRateSamples, showLatest: true),
+        ] else if (watchConnected == null) ...[
+          ELayout.vSpace.sm,
+          Text(
+            'For Apple Watch heart rate, open this workout in History → List on your iPhone.',
+            style: EText.caption.copyWith(color: EColors.textTertiary),
+          ),
         ],
         ELayout.vSpace.sm,
         SessionResumeActionRow(

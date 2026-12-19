@@ -95,6 +95,9 @@ final class WorkoutManager: NSObject, ObservableObject {
     }
     
     func startWorkout(sessionId: String) {
+        if self.sessionId == sessionId, let workoutSession, workoutSession.state != .ended {
+            return
+        }
         self.sessionId = sessionId
         
         let configuration = HKWorkoutConfiguration()

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:ethan_utils/ethan_utils.dart';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/apple_health_cardio_listing.dart';
@@ -53,6 +54,10 @@ class HealthKitBridge() {
   }
 
   Stream<HeartRateSample> heartRateStream() {
+    if (defaultTargetPlatform != TargetPlatform.iOS) {
+      return const Stream.empty();
+    }
+
     return _heartRateChannel
         .receiveBroadcastStream()
         .map((event) {
@@ -85,6 +90,10 @@ class HealthKitBridge() {
   }
 
   Stream<HealthInventoryInspectProgress> inventoryInspectProgress() {
+    if (defaultTargetPlatform != TargetPlatform.iOS) {
+      return const Stream.empty();
+    }
+
     return _inventoryProgressChannel.receiveBroadcastStream().map((event) {
       return HealthInventoryInspectProgress.fromMap(
         Map<String, dynamic>.from(event as Map),
@@ -230,6 +239,13 @@ class HealthKitBridge() {
     required void Function(HealthInventoryInspectProgress progress) onProgress,
     required Future<void> Function(Map<String, dynamic> workout) onWorkout,
   }) async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) {
+      return const AppleHealthCardioListing(
+        listedCount: 0,
+        seenExternalIds: [],
+      );
+    }
+
     final importEvents = StreamController<Map<String, dynamic>>();
     final eventSubscription = _importChannel.receiveBroadcastStream().listen((
       event,
