@@ -29,8 +29,7 @@ class const SessionDetailBlockCard({
             exerciseIndex++
           ) ...[
             _exerciseCard(block.exercises[exerciseIndex]),
-            if (exerciseIndex < block.exercises.length - 1)
-              ELayout.vSpace.sm,
+            if (exerciseIndex < block.exercises.length - 1) ELayout.vSpace.sm,
           ],
         ],
       ),

@@ -276,10 +276,7 @@ class _LocationFormSheetState() extends ConsumerState<LocationFormSheet> {
           ELayout.vSpace.lg,
           _equipmentField(),
           ELayout.vSpace.lg,
-          if (_errorMessage != null) ...[
-            _errorBanner(),
-            ELayout.vSpace.lg,
-          ],
+          if (_errorMessage != null) ...[_errorBanner(), ELayout.vSpace.lg],
           _actionButtons(),
           ELayout.vSpace.md,
           _cancelButton(),

@@ -184,7 +184,9 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
   }
 
   /// The page never scrolls on its own: the carousel is resized to the
-  /// card's reported height instead.
+  /// card's reported height instead. Chart text is not selectable: a word
+  /// selection inside a clipped, paged chart crashes Flutter's selection
+  /// delegate (null selection point), and there is nothing worth copying.
   Widget _cardPage(int pageIndex, Widget card) {
     return SingleChildScrollView(
       physics: const NeverScrollableScrollPhysics(),
@@ -193,7 +195,7 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
           if (_cardHeights[pageIndex] == height) return;
           setState(() => _cardHeights[pageIndex] = height);
         },
-        child: card,
+        child: SelectionContainer.disabled(child: card),
       ),
     );
   }
@@ -477,10 +479,7 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
     );
   }
 
-  Widget? _trendScrubber(
-    DateTimeRange? fullRange,
-    List<MetricTrend> trends,
-  ) {
+  Widget? _trendScrubber(DateTimeRange? fullRange, List<MetricTrend> trends) {
     if (fullRange == null) return null;
     return Padding(
       padding: const EdgeInsets.only(

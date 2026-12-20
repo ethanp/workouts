@@ -46,10 +46,7 @@ class _AddNoteSheetState() extends ConsumerState<AddNoteSheet> {
             children: [
               _headerRow(),
               ELayout.vSpace.lg,
-              if (_errorText != null) ...[
-                _errorBanner(),
-                ELayout.vSpace.md,
-              ],
+              if (_errorText != null) ...[_errorBanner(), ELayout.vSpace.md],
               _typeSelector(),
               ELayout.vSpace.md,
               TextField(

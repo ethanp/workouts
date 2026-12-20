@@ -5,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/exercise_benefit.dart';
 import 'package:workouts/models/llm_workout_option.dart';
+import 'package:workouts/models/today_workout_reference.dart';
 import 'package:workouts/models/warmup_sets.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/models/workout_template.dart';
@@ -67,15 +68,17 @@ class TemplateRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
         });
   }
 
+  /// Upserts [template] and replaces its blocks. A library exercise that
+  /// already exists by name keeps its stored cues, benefits and equipment when
+  /// [keepLibraryExercises] is true; otherwise the template's version wins.
   Future<void> saveTemplate(
     WorkoutTemplate template, {
-    bool importDraft = false,
+    bool keepLibraryExercises = false,
   }) => _powerSync.writeTransaction((transaction) async {
     final existing = await transaction.getOptional(
       'SELECT id FROM workout_templates WHERE id = ?',
       [template.id],
     );
-    if (importDraft && existing != null) return;
 
     final String now = DateTime.now().toIso8601String();
     final List<Object?> values = [
@@ -96,6 +99,16 @@ class TemplateRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
         UPDATE workout_templates SET name = ?, goal = ?, notes = ?,
           created_at = ?, updated_at = ? WHERE id = ?
         ''', values);
+      // PowerSync's local tables do not cascade, so the block exercises go
+      // first or they outlive their blocks.
+      await transaction.execute(
+        '''
+        DELETE FROM workout_block_exercises WHERE block_id IN (
+          SELECT id FROM workout_blocks WHERE template_id = ?
+        )
+        ''',
+        [template.id],
+      );
       await transaction.execute(
         'DELETE FROM workout_blocks WHERE template_id = ?',
         [template.id],
@@ -106,7 +119,7 @@ class TemplateRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
       transaction,
       template,
       now,
-      preserveExistingExercises: importDraft,
+      preserveExistingExercises: keepLibraryExercises,
     );
   });
 
@@ -137,10 +150,51 @@ class TemplateRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
 
   Future<void> deleteTemplate(String templateId) async {
     _log.log('deleteTemplate: $templateId');
-    await _powerSync.execute('DELETE FROM workout_templates WHERE id = ?', [
-      templateId,
-    ]);
+    await _powerSync.writeTransaction((transaction) async {
+      // PowerSync's local tables do not cascade; the server's does, so the
+      // other devices clear it themselves.
+      await transaction.execute(
+        'DELETE FROM todays_workout WHERE template_id = ?',
+        [templateId],
+      );
+      await transaction.execute('DELETE FROM workout_templates WHERE id = ?', [
+        templateId,
+      ]);
+    });
   }
+
+  Stream<TodayWorkoutReference?> watchTodaysWorkout() => _powerSync
+      .watch(
+        'SELECT template_id, day FROM todays_workout WHERE id = ?',
+        parameters: [TodayWorkoutReference.rowId],
+      )
+      .map(
+        (rows) =>
+            rows.isEmpty ? null : TodayWorkoutReference.fromRow(rows.first),
+      );
+
+  Future<TodayWorkoutReference?> fetchTodaysWorkout() async {
+    final row = await _powerSync.getOptional(
+      'SELECT template_id, day FROM todays_workout WHERE id = ?',
+      [TodayWorkoutReference.rowId],
+    );
+    return row == null ? null : TodayWorkoutReference.fromRow(row);
+  }
+
+  /// Makes [templateId] today's workout, replacing any earlier choice.
+  Future<void> chooseTodaysWorkout(String templateId) async {
+    final reference = TodayWorkoutReference.forToday(templateId);
+    await _powerSync.upsert('todays_workout', {
+      'id': TodayWorkoutReference.rowId,
+      'template_id': reference.templateId,
+      'day': reference.dayKey,
+    });
+  }
+
+  Future<void> clearTodaysWorkout() => _powerSync.execute(
+    'DELETE FROM todays_workout WHERE id = ?',
+    [TodayWorkoutReference.rowId],
+  );
 
   Future<WorkoutTemplate> createFromLlmOption(LlmWorkoutOption option) async {
     final template = LlmTemplateConverter.fromOption(option);

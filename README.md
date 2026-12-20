@@ -38,25 +38,28 @@ the same in-progress workout in **History → List** in Workouts on the paired
 iPhone. Open Workouts on the Watch so it can receive the start command.
 The iPhone records samples for that session and syncs them to the Mac.
 
-## Today’s Workout
+## Agent API and MCP
 
-Add the stdio MCP server to your agent client. For Codex, run this from the
-Workouts checkout.
+While the macOS app is open it serves a loopback HTTP API (shared
+`AgentApiServer` from `ethan_sync`; bearer token `AGENT_API_TOKEN` in `.env`)
+over the same template repository the UI uses, so writes sync like any edit.
+Add the stdio MCP server that proxies it to your agent client. For Codex, run
+this from the Workouts checkout.
 
 ```sh
 codex mcp add workouts -- "$(command -v node)" "$PWD/scripts/workouts_mcp.mjs"
 ```
 
-`set_todays_workout` accepts a workout name and ordered blocks with exercise
-doses. The tool declares the full JSON schema. Each exercise takes either
-`reps` or `durationSeconds` per set, with optional `sets`, `eachSide`,
-`restSeconds`, `weightKg` for rep-based exercises, `equipment`, and `cues`.
-`get_todays_workout` reads the current draft.
+Tools: `list_templates`, `get_template`, `create_template`, `update_template`,
+`delete_template`, plus `set_todays_workout` / `get_todays_workout` /
+`clear_todays_workout`. Today’s Workout is a reference to an existing template,
+shown under **Library → Today’s Workout**, not a separate draft.
 
-The server can queue a workout while the app is closed. It uses the Mac’s
-local date and replaces the current draft with each different submission.
-Open **Library → Today’s Workout** to review it. **Start workout** saves it
-as a template and opens a regular workout session.
+A template is blocks of exercises. Every exercise states `restSeconds`, and
+takes either `reps` or `durationSeconds` per set with optional `sets`,
+`eachSide`, `weightKg`, `equipment` and `cues`. Sets that differ (warmups,
+ramping load) are given as `plannedSets`. `get_template` returns exactly what
+`update_template` accepts.
 
 ## Features
 

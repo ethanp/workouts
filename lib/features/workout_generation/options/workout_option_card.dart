@@ -49,13 +49,7 @@ class const WorkoutOptionCard({
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(child: Text(option.title, style: EText.cardTitle)),
-        Row(
-          children: [
-            _goalBadge(),
-            ELayout.hSpace.xs,
-            _timeBadge(),
-          ],
-        ),
+        Row(children: [_goalBadge(), ELayout.hSpace.xs, _timeBadge()]),
       ],
     );
   }

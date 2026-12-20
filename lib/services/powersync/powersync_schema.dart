@@ -127,6 +127,10 @@ const schema = Schema([
     Column.text('created_at'),
     Column.text('updated_at'),
   ]),
+  Table('todays_workout', [
+    Column.text('template_id'),
+    Column.text('day'),
+  ]),
   Table('training_influences', [
     Column.text('name'),
     Column.text('description'),

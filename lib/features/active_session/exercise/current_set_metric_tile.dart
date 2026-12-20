@@ -18,11 +18,7 @@ class const CurrentSetMetricTile({
     decoration: _tileDecoration,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _metricLabel(),
-        ELayout.vSpace.xs,
-        _inputRow(),
-      ],
+      children: [_metricLabel(), ELayout.vSpace.xs, _inputRow()],
     ),
   );
 
@@ -50,10 +46,7 @@ class const CurrentSetMetricTile({
       _stepperButton('-', onDecrement),
       ELayout.hSpace.xs,
       Expanded(child: _inputField()),
-      if (suffix != null) ...[
-        ELayout.hSpace.xs,
-        _metricSuffix(suffix!),
-      ],
+      if (suffix != null) ...[ELayout.hSpace.xs, _metricSuffix(suffix!)],
       ELayout.hSpace.xs,
       _stepperButton('+', onIncrement),
     ],

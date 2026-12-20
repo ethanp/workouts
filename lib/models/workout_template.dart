@@ -16,6 +16,16 @@ abstract class WorkoutTemplate with _$WorkoutTemplate {
     String? notes,
   }) = _WorkoutTemplate;
 
+  const WorkoutTemplate._();
+
   factory WorkoutTemplate.fromJson(Map<String, dynamic> json) =>
       _$WorkoutTemplateFromJson(json);
+
+  int get minutes =>
+      (blocks.fold<int>(
+                0,
+                (seconds, block) => seconds + block.targetDuration.inSeconds,
+              ) /
+              60)
+          .ceil();
 }

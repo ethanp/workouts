@@ -427,3 +427,14 @@ CREATE TABLE cardio_computed_metrics (
 CREATE TRIGGER update_cardio_computed_metrics_updated_at
     BEFORE UPDATE ON cardio_computed_metrics
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TABLE todays_workout (
+    id TEXT PRIMARY KEY,
+    template_id TEXT NOT NULL REFERENCES workout_templates(id) ON DELETE CASCADE,
+    day TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TRIGGER update_todays_workout_updated_at
+    BEFORE UPDATE ON todays_workout
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

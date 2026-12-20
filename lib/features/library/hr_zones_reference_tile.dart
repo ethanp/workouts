@@ -17,11 +17,7 @@ class const HrZonesReferenceTile() extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _header(),
-          ELayout.vSpace.md,
-          _zoneTable(context),
-        ],
+        children: [_header(), ELayout.vSpace.md, _zoneTable(context)],
       ),
     );
   }

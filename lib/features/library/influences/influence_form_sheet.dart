@@ -97,10 +97,7 @@ class _InfluenceFormSheetState() extends ConsumerState<InfluenceFormSheet> {
             _principlesFields(),
             ELayout.vSpace.lg,
           ],
-          if (_errorMessage != null) ...[
-            _errorBanner(),
-            ELayout.vSpace.lg,
-          ],
+          if (_errorMessage != null) ...[_errorBanner(), ELayout.vSpace.lg],
           _actionButtons(),
           ELayout.vSpace.md,
           _cancelButton(),

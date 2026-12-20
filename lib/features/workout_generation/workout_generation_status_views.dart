@@ -66,10 +66,7 @@ class _WorkoutGenerationStreamingViewState()
       children: [
         Text(
           widget.partialText,
-          style: EText.mono.copyWith(
-            color: EColors.textSecondary,
-            height: 1.5,
-          ),
+          style: EText.mono.copyWith(color: EColors.textSecondary, height: 1.5),
         ),
         ELayout.vSpace.md,
         const SizedBox(

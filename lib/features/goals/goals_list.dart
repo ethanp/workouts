@@ -132,10 +132,7 @@ class const GoalsList({
 
   List<Widget> _emptySection() {
     if (activeGoals.isNotEmpty) return [];
-    return [
-      GoalsQuickAddRow(onAddGoal: onAddGoal),
-      ELayout.vSpace.xl,
-    ];
+    return [GoalsQuickAddRow(onAddGoal: onAddGoal), ELayout.vSpace.xl];
   }
 
   List<Widget> _archivedSection() {

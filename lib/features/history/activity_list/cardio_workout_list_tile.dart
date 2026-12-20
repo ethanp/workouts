@@ -57,10 +57,7 @@ class const CardioWorkoutListTile({required final CardioWorkout workout})
       _activityHeader(),
       const SizedBox(height: 2),
       _summaryLine(),
-      if (_showsZoneBreakdown()) ...[
-        ELayout.vSpace.xs,
-        _zoneBreakdown(),
-      ],
+      if (_showsZoneBreakdown()) ...[ELayout.vSpace.xs, _zoneBreakdown()],
     ],
   );
 

@@ -9,15 +9,17 @@ class MainFlutterWindow: NSWindow {
     self.setFrame(windowFrame, display: true)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
-    registerWorkoutInbox(messenger: flutterViewController.engine.binaryMessenger)
+
+    registerAgentApiHome(messenger: flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
   }
 
-  private func registerWorkoutInbox(messenger: FlutterBinaryMessenger) {
-    let channel = FlutterMethodChannel(name: "me.ethanp.workouts/today", binaryMessenger: messenger)
+  /// The account's real home directory; a sandboxed app's own HOME is its container.
+  private func registerAgentApiHome(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "me.ethanp.workouts/agent_api", binaryMessenger: messenger)
     channel.setMethodCallHandler { call, result in
-      guard call.method == "inboxPath" else {
+      guard call.method == "homeDirectory" else {
         result(FlutterMethodNotImplemented)
         return
       }
@@ -25,9 +27,7 @@ class MainFlutterWindow: NSWindow {
         result(FlutterError(code: "HOME_UNAVAILABLE", message: nil, details: nil))
         return
       }
-      result(URL(fileURLWithPath: String(cString: home))
-        .appendingPathComponent("Library/Application Support/me.ethanp.workouts/agent-workouts/today.json")
-        .path)
+      result(String(cString: home))
     }
   }
 }

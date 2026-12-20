@@ -335,11 +335,7 @@ class _SyncDebugTileState() extends ConsumerState<SyncDebugTile> {
     return SelectionArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _rowCountSection(),
-          ELayout.vSpace.md,
-          _actionButtons(),
-        ],
+        children: [_rowCountSection(), ELayout.vSpace.md, _actionButtons()],
       ),
     );
   }

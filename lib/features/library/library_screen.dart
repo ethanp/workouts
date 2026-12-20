@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_ui/ethan_ui.dart';
@@ -19,9 +18,11 @@ import 'package:workouts/features/library/influences_tab.dart';
 import 'package:workouts/features/library/locations_tab.dart';
 import 'package:workouts/features/library/template_detail_screen.dart';
 import 'package:workouts/features/library/templates_tab.dart';
+import 'package:workouts/features/library/templates_provider.dart';
 import 'package:workouts/features/library/today_workout_provider.dart';
 import 'package:workouts/features/workout_generation/options/workout_options_sheet.dart';
 import 'package:workouts/features/workout_generation/workout_generation_provider.dart';
+import 'package:workouts/models/today_workout_reference.dart';
 import 'package:workouts/models/workout_template.dart';
 import 'package:workouts/services/repositories/templates/template_repository_powersync.dart';
 import 'package:workouts/widgets/connection_gated_widget.dart';
@@ -97,7 +98,7 @@ class const LibraryScreen() extends ConsumerWidget {
   Widget _libraryScroll(BuildContext context, WidgetRef ref) {
     return CustomScrollView(
       slivers: [
-        if (Platform.isMacOS) _todayWorkoutSliver(context, ref),
+        _todayWorkoutSliver(context, ref),
         _heartRateZonesSliver(),
         _sectionsSliver(context),
       ],
@@ -105,12 +106,12 @@ class const LibraryScreen() extends ConsumerWidget {
   }
 
   Widget _todayWorkoutSliver(BuildContext context, WidgetRef ref) {
-    final pending = ref.watch(todayWorkoutProvider);
-    final WorkoutTemplate? draft = pending.value;
-    final int? totalSeconds = draft?.blocks.fold<int>(
-      0,
-      (seconds, block) => seconds + block.targetDuration.inSeconds,
-    );
+    final TodayWorkoutReference? reference = ref
+        .watch(todayWorkoutReferenceProvider)
+        .value;
+    final WorkoutTemplate? template = reference?.isForToday != true
+        ? null
+        : ref.watch(templateByIdProvider(reference!.templateId));
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(
         ELayout.spaceLg,
@@ -122,17 +123,15 @@ class const LibraryScreen() extends ConsumerWidget {
         child: _LibraryIndexRow(
           icon: Icons.today_outlined,
           label: 'Today’s Workout',
-          subtitle: switch (pending) {
-            AsyncError() => 'Couldn’t load today’s workout',
-            AsyncLoading() => 'Loading workout…',
-            _ when draft == null => 'No workout queued for today',
-            _ => '${draft.name} · ${(totalSeconds! / 60).ceil()} min',
-          },
-          onActivated: draft == null
+          subtitle: template == null
+              ? 'No template chosen for today'
+              : '${template.name} · ${template.minutes} min',
+          onActivated: template == null
               ? null
               : () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => TemplateDetailScreen.draft(draft),
+                    builder: (_) =>
+                        TemplateDetailScreen(templateId: template.id),
                   ),
                 ),
         ),

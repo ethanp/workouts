@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
+import 'package:workouts/agent_api/agent_api_template_routes.dart';
+import 'package:workouts/agent_api/real_home_directory.dart';
 import 'package:workouts/app/workouts_home.dart';
 import 'package:workouts/services/backend/workouts_sync_hooks.dart';
 import 'package:workouts/services/notifications/timer_notification_service_provider.dart';
@@ -33,8 +37,16 @@ void main() {
     // Warm up the local-notification plugin (timezone DB + plugin init) so
     // the first interval-timer start doesn't pay that cost. Permission is
     // still requested lazily inside `scheduleAt` on first use.
-    beforeRunApp: (container) =>
-        container.read(timerNotificationServiceProvider).init(),
+    beforeRunApp: (container) async {
+      await container.read(timerNotificationServiceProvider).init();
+      await AgentApiServer.startFromEnv(
+        defaultPort: AgentApiTemplateRoutes.defaultPort,
+        mountRoutes: AgentApiTemplateRoutes(container: container).mount,
+        portFileDirectory: Platform.isMacOS
+            ? await RealHomeDirectory.agentApiPortDirectory()
+            : null,
+      );
+    },
   ).launch();
 }
 
@@ -47,6 +59,7 @@ const _fkDependencies = <String, Set<String>>{
   'cardio_workouts': {},
   'training_influences': {},
   'workout_blocks': {'workout_templates'},
+  'todays_workout': {'workout_templates'},
   'sessions': {'workout_templates'},
   'background_notes': {'fitness_goals'},
   'cardio_route_points': {'cardio_workouts'},

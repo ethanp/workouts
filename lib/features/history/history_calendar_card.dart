@@ -11,9 +11,11 @@ class const HistoryCalendarCard() extends ConsumerWidget {
     return ref
         .watch(activityCalendarDaysProvider)
         .when(
-          data: (days) => ActivityCalendar(
-            activityData: {for (final day in days) day.date: day},
-            onDateSelected: (date) => _showDayDetail(context, date),
+          data: (days) => SelectionContainer.disabled(
+            child: ActivityCalendar(
+              activityData: {for (final day in days) day.date: day},
+              onDateSelected: (date) => _showDayDetail(context, date),
+            ),
           ),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => Center(

@@ -26,10 +26,7 @@ class const WorkoutOptionsList({
             onWorkoutSelected: () => onSelectOption(option),
           ),
         ),
-        if (footer != null) ...[
-          ELayout.vSpace.xl,
-          footer!,
-        ],
+        if (footer != null) ...[ELayout.vSpace.xl, footer!],
       ],
     );
   }

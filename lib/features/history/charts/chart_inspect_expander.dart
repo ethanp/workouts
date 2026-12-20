@@ -12,10 +12,7 @@ class const ChartInspectExpander({
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _toggle(),
-        if (isExpanded && detail != null) ...[
-          ELayout.vSpace.xs,
-          detail!,
-        ],
+        if (isExpanded && detail != null) ...[ELayout.vSpace.xs, detail!],
       ],
     );
   }

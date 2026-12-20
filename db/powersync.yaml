@@ -89,6 +89,10 @@ sync_rules:
         priority: 3
         data:
           - SELECT * FROM heart_rate_samples
+      todays_workout:
+        priority: 0
+        data:
+          - SELECT * FROM todays_workout
       training_influences:
         priority: 0
         data:

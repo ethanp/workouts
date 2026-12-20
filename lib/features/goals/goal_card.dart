@@ -83,10 +83,7 @@ class const GoalCard({
             color: isArchived ? EColors.textTertiary : EColors.textSecondary,
           ),
         ),
-        if (_showsStatusRow) ...[
-          ELayout.vSpace.xs,
-          _statusRow(categoryStyle),
-        ],
+        if (_showsStatusRow) ...[ELayout.vSpace.xs, _statusRow(categoryStyle)],
         if (goal.description.isNotEmpty) ...[
           ELayout.vSpace.xs,
           _descriptionText(),
