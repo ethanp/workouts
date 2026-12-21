@@ -4,6 +4,7 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/workout_template.dart';
+import 'package:workouts/models/workout_template_edit.dart';
 import 'package:workouts/models/workout_template_spec.dart';
 import 'package:workouts/services/repositories/templates/template_repository_powersync.dart';
 
@@ -20,6 +21,7 @@ class AgentApiTemplateRoutes({required final ProviderContainer container}) {
       ..post('/templates', _createTemplate)
       ..get('/templates/<templateId>', _readTemplate)
       ..put('/templates/<templateId>', _replaceTemplate)
+      ..patch('/templates/<templateId>', _editTemplate)
       ..delete('/templates/<templateId>', _deleteTemplate)
       ..get('/today', _readToday)
       ..put('/today', _chooseToday)
@@ -61,6 +63,22 @@ class AgentApiTemplateRoutes({required final ProviderContainer container}) {
     if (existing == null) return _missing(templateId);
     final template = WorkoutTemplateSpec.decode(
       await request.readJsonObject(),
+      templateId: templateId,
+      createdAt: existing.createdAt,
+    );
+    await _repository.saveTemplate(template);
+    return jsonOk(_full(template));
+  }
+
+  /// Applies the request's operations to the stored template and saves the
+  /// result. An operation that cannot apply, or a result that is not a valid
+  /// template, is a 400 and saves nothing.
+  Future<Response> _editTemplate(Request request, String templateId) async {
+    final existing = await _find(templateId);
+    if (existing == null) return _missing(templateId);
+    final edit = WorkoutTemplateEdit.fromJson(await request.readJsonObject());
+    final template = WorkoutTemplateSpec.decode(
+      edit.applyTo(WorkoutTemplateSpec.encode(existing)),
       templateId: templateId,
       createdAt: existing.createdAt,
     );

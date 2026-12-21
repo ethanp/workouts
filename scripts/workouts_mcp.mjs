@@ -60,6 +60,33 @@ const workout = object({
 
 const templateId = object({ templateId: text(64, 'Id from list_templates.') }, ['templateId']);
 
+const changes = {
+  type: 'object',
+  additionalProperties: true,
+  description: 'Only the fields to change. A null value removes an optional field.',
+};
+
+const templateEdit = object({
+  op: {
+    type: 'string',
+    enum: [
+      'updateTemplate', 'addBlock', 'updateBlock', 'removeBlock',
+      'addExercise', 'replaceExercise', 'updateExercise', 'moveExercise', 'removeExercise',
+    ],
+  },
+  block: {
+    anyOf: [{ type: 'string' }, { type: 'integer', minimum: 1 }, workout.properties.blocks.items],
+    description: 'The block to edit: its title or 1-based number. For addBlock, the full new block.',
+  },
+  exercise: {
+    anyOf: [{ type: 'string' }, exercise],
+    description: 'The exercise to edit: its name within the block. For addExercise, the full new exercise.',
+  },
+  with: { ...exercise, description: 'replaceExercise: the full exercise that takes its place.' },
+  changes,
+  position: { ...integer(1, 41), description: 'addBlock, addExercise, moveExercise: 1-based position. Omit to append.' },
+}, ['op']);
+
 const tools = [
   {
     name: 'list_templates',
@@ -90,6 +117,16 @@ const tools = [
     toRequest: ({ templateId, workout }) => ['PUT', `/templates/${encodeURIComponent(templateId)}`, workout],
   },
   {
+    name: 'edit_template',
+    description: 'Change part of a template without resending it: swap, add, move, remove or adjust one exercise or block. Operations apply in order and all-or-nothing; the result is returned. Prefer this over update_template for any small change. Ops: updateTemplate {changes: name/goal/notes}; addBlock {block, position?}; updateBlock {block, changes}; removeBlock {block}; addExercise {block, exercise, position?}; replaceExercise {block, exercise: name, with}; updateExercise {block, exercise: name, changes}; moveExercise {block, exercise: name, position}; removeExercise {block, exercise: name}. In updateExercise changes, plannedSets replaces reps/durationSeconds/weightKg/sets and vice versa.',
+    inputSchema: object({
+      templateId: templateId.properties.templateId,
+      operations: list(templateEdit, 1, 40),
+    }, ['templateId', 'operations']),
+    annotations: { openWorldHint: false },
+    toRequest: ({ templateId, operations }) => ['PATCH', `/templates/${encodeURIComponent(templateId)}`, { operations }],
+  },
+  {
     name: 'delete_template',
     description: 'Delete a template. Past sessions keep their history. Clears today\'s workout if it pointed here.',
     inputSchema: templateId,
@@ -117,11 +154,28 @@ const tools = [
     annotations: { idempotentHint: true, openWorldHint: false },
     toRequest: () => ['DELETE', '/today'],
   },
+  {
+    name: 'query_database',
+    description: 'Run one read-only SQL SELECT over the Workouts app database (sessions, set logs, templates, today\'s workout as stored, ...). Returns up to 500 rows as {columns, rows}. Call database_schema first for table and column names.',
+    inputSchema: object({
+      sql: text(4000, 'One SELECT or WITH statement. Use ? placeholders with params.'),
+      params: { type: 'array', items: {}, maxItems: 50, description: 'Values for ? placeholders.' },
+    }, ['sql']),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    toRequest: (args) => ['POST', '/query', args],
+  },
+  {
+    name: 'database_schema',
+    description: 'List every Workouts database table with its column names.',
+    inputSchema: object({}),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    toRequest: () => ['GET', '/schema'],
+  },
 ];
 
 runAgentApiMcpServer({
   serverName: 'workouts',
-  version: '2.0.0',
+  version: '2.1.0',
   appRoot: join(dirname(fileURLToPath(import.meta.url)), '..'),
   // The app is sandboxed but may write this one folder (entitlement), so the
   // port file sits at a fixed, ordinary path.

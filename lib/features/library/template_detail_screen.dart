@@ -95,7 +95,10 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
         _headerStatsRow(template),
         if (template.notes != null && template.notes!.isNotEmpty) ...[
           ELayout.vSpace.md,
-          _headerNotesBox(template),
+          Text(
+            template.notes!,
+            style: EText.caption.copyWith(color: EColors.textTertiary),
+          ),
         ],
         ELayout.vSpace.md,
         _startWorkoutButton(template),
@@ -138,21 +141,6 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
               '$totalExercises ${totalExercises == 1 ? 'exercise' : 'exercises'}',
         ),
       ],
-    );
-  }
-
-  Widget _headerNotesBox(WorkoutTemplate template) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(ELayout.spaceMd),
-      decoration: BoxDecoration(
-        color: EColors.surface,
-        borderRadius: BorderRadius.circular(ELayout.radiusSm),
-      ),
-      child: Text(
-        template.notes!,
-        style: EText.caption.copyWith(color: EColors.textTertiary),
-      ),
     );
   }
 

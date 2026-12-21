@@ -79,15 +79,16 @@ class LibraryExerciseStore(final PowerSyncDatabase _powerSync) {
         [name],
       );
       if (row == null) {
+        final String newExerciseId = WorkoutExercise.libraryIdFor(name);
         await transaction.execute(
           '''
           INSERT INTO exercises (id, name, modality, equipment, set_metrics_style,
             cues, benefits, is_unilateral, created_at, updated_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ''',
-          [exercise.id, name, ...details],
+          [newExerciseId, name, ...details],
         );
-        return exercise.id;
+        return newExerciseId;
       }
       final String id = row['id'] as String;
       if (preserveExisting) {

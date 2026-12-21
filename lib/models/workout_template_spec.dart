@@ -16,8 +16,10 @@ class WorkoutTemplateSpec {
   static const _uuid = Uuid();
 
   /// Throws [ArgumentError] naming the offending path when [json] is not a
-  /// complete spec. Block and exercise ids derive from [templateId], so
-  /// replacing a template with the same content keeps its ids.
+  /// complete spec. Block ids derive from [templateId] and position, and
+  /// exercise ids from the exercise name, so replacing a template with the
+  /// same content keeps its ids and a different exercise never takes over
+  /// another's.
   static WorkoutTemplate decode(
     Map<String, dynamic> json, {
     required String templateId,
@@ -34,7 +36,10 @@ class WorkoutTemplateSpec {
         for (final (blockIndex, block) in blocks.indexed)
           _decodeBlock(
             block,
-            blockId: _uuid.v5(templateId, 'block:$blockIndex'),
+            blockId: _uuid.v5(
+              Namespace.url.value,
+              'workouts-template:$templateId/block:$blockIndex',
+            ),
             path: 'blocks[$blockIndex]',
           ),
       ],
@@ -82,7 +87,6 @@ class WorkoutTemplateSpec {
         for (final (exerciseIndex, exercise) in exercises.indexed)
           _decodeExercise(
             exercise,
-            exerciseId: _uuid.v5(blockId, 'exercise:$exerciseIndex'),
             path: '$path.exercises[$exerciseIndex]',
           ),
       ],
@@ -91,9 +95,9 @@ class WorkoutTemplateSpec {
 
   static WorkoutExercise _decodeExercise(
     Map<String, dynamic> exercise, {
-    required String exerciseId,
     required String path,
   }) {
+    final String name = _text(exercise, 'name', path);
     final plannedSets = _decodePlannedSets(exercise, path);
     final modality = _decodeModality(exercise, plannedSets, path);
     final restSeconds = _integer(
@@ -106,8 +110,8 @@ class WorkoutTemplateSpec {
     final setupSeconds = _integer(exercise, 'setupSeconds', path, minimum: 0);
     final workSeconds = plannedSets.first.duration?.inSeconds;
     final unlabeled = WorkoutExercise(
-      id: exerciseId,
-      name: _text(exercise, 'name', path),
+      id: WorkoutExercise.libraryIdFor(name),
+      name: name,
       modality: modality,
       prescription: '',
       equipment: exercise['equipment'] as String?,

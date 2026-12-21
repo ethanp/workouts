@@ -6,6 +6,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:workouts/models/exercise_benefit.dart';
 import 'package:workouts/models/exercise_set_metrics.dart';
 import 'package:ethan_utils/ethan_utils.dart';
+import 'package:uuid/uuid.dart';
 import 'package:workouts/models/weight.dart';
 
 part 'workout_exercise.freezed.dart';
@@ -207,6 +208,13 @@ abstract class WorkoutExercise with _$WorkoutExercise {
 
   factory WorkoutExercise.fromJson(Map<String, dynamic> json) =>
       _$WorkoutExerciseFromJson(json);
+
+  /// The id a new library exercise called [name] is stored under. Library
+  /// exercises are unique by name, so the name alone decides the id: two
+  /// different names can never collide, and the same name always lands on
+  /// the same row.
+  static String libraryIdFor(String name) =>
+      const Uuid().v5(Namespace.url.value, 'workouts-exercise:$name');
 
   /// Number of times each planned set is performed before advancing to the
   /// next planned set definition. Bilateral exercises perform a planned set

@@ -12,6 +12,7 @@ import 'package:workouts/models/workout_template.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:workouts/services/repositories/seed_templates.dart' as seeds;
 import 'package:workouts/services/repositories/templates/llm_template_converter.dart';
+import 'package:workouts/services/repositories/templates/stored_template_row_ids.dart';
 import 'package:workouts/services/repositories/templates/template_block_store.dart';
 import 'package:workouts/services/repositories/templates/template_exercise_store.dart';
 import 'package:workouts/services/repositories/templates/template_hydrator.dart';
@@ -79,6 +80,10 @@ class TemplateRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
       'SELECT id FROM workout_templates WHERE id = ?',
       [template.id],
     );
+    final StoredTemplateRowIds storedRowIds = await StoredTemplateRowIds.read(
+      transaction,
+      template.id,
+    );
 
     final String now = DateTime.now().toIso8601String();
     final List<Object?> values = [
@@ -119,6 +124,7 @@ class TemplateRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
       transaction,
       template,
       now,
+      storedRowIds: storedRowIds,
       preserveExistingExercises: keepLibraryExercises,
     );
   });
@@ -127,6 +133,7 @@ class TemplateRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
     SqliteWriteContext transaction,
     WorkoutTemplate template,
     String now, {
+    required StoredTemplateRowIds storedRowIds,
     required bool preserveExistingExercises,
   }) async {
     final blockStore = TemplateBlockStore(transaction);
@@ -136,13 +143,16 @@ class TemplateRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
       blockIndex++
     ) {
       final block = template.blocks[blockIndex];
-      final blockId = block.id.isEmpty ? _uuid.v4() : block.id;
+      final blockId =
+          storedRowIds.blockIdAt(blockIndex) ??
+          (block.id.isEmpty ? _uuid.v4() : block.id);
       await blockStore.insertBlock(template.id, blockId, blockIndex, block);
       await _exerciseStore.insertBlockExercises(
         transaction,
         blockId,
         block.exercises,
         now,
+        storedRowIds: storedRowIds,
         preserveExistingExercises: preserveExistingExercises,
       );
     }

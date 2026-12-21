@@ -64,6 +64,33 @@ void main() {
     );
   });
 
+  test('swapping the exercise in a slot never reuses the old exercise id', () {
+    final original = WorkoutTemplateSpec.decode(
+      _spec(),
+      templateId: _templateId,
+    );
+    final swapped = WorkoutTemplateSpec.decode(
+      _spec(exercise: {'name': 'Cat cow', 'reps': 8, 'restSeconds': 15}),
+      templateId: _templateId,
+    );
+    expect(
+      swapped.blocks.last.exercises.single.id,
+      isNot(original.blocks.last.exercises.single.id),
+    );
+    expect(
+      swapped.blocks.last.exercises.single.id,
+      WorkoutExercise.libraryIdFor('Cat cow'),
+    );
+  });
+
+  test('a template whose id is not a uuid still decodes', () {
+    final template = WorkoutTemplateSpec.decode(
+      _spec(),
+      templateId: 'seed-template-full-gym-session-0001',
+    );
+    expect(template.blocks.map((block) => block.id).toSet(), hasLength(2));
+  });
+
   test('every exercise must state its rest', () {
     final exercise = {'name': 'Open book', 'reps': 6};
     expect(

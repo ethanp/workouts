@@ -37,9 +37,14 @@ class SessionHydrator(final PowerSyncDatabase _powerSync) {
     return mappers.sessionFromRow(sessionRow, blocks);
   }
 
+  /// Emits the session each time it or its blocks, exercises or set logs
+  /// change. While the session row does not exist (not synced down yet, or
+  /// just discarded) nothing is emitted, and the stream stays open so the
+  /// session shows up once it does.
+  ///
   /// PowerSync can sync session rows and their child rows separately.
   Stream<Session> watchSessionById(String sessionId) async* {
-    await for (final _ in _powerSync.watch(
+    await for (final sessionRows in _powerSync.watch(
       'SELECT id FROM sessions WHERE id = ? LIMIT 1',
       parameters: [sessionId],
       triggerOnTables: const {
@@ -49,6 +54,7 @@ class SessionHydrator(final PowerSyncDatabase _powerSync) {
         'session_set_logs',
       },
     )) {
+      if (sessionRows.isEmpty) continue;
       yield await fetchSessionById(sessionId);
     }
   }

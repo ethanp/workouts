@@ -51,7 +51,7 @@ codex mcp add workouts -- "$(command -v node)" "$PWD/scripts/workouts_mcp.mjs"
 ```
 
 Tools: `list_templates`, `get_template`, `create_template`, `update_template`,
-`delete_template`, plus `set_todays_workout` / `get_todays_workout` /
+`edit_template`, `delete_template`, plus `set_todays_workout` / `get_todays_workout` /
 `clear_todays_workout`. Today’s Workout is a reference to an existing template,
 shown under **Library → Today’s Workout**, not a separate draft.
 
@@ -59,7 +59,10 @@ A template is blocks of exercises. Every exercise states `restSeconds`, and
 takes either `reps` or `durationSeconds` per set with optional `sets`,
 `eachSide`, `weightKg`, `equipment` and `cues`. Sets that differ (warmups,
 ramping load) are given as `plannedSets`. `get_template` returns exactly what
-`update_template` accepts.
+`update_template` accepts. `edit_template` changes part of a template with
+ordered operations (swap, add, move, remove or adjust one exercise or block;
+see `WorkoutTemplateEdit`), all or nothing, so a small change never needs the
+whole workout resent.
 
 ## Features
 

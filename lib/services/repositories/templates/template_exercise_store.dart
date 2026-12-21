@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import 'package:workouts/models/exercise_benefit.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/services/repositories/library_exercise_store.dart';
+import 'package:workouts/services/repositories/templates/stored_template_row_ids.dart';
 
 const _uuid = Uuid();
 
@@ -13,6 +14,7 @@ class TemplateExerciseStore(final PowerSyncDatabase _powerSync) {
     String blockId,
     List<WorkoutExercise> exercises,
     String now, {
+    required StoredTemplateRowIds storedRowIds,
     bool preserveExistingExercises = false,
   }) async {
     for (
@@ -36,7 +38,12 @@ class TemplateExerciseStore(final PowerSyncDatabase _powerSync) {
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''',
         [
-          _uuid.v4(),
+          storedRowIds.blockExerciseIdAt(
+                blockId: blockId,
+                exerciseId: canonicalExerciseId,
+                exerciseIndex: exerciseIndex,
+              ) ??
+              _uuid.v4(),
           blockId,
           canonicalExerciseId,
           exerciseIndex,
