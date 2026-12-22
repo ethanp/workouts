@@ -13,7 +13,7 @@ class const TemplatesTab({
 }) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final templatesAsync = ref.watch(workoutTemplatesProvider);
+    final templatesAsync = ref.watch(libraryTemplatesProvider);
 
     return templatesAsync.when(
       data: (templates) => templates.isEmpty

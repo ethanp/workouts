@@ -1,3 +1,4 @@
+import 'package:workouts/providers/current_time_provider.dart';
 import 'dart:async';
 
 import 'package:ethan_utils/ethan_utils.dart';
@@ -183,7 +184,7 @@ DateTimeRange? chartDateRange(Ref ref) {
   }
   if (earliest == null) return null;
 
-  final now = DateTime.now();
+  final now = ref.watch(currentTimeProvider)();
   return DateTimeRange(start: earliest.startOfDay, end: now.startOfDay);
 }
 

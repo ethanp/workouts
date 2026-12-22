@@ -39,7 +39,10 @@ class AgentApiTemplateRoutes({required final ProviderContainer container}) {
   Future<Response> _listTemplates(Request request) async {
     final templates = await _repository.fetchTemplates();
     return jsonOk({
-      'templates': [for (final template in templates) _summary(template)],
+      'templates': [
+        for (final template in templates)
+          if (!template.isFromRequest) _summary(template),
+      ],
     });
   }
 
@@ -98,17 +101,32 @@ class AgentApiTemplateRoutes({required final ProviderContainer container}) {
       return jsonOk({'template': null});
     }
     final template = await _find(reference.templateId);
-    return jsonOk({'template': template == null ? null : _summary(template)});
+    if (template == null) return jsonOk({'template': null});
+    return jsonOk({
+      'template': _summary(template),
+      'request': reference.request,
+      'reason': reference.reason,
+    });
   }
 
+  /// Requires the person's `request`; a missing or blank one is a 400.
   Future<Response> _chooseToday(Request request) async {
-    final String templateId = (await request.readJsonObject()).requiredString(
-      'templateId',
-    );
+    final Map<String, dynamic> body = await request.readJsonObject();
+    final String templateId = body.requiredString('templateId');
+    final String requested = body.requiredString('request');
     final template = await _find(templateId);
     if (template == null) return _missing(templateId);
-    await _repository.chooseTodaysWorkout(templateId);
-    return jsonOk({'template': _summary(template)});
+    final String reason = body['reason'] as String? ?? '';
+    await _repository.chooseTodaysWorkout(
+      templateId,
+      request: requested,
+      reason: reason,
+    );
+    return jsonOk({
+      'template': _summary(template),
+      'request': requested,
+      'reason': reason,
+    });
   }
 
   Future<Response> _clearToday(Request request) async {

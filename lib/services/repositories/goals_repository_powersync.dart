@@ -1,6 +1,6 @@
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
-import 'package:powersync/powersync.dart';
+import 'package:powersync/sqlite_async.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/fitness_goal.dart';
@@ -9,7 +9,7 @@ part 'goals_repository_powersync.g.dart';
 
 const _uuid = Uuid();
 
-class GoalsRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
+class GoalsRepositoryPowerSync(final SqliteQueries _powerSync) {
   Future<List<FitnessGoal>> fetchGoals() async {
     final goalRows = await _powerSync.getAll(
       'SELECT * FROM fitness_goals ORDER BY priority ASC, created_at DESC',

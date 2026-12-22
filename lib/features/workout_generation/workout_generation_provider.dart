@@ -1,204 +1,141 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:workouts/features/goals/background_notes_provider.dart';
+import 'package:workouts/features/library/influences_provider.dart';
+import 'package:workouts/features/library/locations_provider.dart';
 import 'package:workouts/models/llm_workout_option.dart';
-import 'package:workouts/features/active_session/active_session_provider.dart';
+import 'package:workouts/providers/training_history_provider.dart';
 import 'package:workouts/services/context_builder.dart';
+import 'package:workouts/services/llm/llm_errors.dart';
 import 'package:workouts/services/llm/llm_service.dart';
+import 'package:workouts/services/repositories/templates/llm_template_converter.dart';
 import 'package:workouts/services/repositories/templates/template_repository_powersync.dart';
 
 part 'workout_generation_provider.g.dart';
 
-const _log = ELogger('WorkoutGeneration');
+const _log = ELogger('SessionBuild');
 
-sealed class WorkoutGenerationState();
+sealed class const SessionBuild();
 
-class GenerationIdle() extends WorkoutGenerationState;
+class const SessionBuildIdle() extends SessionBuild;
 
-class GenerationStreaming(final String partialText)
-    extends WorkoutGenerationState;
+class const SessionBuilding(final SessionRequest request) extends SessionBuild;
 
-class GenerationComplete(final LlmWorkoutResponse response)
-    extends WorkoutGenerationState;
+/// [message] is one plain line; [request] keeps what was typed.
+class const SessionBuildFailed(
+  final SessionRequest request,
+  final String message,
+) extends SessionBuild;
 
-class GenerationFailed(final Object error) extends WorkoutGenerationState;
-
-class GenerationFollowup(
-  final LlmWorkoutResponse response,
-  final String partialAnswer, {
-  final bool answering = true,
-}) extends WorkoutGenerationState;
-
-@riverpod
-class WorkoutGenerationNotifier() extends _$WorkoutGenerationNotifier {
+/// Turns a typed request into today's workout. Kept alive so that leaving the
+/// screen does not abandon a build.
+@Riverpod(keepAlive: true)
+class SessionBuildNotifier() extends _$SessionBuildNotifier {
   http.Client? _activeClient;
-  WorkoutPreferences? _lastPreferences;
-  StreamSubscription<String>? _tokenSubscription;
 
   @override
-  WorkoutGenerationState build() => GenerationIdle();
+  SessionBuild build() => const SessionBuildIdle();
 
-  Future<void> generate({WorkoutPreferences? preferences}) {
-    _lastPreferences = preferences;
-    return _callLlm();
-  }
-
-  Future<void> refine(String feedback) => _callLlm(feedback);
-
-  Future<void> askFollowup(String question) async {
-    final currentState = state;
-    final LlmWorkoutResponse response;
-    if (currentState is GenerationComplete) {
-      response = currentState.response;
-    } else if (currentState is GenerationFollowup) {
-      response = currentState.response;
-    } else {
-      return;
-    }
-
-    _tokenSubscription?.cancel();
-    _activeClient?.close();
-    _activeClient = http.Client();
-
-    _log.log('Asking followup: $question');
-    state = GenerationFollowup(response, '', answering: true);
-
-    try {
-      final tokenStream = ref
-          .read(llmServiceProvider)
-          .streamFollowup(
-            workoutResponse: response,
-            question: question,
-            httpClient: _activeClient!,
-          );
-
-      final accumulated = StringBuffer();
-      final tokenCompleter = Completer<void>();
-
-      _tokenSubscription = tokenStream.listen(
-        (delta) {
-          accumulated.write(delta);
-          state = GenerationFollowup(response, accumulated.toString());
-        },
-        onError: (Object error) {
-          if (!tokenCompleter.isCompleted) tokenCompleter.completeError(error);
-        },
-        onDone: () {
-          if (!tokenCompleter.isCompleted) tokenCompleter.complete();
-        },
-      );
-
-      await tokenCompleter.future;
-      _log.log('Followup answer complete');
-      state = GenerationFollowup(
-        response,
-        accumulated.toString(),
-        answering: false,
-      );
-    } on http.ClientException catch (clientException) {
-      _log.log('Followup request cancelled: $clientException');
-      state = GenerationComplete(response);
-    } catch (error, stackTrace) {
-      _log.error('Followup failed: $error', null, stackTrace);
-      state = GenerationComplete(response);
-    } finally {
-      _tokenSubscription = null;
-      _activeClient = null;
-    }
-  }
-
-  void cancel() {
-    _tokenSubscription?.cancel();
-    _tokenSubscription = null;
-    if (_activeClient != null) {
-      _log.log('Cancelling LLM request...');
-      _activeClient!.close();
-      _activeClient = null;
-    }
-    state = GenerationIdle();
-  }
-
-  Future<void> select(LlmWorkoutOption option) async {
-    _log.log('Selecting workout option: ${option.title}');
-    final template = await ref
-        .read(templateRepositoryPowerSyncProvider)
-        .createFromLlmOption(option);
-    await ref.read(activeSessionProvider.notifier).start(template.id);
-    cancel();
-  }
-
-  Future<void> _callLlm([String? feedback]) async {
-    _tokenSubscription?.cancel();
+  /// Does nothing for a blank request. Nothing is stored unless the whole
+  /// session arrives and this build has not been cancelled.
+  Future<void> submit(SessionRequest request) async {
+    if (request.isBlank) return;
     _activeClient?.close();
     final client = http.Client();
     _activeClient = client;
-
-    if (feedback == null) {
-      _log.log('Starting workout generation...');
-    } else {
-      _log.log('Refining with feedback: $feedback');
-    }
-
-    state = GenerationStreaming('');
+    state = SessionBuilding(request);
 
     try {
-      final workoutContext = await ref.read(contextBuilderProvider).build();
-      final contextWithPrefs = WorkoutContext(
-        goals: workoutContext.goals,
-        backgroundNotes: workoutContext.backgroundNotes,
-        recentSessions: workoutContext.recentSessions,
-        influences: workoutContext.influences,
-        knownExerciseNames: workoutContext.knownExerciseNames,
-        preferences: _lastPreferences,
-      );
-
-      final workoutStream = ref
+      final context = await ref.gatherWorkoutContext(request);
+      if (!identical(_activeClient, client)) return;
+      final proposed = await ref
           .read(llmServiceProvider)
-          .streamWorkoutOptions(
-            context: contextWithPrefs,
-            userFeedback: feedback,
-            httpClient: client,
-          );
-
-      // The live token stream only drives the streaming UI. Completion and
-      // errors — including the ClientException raised when cancel() closes
-      // the connection — are delivered through `parsed`, so awaiting it is
-      // the single completion signal. (Coordinating via a subscription
-      // completer here would deadlock: cancel() cancels the subscription
-      // before onDone/onError can fire, and the parsed error would then go
-      // unawaited and surface as an uncaught zone error.)
-      final accumulated = StringBuffer();
-      _tokenSubscription = workoutStream.tokens.listen((delta) {
-        if (!identical(_activeClient, client)) return;
-        accumulated.write(delta);
-        state = GenerationStreaming(accumulated.toString());
-      }, onError: (_) {});
-
-      final response = await workoutStream.parsed;
+          .buildSession(context: context, httpClient: client);
       if (!identical(_activeClient, client)) return;
-      _log.log('Generated ${response.options.length} workout options');
-      state = GenerationComplete(response);
-    } on http.ClientException catch (clientException) {
-      // A closed connection is expected once this request has been cancelled
-      // or superseded; only the still-active request treats it as a failure.
-      if (!identical(_activeClient, client)) return;
-      _log.error('Workout generation request failed: $clientException');
-      state = GenerationFailed(clientException);
+      await _makeTodaysWorkout(context, proposed);
+      if (identical(_activeClient, client)) state = const SessionBuildIdle();
     } catch (error, stackTrace) {
+      // Cancelling closes the client, which surfaces here as an error.
       if (!identical(_activeClient, client)) return;
-      _log.error(
-        'Workout generation notifier failed: $error',
-        null,
-        stackTrace,
-      );
-      state = GenerationFailed(error);
-    } finally {
-      if (identical(_activeClient, client)) {
-        _tokenSubscription = null;
-        _activeClient = null;
-      }
+      _log.error('Session building failed: $error', null, stackTrace);
+      state = SessionBuildFailed(request, _plainLine(error));
     }
   }
+
+  /// A picked saved workout is chosen as it is; anything else is built.
+  Future<void> _makeTodaysWorkout(
+    WorkoutContext context,
+    LlmWorkoutSession proposed,
+  ) async {
+    final templateRepository = ref.read(templateRepositoryPowerSyncProvider);
+    final saved = context.savedWorkoutPickedBy(proposed);
+    if (saved != null) {
+      await templateRepository.chooseTodaysWorkout(
+        saved.id,
+        request: context.request.words,
+        reason: context.reasonForSavedWorkout(proposed),
+      );
+      return;
+    }
+    final session = context.withinLimits(proposed);
+    await templateRepository.createTodaysWorkout(
+      template: LlmTemplateConverter(context.library).fromSession(session),
+      request: context.request.words,
+      reason: session.reason,
+    );
+  }
+
+  void cancel() {
+    _activeClient?.close();
+    _activeClient = null;
+    state = const SessionBuildIdle();
+  }
+
+  String _plainLine(Object error) =>
+      error.asPlainLine('The coach could not put a session together.');
+}
+
+/// What a request is answered from.
+extension GatheredWorkoutContext on Ref {
+  Future<WorkoutContext> gatherWorkoutContext(SessionRequest request) async {
+    final history = await _loaded(trainingHistoryProvider.future);
+    final notes = await _loaded(backgroundNotesStreamProvider.future);
+    final templateRepository = read(templateRepositoryPowerSyncProvider);
+    return WorkoutContext(
+      request: request,
+      history: history,
+      backgroundNotes: notes.whereL((note) => note.isActive),
+      influences: await _loaded(activeInfluencesProvider.future),
+      locations: await _loaded(locationsProvider.future),
+      library: await templateRepository.fetchExercises(),
+      templates: await templateRepository.fetchTemplates(),
+    );
+  }
+
+  /// Holds the provider open until it has a value, so that one nothing else
+  /// is watching is not disposed while still loading.
+  Future<T> _loaded<T>(ProviderListenable<Future<T>> provider) async {
+    final subscription = listen(provider, (_, _) {});
+    try {
+      return await subscription.read();
+    } finally {
+      subscription.close();
+    }
+  }
+}
+
+/// A failed request to the coach, in one plain line.
+extension PlainFailureLine on Object {
+  String asPlainLine(String coachFailure) => switch (this) {
+    RateLimitedException() => toString(),
+    LlmException() => coachFailure,
+    SocketException() ||
+    http.ClientException() ||
+    TimeoutException() => 'Could not reach the server. You may be offline.',
+    _ => 'Something went wrong. Try again.',
+  };
 }

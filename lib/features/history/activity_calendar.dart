@@ -9,6 +9,10 @@ import 'package:workouts/models/activity_calendar_day.dart';
 class const ActivityCalendar({
   required final Map<DateTime, ActivityCalendarDay> activityData,
   required final void Function(DateTime date) onDateSelected,
+  required final DateTime today,
+
+  /// Days with a cardio workout that recorded no heart rate.
+  final Set<DateTime> daysMissingHeartRate = const {},
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -25,6 +29,12 @@ class const ActivityCalendar({
           Text('Activity calendar', style: EText.sectionTitle),
           ELayout.vSpace.sm,
           EHeatmapLegend(scale: AerobicLoadCalendar.scale),
+          ELayout.vSpace.xs,
+          Text(
+            '${AerobicLoadCalendar.strengthMark} strength session · '
+            '? cardio without heart rate, minutes unknown',
+            style: EText.caption.copyWith(color: EColors.textMuted),
+          ),
           ELayout.vSpace.md,
           _weeks(),
         ],
@@ -43,11 +53,18 @@ class const ActivityCalendar({
     final oldest = activityData.keys.reduce((a, b) => a.isBefore(b) ? a : b);
     return EWeekColumnCalendar<DateTime>(
       firstVisibleDate: oldest,
-      lastVisibleDate: DateTime.now(),
-      presentationFor: (date) =>
-          AerobicLoadCalendar.day(date, activityData[date.startOfDay]),
-      weekPresentation: (weekMonday) =>
-          AerobicLoadCalendar.week(weekMonday, activityData),
+      lastVisibleDate: today,
+      today: today,
+      presentationFor: (date) => AerobicLoadCalendar.day(
+        date,
+        activityData[date.startOfDay],
+        missesHeartRate: daysMissingHeartRate.contains(date.startOfDay),
+      ),
+      weekPresentation: (weekMonday) => AerobicLoadCalendar.week(
+        weekMonday,
+        activityData,
+        daysMissingHeartRate: daysMissingHeartRate,
+      ),
       onDaySelected: (day) => onDateSelected(day.date),
     );
   }
@@ -55,7 +72,7 @@ class const ActivityCalendar({
 
 abstract final class AerobicLoadCalendar() {
   static final scale = EFixedThresholdHeatmapScale(
-    legendTitle: 'Aerobic load · cardio minutes',
+    legendTitle: 'Cardio minutes, harder zones counting for more',
     bands: const [
       EHeatmapBand(upperBound: 0, caption: '0'),
       EHeatmapBand(upperBound: 15, caption: '1–15m'),
@@ -65,10 +82,17 @@ abstract final class AerobicLoadCalendar() {
     ],
   );
 
+  /// Set beside the day number: the calendar's marker corner is where long
+  /// minute counts already sit.
+  static const strengthMark = '●';
+
+  /// [missesHeartRate] says one of several workouts that day has none; a day
+  /// with none at all is known from [entry].
   static ECalendarDayPresentation<DateTime> day(
     DateTime date,
-    ActivityCalendarDay? entry,
-  ) {
+    ActivityCalendarDay? entry, {
+    bool missesHeartRate = false,
+  }) {
     final day = date.startOfDay;
     if (entry == null || !entry.hasActivity) {
       return ECalendarDayPresentation(
@@ -79,9 +103,9 @@ abstract final class AerobicLoadCalendar() {
       );
     }
 
-    final markers = [
-      if (entry.hasStrength) const ECalendarDayMarker(label: 'Strength'),
-    ];
+    final dayNumber = entry.hasStrength ? '${day.day} $strengthMark' : null;
+    final minutesUnknown =
+        entry.hasCardio && (missesHeartRate || !entry.cardioHasHrData);
 
     if (!entry.cardioHasHrData) {
       return ECalendarDayPresentation(
@@ -89,7 +113,8 @@ abstract final class AerobicLoadCalendar() {
         id: day,
         semanticsLabel: _recordedWithoutMeasureLabel(entry),
         visual: const ECalendarDayRecordedWithoutMeasure(),
-        markers: markers,
+        primaryLabel: dayNumber,
+        secondaryLabel: minutesUnknown ? '?' : null,
       );
     }
 
@@ -97,34 +122,46 @@ abstract final class AerobicLoadCalendar() {
     return ECalendarDayPresentation(
       date: day,
       id: day,
-      semanticsLabel: '$cardioMinutes cardio minutes',
+      semanticsLabel: minutesUnknown
+          ? 'At least $cardioMinutes cardio minutes'
+          : '$cardioMinutes cardio minutes',
       visual: ECalendarDayMeasuredHeat(
         intensity: scale.intensityFor(cardioMinutes),
       ),
-      secondaryLabel: '${cardioMinutes}m',
-      markers: markers,
+      primaryLabel: dayNumber,
+      secondaryLabel: minutesUnknown
+          ? '${cardioMinutes}m?'
+          : '${cardioMinutes}m',
     );
   }
 
   static ECalendarPeriodPresentation week(
     DateTime weekMonday,
-    Map<DateTime, ActivityCalendarDay> activityData,
-  ) {
+    Map<DateTime, ActivityCalendarDay> activityData, {
+    Set<DateTime> daysMissingHeartRate = const {},
+  }) {
     var activeDays = 0;
     var periodCardioMinutes = 0.0;
+    var minutesUnknown = false;
     for (var offset = 0; offset < DateTime.daysPerWeek; offset++) {
-      final entry = activityData[weekMonday.shiftedByDays(offset)];
+      final date = weekMonday.shiftedByDays(offset);
+      final entry = activityData[date];
       if (entry == null || !entry.hasActivity) continue;
       activeDays++;
       if (entry.cardioHasHrData) {
         periodCardioMinutes += entry.cardioZoneTime.cardioMinutes;
       }
+      if (entry.hasCardio &&
+          (!entry.cardioHasHrData || daysMissingHeartRate.contains(date))) {
+        minutesUnknown = true;
+      }
     }
+    final known = periodCardioMinutes > 0
+        ? '${periodCardioMinutes.round()}m'
+        : null;
     return ECalendarPeriodPresentation(
       activeDays: activeDays,
-      measureCaption: periodCardioMinutes > 0
-          ? '${periodCardioMinutes.round()}m'
-          : null,
+      measureCaption: minutesUnknown ? '${known ?? ''}?' : known,
     );
   }
 

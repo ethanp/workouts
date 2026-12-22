@@ -1,93 +1,490 @@
-import 'package:ethan_utils/ethan_utils.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'dart:math' as math;
+
+import 'package:collection/collection.dart';
+import 'package:workouts/balance/lift_suggestion.dart';
+import 'package:workouts/balance/return_after_gap.dart';
+import 'package:workouts/balance/training_history.dart';
+import 'package:workouts/balance/training_mix.dart';
+import 'package:workouts/features/workout_generation/location_equipment.dart';
 import 'package:workouts/models/background_note.dart';
-import 'package:workouts/models/fitness_goal.dart';
-import 'package:workouts/models/session.dart';
+import 'package:workouts/models/body_check_in.dart';
+import 'package:workouts/models/llm_workout_option.dart';
 import 'package:workouts/models/training_influence.dart';
+import 'package:workouts/models/training_kind.dart';
 import 'package:workouts/models/training_location.dart';
-import 'package:workouts/services/repositories/background_notes_repository_powersync.dart';
-import 'package:workouts/services/repositories/goals_repository_powersync.dart';
-import 'package:workouts/services/repositories/influences_repository_powersync.dart';
-import 'package:workouts/services/repositories/session/session_repository_powersync.dart';
-import 'package:workouts/services/repositories/templates/template_repository_powersync.dart';
+import 'package:workouts/models/weight.dart';
+import 'package:workouts/models/workout_exercise.dart';
+import 'package:workouts/models/workout_template.dart';
+import 'package:workouts/services/llm/llm_errors.dart';
 
-part 'context_builder.g.dart';
-
-/// Per-session preferences the user sets before generating a workout.
-class const WorkoutPreferences({
-  final int? durationMinutes,
-  final List<FitnessGoal> focusGoals = const [],
+/// What the person typed, plus the one-tap place beside the text box.
+class const SessionRequest({
+  required final String words,
   final TrainingLocation? location,
-  final String? notes,
 }) {
-  bool get isEmpty =>
-      durationMinutes == null &&
-      focusGoals.isEmpty &&
-      location == null &&
-      (notes == null || notes!.isEmpty);
+  bool get isBlank => words.trim().isEmpty;
 }
 
-/// Context gathered for LLM workout generation.
+class const WeightedLift({
+  required final String exerciseName,
+  required final LiftSuggestion suggestion,
+});
+
+/// Everything one session is built from, and the limits its reply is held to.
 class WorkoutContext({
-  required final List<FitnessGoal> goals,
-  required final List<BackgroundNote> backgroundNotes,
-  required final List<Session> recentSessions,
-  required final List<TrainingInfluence> influences,
-  required final List<String> knownExerciseNames,
-  final WorkoutPreferences? preferences,
+  required final SessionRequest request,
+  required final TrainingHistory history,
+  final List<BackgroundNote> backgroundNotes = const [],
+  final List<TrainingInfluence> influences = const [],
+  final List<WorkoutExercise> library = const [],
+  final List<TrainingLocation> locations = const [],
+  final List<WorkoutTemplate> templates = const [],
 }) {
-  bool get isEmpty =>
-      goals.isEmpty && backgroundNotes.isEmpty && influences.isEmpty;
-}
+  static const _mostLiftsSent = 15;
+  static const _longestQuotedRequest = 60;
 
-class ContextBuilder({
-  required final GoalsRepositoryPowerSync goalsRepo,
-  required final BackgroundNotesRepositoryPowerSync notesRepo,
-  required final SessionRepositoryPowerSync sessionRepo,
-  required final InfluencesRepositoryPowerSync influencesRepo,
-  required final TemplateRepositoryPowerSync templateRepo,
-}) {
-  Future<WorkoutContext> build() async {
-    // Fetch active goals, sorted by priority
-    final goals = await goalsRepo.fetchGoals();
-    final activeGoals = goals.whereL((goal) => goal.isActive);
+  /// The chosen place, else a saved one the words name.
+  late final TrainingLocation? location =
+      request.location ??
+      locations.firstWhereOrNull(
+        (saved) => RegExp(
+          '\\b${RegExp.escape(saved.name.trim())}\\b',
+          caseSensitive: false,
+        ).hasMatch(request.words),
+      );
 
-    // Fetch active background notes
-    final allNotes = await notesRepo.fetchNotes();
-    final activeNotes = allNotes.whereL((note) => note.isActive);
+  /// Minutes the words state outright; null for "short" and the like.
+  late final int? statedMinutes = _minutesIn(request.words.toLowerCase());
 
-    // Fetch recent sessions (last 7 days, completed only)
-    final sessions = await sessionRepo.fetchSessions();
-    final cutoff = DateTime.now().shiftedByDays(-7);
-    final recentSessions = sessions
-        .where(
-          (session) =>
-              session.isComplete && session.completedAt!.isAfter(cutoff),
-        )
-        .take(10) // Limit to last 10 sessions for token budget
+  static int? _minutesIn(String words) {
+    final minutes = RegExp(r'(\d+)[\s-]*min').firstMatch(words);
+    if (minutes != null) return int.parse(minutes.group(1)!);
+    if (words.contains('half an hour') || words.contains('half hour')) {
+      return 30;
+    }
+    if (RegExp(r'\b(an|one|1)[\s-]+hour\b').hasMatch(words)) return 60;
+    return null;
+  }
+
+  /// Most due first, without what the place or the stated time rules out.
+  late final List<TrainingKind> dueKinds = [
+    for (final attention in history.mix.mostDueFirst)
+      if (_fits(attention.kind)) attention.kind,
+  ];
+
+  bool _fits(TrainingKind kind) {
+    if (location?.allows(kind) == false) return false;
+    final minutes = statedMinutes;
+    if (minutes == null) return true;
+    return minutes >= (kind == TrainingKind.gymStrength ? 30 : 10);
+  }
+
+  /// Library exercises of a kind the place can do, sore ankles respected.
+  /// Unclassified ones are kept.
+  late final List<WorkoutExercise> offeredLibrary = [
+    for (final exercise in library)
+      if (allowsExercise(exercise.name))
+        if (exercise.trainingKind == null ||
+            location?.allows(exercise.trainingKind!) != false)
+          exercise,
+  ];
+
+  /// The templates a request can name: not the ones built for a request.
+  late final List<WorkoutTemplate> savedWorkouts = templates
+      .where((template) => !template.isFromRequest)
+      .toList();
+
+  /// Exercises of [template] that today's hard exclusions rule out.
+  List<String> ruledOutIn(WorkoutTemplate template) => [
+    for (final block in template.blocks)
+      for (final exercise in block.exercises)
+        if (!allowsExercise(exercise.name)) exercise.name,
+  ];
+
+  /// The saved workout [proposed] picks. Null when it picks none, when no
+  /// single template has that exact name (case aside), or when the template
+  /// holds something ruled out today.
+  WorkoutTemplate? savedWorkoutPickedBy(LlmWorkoutSession proposed) {
+    final name = proposed.savedWorkout.trim().toLowerCase();
+    final named = savedWorkouts
+        .where((template) => template.name.trim().toLowerCase() == name)
         .toList();
+    if (named.length != 1 || ruledOutIn(named.single).isNotEmpty) return null;
+    return named.single;
+  }
 
-    final activeInfluences = await influencesRepo.fetchActiveInfluences();
+  /// Why a picked saved workout: the reply's sentence, else the request.
+  String reasonForSavedWorkout(LlmWorkoutSession proposed) =>
+      proposed.reason.trim().isEmpty ? _quotedRequest : proposed.reason.trim();
 
-    final exerciseNames = await templateRepo.fetchExerciseNames();
+  List<AnkleComplaint> get soreAnkles => history.soreAnkles;
 
-    return WorkoutContext(
-      goals: activeGoals,
-      backgroundNotes: activeNotes,
-      recentSessions: recentSessions,
-      influences: activeInfluences,
-      knownExerciseNames: exerciseNames,
+  bool allowsExercise(String exerciseName) =>
+      !history.hasSoreAnkle ||
+      !LlmExercise.isRuledOutByASoreAnkle(exerciseName);
+
+  /// Weighted lifts, most recently done first.
+  late final List<WeightedLift> weightedLifts = [
+    for (final performances
+        in history.performancesByExercise.values
+            .sortedBy((performances) => performances.last.performedAt)
+            .reversed)
+      if (allowsExercise(performances.last.exercise.name))
+        if (suggestionFor(performances.last.exercise) case final suggestion?)
+          if (suggestion.lastWeight != null)
+            WeightedLift(
+              exerciseName: performances.last.exercise.name,
+              suggestion: suggestion,
+            ),
+  ].take(_mostLiftsSent).toList();
+
+  /// Steps kettlebells and clubs through the weights at [location], or at any
+  /// saved place when the session names none.
+  LiftSuggestion? suggestionFor(WorkoutExercise exercise) =>
+      history.liftSuggestion(
+        exercise,
+        availableWeights: [
+          for (final place in location == null ? locations : [location!])
+            ...place.weightsFor(exercise),
+        ],
+      );
+
+  /// [proposed] without what a sore ankle rules out, with kettlebell and club
+  /// loads moved to ones the place has, no barbell, kettlebell or club set
+  /// heavier than the suggested load (the lightest one there for a first time),
+  /// and with a reason. A load typed in the request is kept unless the person
+  /// is coming back from a gap.
+  ///
+  /// Throws [LlmException] when nothing is left to do, or an exercise came
+  /// without sets (the library stores none to fall back on).
+  LlmWorkoutSession withinLimits(LlmWorkoutSession proposed) {
+    final blocks = [
+      for (final block in proposed.blocks)
+        block.copyWith(
+          exercises: [
+            for (final exercise in block.exercises)
+              if (allowsExercise(exercise.name)) withLimitedLoads(exercise),
+          ],
+        ),
+    ].where((block) => block.exercises.isNotEmpty).toList();
+    if (blocks.isEmpty) {
+      throw LlmException('The reply had no exercise that can be done today.');
+    }
+    if (blocks.any(
+      (block) =>
+          block.exercises.any((exercise) => exercise.plannedSets.isEmpty),
+    )) {
+      throw LlmException('The reply left out the sets for an exercise.');
+    }
+    final session = proposed.copyWith(blocks: blocks);
+    if (session.reason.trim().isNotEmpty) {
+      return session.copyWith(reason: session.reason.trim());
+    }
+    return session.copyWith(reason: _reasonFromBalance(session));
+  }
+
+  /// Kilograms; pounds stored as kilograms differ in the last digits.
+  static const _sameLoad = 0.25;
+
+  static final _statedLoad = RegExp(
+    r'\s*(?:@|\bat\b|\bwith\b)?\s*\d+(?:\.\d+)?\s*(?:kg|kgs|lbs?|pounds?)\b',
+    caseSensitive: false,
+  );
+
+  /// Each set's load becomes the heaviest owned one at or below it, else the
+  /// lightest.
+  LlmExercise _withOwnedLoads(LlmExercise proposed) {
+    final known = _inLibrary(proposed.name);
+    final gear = [
+      proposed.name,
+      known?.equipment ?? '',
+      if (_kindOf(proposed) == TrainingKind.heavyClub) 'club',
+    ].join(' ');
+    final owned = [
+      for (final place in location == null ? locations : [location!])
+        ...place.weightsForGear(gear),
+    ].sortedBy<num>((weight) => weight.kilograms);
+    if (owned.isEmpty) return proposed;
+
+    final typed = _typedLoad(proposed.name);
+    var changed = false;
+    final sets = [
+      for (final set in proposed.plannedSets)
+        if (set.weight case final weight? when !_isSameLoad(weight, typed))
+          set.copyWith(
+            weight: () {
+              final fitted =
+                  owned.lastWhereOrNull(
+                    // Allows for pounds having been rounded to kilograms.
+                    (held) => held.kilograms <= weight.kilograms + _sameLoad,
+                  ) ??
+                  owned.first;
+              if ((fitted.kilograms - weight.kilograms).abs() > _sameLoad) {
+                changed = true;
+              }
+              return fitted;
+            }(),
+          )
+        else
+          set,
+    ];
+    return changed ? _replanned(proposed, sets) : proposed;
+  }
+
+  /// Barbells are loaded in 5 lb steps, which a load converted from kilograms
+  /// (77 lb) misses.
+  LlmExercise _withPlatesInPounds(LlmExercise proposed) {
+    if (_implementOf(proposed) != LoadedImplement.barbell) return proposed;
+    final typed = _typedLoad(proposed.name);
+    return proposed.copyWith(
+      plannedSets: [
+        for (final set in proposed.plannedSets)
+          if (set.weight case final weight? when !_isSameLoad(weight, typed))
+            set.copyWith(weight: Weight.pounds((weight.pounds / 5).round() * 5))
+          else
+            set,
+      ],
     );
   }
-}
 
-@riverpod
-ContextBuilder contextBuilder(Ref ref) {
-  return ContextBuilder(
-    goalsRepo: ref.watch(goalsRepositoryPowerSyncProvider),
-    notesRepo: ref.watch(backgroundNotesRepositoryPowerSyncProvider),
-    sessionRepo: ref.watch(sessionRepositoryPowerSyncProvider),
-    influencesRepo: ref.watch(influencesRepositoryPowerSyncProvider),
-    templateRepo: ref.watch(templateRepositoryPowerSyncProvider),
+  LoadedImplement? _implementOf(LlmExercise proposed) {
+    final last = history
+        .performancesByExercise[proposed.name.trim().toLowerCase()]
+        ?.lastOrNull
+        ?.exercise;
+    return LoadedImplement.of(
+      proposed.name,
+      equipment: last?.equipment ?? _inLibrary(proposed.name)?.equipment,
+      kind: _kindOf(proposed) ?? last?.trainingKind,
+    );
+  }
+
+  static bool _isSameLoad(Weight load, Weight? other) =>
+      other != null && (load.kilograms - other.kilograms).abs() <= _sameLoad;
+
+  static final _clauseBreak = RegExp(r'[,;]|\.(?!\d)|\band\b|\bthen\b');
+
+  /// A number that is not a time, a count or half of "3x5".
+  static final _loadNumber = RegExp(
+    r'(?<![\dx.]\s?)\b(\d+(?:\.\d+)?)(?![\d.]*\s*-?\s*(?:min|hour|hr|sec|rep|set|round|week|day|x|%))'
+    r'\s*(kg|kilo|lb|pound)?',
   );
+
+  /// The load the request states for this exercise: a number in the same
+  /// clause as a word of its name or its implement. Without a unit it is read
+  /// as kilograms for kettlebells and pounds otherwise.
+  Weight? _typedLoad(String exerciseName) {
+    final name = exerciseName.toLowerCase();
+    final words = [
+      for (final word in name.split(RegExp(r'[^a-z]+')))
+        if (word.length >= 4 && word != 'with') word,
+      if (name.contains('kettlebell')) 'bell',
+    ];
+    final stated = <Weight>[];
+    for (final clause in request.words.toLowerCase().split(_clauseBreak)) {
+      if (!words.any(clause.contains)) continue;
+      for (final match in _loadNumber.allMatches(clause)) {
+        final number = double.parse(match.group(1)!);
+        final unit = match.group(2);
+        final kilograms = unit == null
+            ? name.contains('kettlebell') ||
+                  (_inLibrary(exerciseName)?.trainingKind ==
+                      TrainingKind.kettlebellFunctional)
+            : unit.startsWith('k');
+        stated.add(
+          kilograms ? Weight.kilograms(number) : Weight.pounds(number),
+        );
+      }
+    }
+    return maxBy(stated, (weight) => weight.kilograms);
+  }
+
+  /// Weights at the session's place, or at every saved place when it names none
+  /// or that one lists no such implement.
+  List<Weight> _ownedFor(String gear) {
+    final here = location?.weightsForGear(gear) ?? const [];
+    final owned = here.isNotEmpty
+        ? here
+        : [for (final place in locations) ...place.weightsForGear(gear)];
+    return owned.sortedBy<num>((weight) => weight.kilograms);
+  }
+
+  /// A lighter plan stays. A heavier one comes down to the limit: the
+  /// suggestion for a lift done before, else the lightest kettlebell or club,
+  /// or the empty bar.
+  /// The heaviest [proposed] may be planned at: the suggestion for a lift done
+  /// before, else the lightest kettlebell or club or the empty bar; a load
+  /// typed in the request counts. Null for any other exercise, or when no
+  /// weight is known.
+  Weight? startingLoadFor(LlmExercise proposed) {
+    final implement = _implementOf(proposed);
+    if (implement == null) return null;
+    final fixed = implement == LoadedImplement.kettlebellOrClub;
+    final last = history
+        .performancesByExercise[proposed.name.trim().toLowerCase()]
+        ?.lastOrNull;
+    // A kettlebell or club known only by its training kind is given its
+    // equipment, so the weights listed for it are found.
+    final equipment =
+        last?.exercise.equipment ??
+        _inLibrary(proposed.name)?.equipment ??
+        (!fixed
+            ? 'Barbell'
+            : LoadedImplement.of(proposed.name) != null
+            ? null
+            : _kindOf(proposed) == TrainingKind.heavyClub
+            ? 'Club'
+            : 'Kettlebell');
+    final owned = fixed
+        ? _ownedFor('${proposed.name} ${equipment ?? ''}')
+        : const <Weight>[];
+
+    Weight? cap = last == null
+        ? (fixed ? owned.firstOrNull : Weight.pounds(45))
+        : suggestionFor(last.exercise.copyWith(equipment: equipment))
+              ?.suggestedWeight;
+
+    final typed = _typedLoad(proposed.name);
+    if (typed != null) {
+      final comingBack =
+          history.returnAfterGap != null ||
+          (last != null &&
+              history.daysAgo(last.performedAt) >=
+                  ReturnAfterGap.shortestGapDays);
+      if (!comingBack) {
+        cap = last == null || cap == null || typed.kilograms > cap.kilograms
+            ? typed
+            : cap;
+      } else if (cap == null || typed.kilograms < cap.kilograms) {
+        cap = typed;
+      }
+    }
+    return cap;
+  }
+
+  /// [proposed] with its loads held to what the place has and to the starting
+  /// load, as [withinLimits] does for a whole session.
+  LlmExercise withLimitedLoads(LlmExercise proposed) =>
+      _withinStartingLoad(_withPlatesInPounds(_withOwnedLoads(proposed)));
+
+  /// This context for a change that concerns [exerciseName] alone, so a load
+  /// its words state is read as that exercise's.
+  WorkoutContext about(String exerciseName) => WorkoutContext(
+    request: SessionRequest(
+      words: '$exerciseName ${request.words}',
+      location: request.location,
+    ),
+    history: history,
+    backgroundNotes: backgroundNotes,
+    influences: influences,
+    library: library,
+    locations: locations,
+    templates: templates,
+  );
+
+  LlmExercise _withinStartingLoad(LlmExercise proposed) {
+    final limit = startingLoadFor(proposed);
+    if (limit == null) return proposed;
+    final fixed = _implementOf(proposed) == LoadedImplement.kettlebellOrClub;
+    final last = history
+        .performancesByExercise[proposed.name.trim().toLowerCase()]
+        ?.lastOrNull;
+    final typed = _typedLoad(proposed.name);
+    final owned = fixed
+        ? _ownedFor(
+            '${proposed.name} ${_inLibrary(proposed.name)?.equipment ?? ''} '
+            '${_kindOf(proposed) == TrainingKind.heavyClub ? 'club' : 'kettlebell'}',
+          )
+        : const <Weight>[];
+
+    bool passesCap(PlannedSet set) =>
+        set.weight != null &&
+        set.weight!.kilograms > limit.kilograms + _sameLoad;
+    final tooHeavy = proposed.plannedSets.where(passesCap);
+    if (tooHeavy.isEmpty) return proposed;
+
+    final share =
+        limit.kilograms / tooHeavy.map((set) => set.weight!.kilograms).max;
+    final heaviestKeptWarmup = [
+      for (final set in proposed.plannedSets)
+        if (set.isWarmup && !passesCap(set)) ?set.weight?.kilograms,
+    ].maxOrNull;
+
+    Weight warmup(Weight planned) {
+      final scaled = Weight.kilograms(planned.kilograms * share);
+      final Weight loadable;
+      if (owned.isNotEmpty) {
+        loadable =
+            owned.lastWhereOrNull(
+              (held) => held.kilograms <= scaled.kilograms + _sameLoad,
+            ) ??
+            owned.first;
+      } else if (!fixed) {
+        loadable = Weight.pounds(((scaled.pounds + 0.01) / 5).floor() * 5);
+      } else {
+        loadable = Weight.kilograms(
+          ((scaled.kilograms + 0.01) / 2.5).floor() * 2.5,
+        );
+      }
+      // Keeps the ramp rising past the warm-ups left as they were.
+      final floor = math.min(heaviestKeptWarmup ?? 0, limit.kilograms);
+      return Weight.kilograms(loadable.kilograms.clamp(floor, limit.kilograms));
+    }
+
+    // Nothing is lighter than the empty bar, so a first time drops the
+    // warm-ups that would pass it.
+    final onTheEmptyBar = last == null && !fixed && typed == null;
+    return _replanned(proposed, [
+      for (final set in proposed.plannedSets)
+        if (!passesCap(set))
+          set
+        else if (!set.isWarmup)
+          set.copyWith(weight: limit)
+        else if (!onTheEmptyBar)
+          set.copyWith(weight: warmup(set.weight!)),
+    ]);
+  }
+
+  /// A prescription that named a load loses it, so the two agree.
+  LlmExercise _replanned(LlmExercise proposed, List<PlannedSet> sets) =>
+      proposed.copyWith(
+        plannedSets: sets,
+        prescription: proposed.prescription.replaceAll(_statedLoad, '').trim(),
+      );
+
+  WorkoutExercise? _inLibrary(String exerciseName) => library.firstWhereOrNull(
+    (exercise) =>
+        exercise.name.toLowerCase() == exerciseName.trim().toLowerCase(),
+  );
+
+  String get _quotedRequest {
+    final asked = request.words
+        .trim()
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .replaceAll(RegExp(r'[.!?]+$'), '');
+    return asked.length > _longestQuotedRequest
+        ? 'Built from what you asked.'
+        : 'You asked: "$asked".';
+  }
+
+  String _reasonFromBalance(LlmWorkoutSession session) {
+    final opening = _quotedRequest;
+    final gap = history.returnAfterGap;
+    if (gap != null) return '$opening ${gap.sentence}';
+
+    // As the training mix counts: a warm-up or cooldown beside other work is
+    // not training of its kind.
+    final mainBlocks = session.blocks.where(
+      (block) => block.type != 'warmup' && block.type != 'cooldown',
+    );
+    final kindsInSession = {
+      for (final block in mainBlocks.isEmpty ? session.blocks : mainBlocks)
+        for (final exercise in block.exercises) ?_kindOf(exercise),
+    };
+    final due = dueKinds.firstWhereOrNull(kindsInSession.contains);
+    return due == null ? opening : '$opening ${due.dueSentence}.';
+  }
+
+  TrainingKind? _kindOf(LlmExercise proposed) =>
+      _inLibrary(proposed.name)?.trainingKind ?? proposed.trainingKind;
 }

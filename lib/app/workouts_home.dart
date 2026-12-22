@@ -6,22 +6,14 @@ import 'package:workouts/features/active_session/active_session_banner.dart';
 import 'package:workouts/features/active_session/active_session_provider.dart';
 import 'package:workouts/features/active_session/session_resume_screen.dart';
 import 'package:workouts/features/cardio/cardio_metrics_backfill.dart';
-import 'package:workouts/features/history/history_screen.dart';
-import 'package:workouts/features/library/library_screen.dart';
-import 'package:workouts/features/settings/settings_screen.dart';
+import 'package:workouts/features/program/program_screen.dart';
+import 'package:workouts/features/progress/progress_screen.dart';
+import 'package:workouts/features/today/today_screen.dart';
 
 const _mainTabs = <EMainTab>[
-  EMainTab(icon: Icons.history, label: 'History', screen: HistoryScreen()),
-  EMainTab(
-    icon: Icons.menu_book_outlined,
-    label: 'Library',
-    screen: LibraryScreen(),
-  ),
-  EMainTab(
-    icon: Icons.settings_outlined,
-    label: 'Settings',
-    screen: SettingsScreen(),
-  ),
+  EMainTab(icon: Icons.today_outlined, label: 'Today', screen: TodayScreen()),
+  EMainTab(icon: Icons.insights, label: 'Progress', screen: ProgressScreen()),
+  EMainTab(icon: Icons.map_outlined, label: 'Program', screen: ProgramScreen()),
 ];
 
 /// The active session when its UI is showing, otherwise the main tabs with

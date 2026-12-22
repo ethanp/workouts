@@ -24,10 +24,9 @@ class const ExerciseChatPromptBuilder() {
         '- Coaching cues:',
         ...exercise.cues.map((cue) => '  - $cue'),
       ],
-      if (exercise.benefits.isNotEmpty) ...[
-        '- Benefits:',
-        ...exercise.benefits.map((benefit) => '  - ${benefit.name}'),
-      ],
+      if (exercise.looksAfter.isNotEmpty)
+        '- Looks after: '
+            '${[for (final area in exercise.looksAfter) area.label].join(', ')}',
       '',
       'Answer concisely (a few short paragraphs at most). Prefer specific, '
           'actionable cues over generic theory.',

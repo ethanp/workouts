@@ -48,6 +48,8 @@ class _PolarizationChartState() extends State<PolarizationChart> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _header(),
+          ELayout.vSpace.xs,
+          _explanation(),
           ELayout.vSpace.md,
           _barsSection(),
           ELayout.vSpace.sm,
@@ -106,10 +108,20 @@ class _PolarizationChartState() extends State<PolarizationChart> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text('Polarization', style: EText.sectionTitle),
+        Text('Zone distribution', style: EText.sectionTitle),
         ELayout.hSpace.sm,
         Expanded(child: PolarizationLegend()),
       ],
+    );
+  }
+
+  Widget _explanation() {
+    final unknown = widget.weeks.any((week) => week.lacksHeartRate)
+        ? ' ?: a workout had no heart rate, so that week is unknown or more.'
+        : '';
+    return Text(
+      'Time in each heart-rate zone, by week.$unknown',
+      style: EText.caption.copyWith(color: EColors.textMuted),
     );
   }
 
@@ -366,37 +378,50 @@ class _PolarizationChartState() extends State<PolarizationChart> {
       },
       child: LayoutBuilder(
         builder: (context, constraints) {
-          if (zoneTime.total == 0) return const SizedBox.expand();
+          final lacksHeartRate = widget.weeks[weekIndex].lacksHeartRate;
+          if (zoneTime.total == 0) {
+            if (!lacksHeartRate) return const SizedBox.expand();
+            return Align(
+              alignment: Alignment.bottomCenter,
+              child: _unknownMark(),
+            );
+          }
 
           final totalFraction = (zoneTime.total / scaleMaxSeconds).clamp(
             0.0,
             1.0,
           );
           final barHeight = totalFraction * constraints.maxHeight;
-
-          return Align(
-            alignment: Alignment.bottomCenter,
-            child: SizedBox(
-              height: barHeight,
-              width: double.infinity,
-              child: Column(
-                children: [
-                  for (var zoneIndex = 4; zoneIndex >= 0; zoneIndex--)
-                    _zoneSegment(
-                      zoneTime.asList[zoneIndex],
-                      zoneTime.total,
-                      HrZonePalette.zoneColors[zoneIndex],
-                      isActive: isActive,
-                      isTop: zoneIndex == 4,
-                    ),
-                ],
-              ),
+          final bar = SizedBox(
+            height: barHeight,
+            width: double.infinity,
+            child: Column(
+              children: [
+                for (var zoneIndex = 4; zoneIndex >= 0; zoneIndex--)
+                  _zoneSegment(
+                    zoneTime.asList[zoneIndex],
+                    zoneTime.total,
+                    HrZonePalette.zoneColors[zoneIndex],
+                    isActive: isActive,
+                    isTop: zoneIndex == 4,
+                  ),
+              ],
             ),
+          );
+
+          return Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [if (lacksHeartRate) _unknownMark(), bar],
           );
         },
       ),
     );
   }
+
+  Widget _unknownMark() => Text(
+    '?',
+    style: EText.caption.copyWith(color: EColors.textTertiary),
+  );
 
   Widget _zoneSegment(
     int seconds,

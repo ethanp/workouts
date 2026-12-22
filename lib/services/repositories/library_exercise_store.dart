@@ -2,13 +2,13 @@ import 'dart:convert';
 
 import 'package:collection/collection.dart';
 import 'package:ethan_utils/ethan_utils.dart';
-import 'package:powersync/powersync.dart';
 import 'package:powersync/sqlite_async.dart';
-import 'package:workouts/models/exercise_benefit.dart';
+import 'package:uuid/uuid.dart';
+import 'package:workouts/models/care_area.dart';
 import 'package:workouts/models/exercise_cue_edit.dart';
 import 'package:workouts/models/workout_exercise.dart';
 
-class LibraryExerciseStore(final PowerSyncDatabase _powerSync) {
+class LibraryExerciseStore(final SqliteConnection _powerSync) {
   Stream<List<String>?> watchCues(String exerciseId) => _powerSync
       .watch(
         'SELECT cues FROM exercises WHERE id = ?',
@@ -52,6 +52,103 @@ class LibraryExerciseStore(final PowerSyncDatabase _powerSync) {
         ),
       );
 
+  /// Adds [exercises] as new library rows. Throws [ArgumentError] and adds
+  /// none when a name is already taken, ignoring case.
+  Future<void> addAll(List<WorkoutExercise> exercises) =>
+      _powerSync.writeTransaction((transaction) async {
+        final String now = DateTime.now().toUtc().toIso8601String();
+        for (final exercise in exercises) {
+          final takenRow = await transaction.getOptional(
+            'SELECT name FROM exercises WHERE name = ? COLLATE NOCASE',
+            [exercise.name],
+          );
+          if (takenRow != null) {
+            throw ArgumentError('"${takenRow['name']}" already exists');
+          }
+          await saveInTransaction(transaction, exercise, now: now);
+        }
+      });
+
+  /// Makes the stored rows match [exercises] by id, clearing what they leave
+  /// empty, unlike [upsert]. Throws [ArgumentError]
+  /// and changes nothing when a new name belongs to another exercise, ignoring
+  /// case.
+  Future<void> overwriteDetails(List<WorkoutExercise> exercises) =>
+      _powerSync.writeTransaction((transaction) async {
+        final String now = DateTime.now().toUtc().toIso8601String();
+        for (final exercise in exercises) {
+          final takenRow = await transaction.getOptional(
+            'SELECT name FROM exercises '
+            'WHERE name = ? COLLATE NOCASE AND id != ?',
+            [exercise.name, exercise.id],
+          );
+          if (takenRow != null) {
+            throw ArgumentError('"${takenRow['name']}" already exists');
+          }
+          await transaction.execute(
+            '''
+            UPDATE exercises SET name = ?, modality = ?, equipment = ?,
+              set_metrics_style = ?, cues = ?, is_unilateral = ?,
+              muscle_group = ?, training_kind = ?, looks_after = ?,
+              updated_at = ?
+            WHERE id = ?
+            ''',
+            [
+              exercise.name,
+              exercise.modality.name,
+              exercise.equipment ?? '',
+              exercise.setMetricsStyle.name,
+              jsonEncode(exercise.cues),
+              exercise.isUnilateral ? 1 : 0,
+              exercise.muscleGroup?.name,
+              exercise.trainingKind?.name,
+              _storedCareAreas(exercise.looksAfter),
+              now,
+              exercise.id,
+            ],
+          );
+        }
+      });
+
+  /// Removes the exercises called [names]. Throws [ArgumentError] and removes
+  /// none when a name is unknown, or when a template or a session uses one.
+  Future<void> deleteUnused(List<String> names) =>
+      _powerSync.writeTransaction((transaction) async {
+        for (final name in names) {
+          final row = await transaction.getOptional(
+            '''
+            SELECT id,
+              id IN (SELECT exercise_id FROM workout_block_exercises)
+                AS in_template,
+              id IN (SELECT exercise_id FROM session_block_exercises
+                UNION SELECT exercise_id FROM session_set_logs
+                UNION SELECT exercise_id FROM session_notes) AS in_session
+            FROM exercises WHERE name = ?
+            ''',
+            [name],
+          );
+          if (row == null) {
+            throw ArgumentError('No library exercise is called "$name"');
+          }
+          if (row['in_session'] == 1) {
+            throw ArgumentError('"$name" is part of a recorded session');
+          }
+          if (row['in_template'] == 1) {
+            throw ArgumentError('"$name" is used by a workout template');
+          }
+          await transaction.execute('DELETE FROM exercises WHERE id = ?', [
+            row['id'],
+          ]);
+        }
+      });
+
+  /// Null for no areas, so a save can never overwrite stored ones with none.
+  static String? _storedCareAreas(List<CareArea> looksAfter) =>
+      looksAfter.isEmpty ? null : CareArea.listToJsonString(looksAfter);
+
+  /// Saves [exercise] under its name and returns the id of its library row.
+  /// A null muscle group or training kind, or empty `looksAfter`, means the
+  /// caller does not know it, so it never clears a stored one.
   static Future<String> saveInTransaction(
     SqliteWriteContext transaction,
     WorkoutExercise exercise, {
@@ -63,8 +160,8 @@ class LibraryExerciseStore(final PowerSyncDatabase _powerSync) {
       exercise.equipment ?? '',
       exercise.setMetricsStyle.name,
       jsonEncode(exercise.cues),
-      ExerciseBenefit.listToJsonString(exercise.benefits),
       exercise.isUnilateral ? 1 : 0,
+      exercise.muscleGroup?.name,
       now,
       now,
     ];
@@ -79,14 +176,29 @@ class LibraryExerciseStore(final PowerSyncDatabase _powerSync) {
         [name],
       );
       if (row == null) {
-        final String newExerciseId = WorkoutExercise.libraryIdFor(name);
+        final String idFromName = WorkoutExercise.libraryIdFor(name);
+        // An exercise renamed away from this name still holds its id.
+        final idHolder = await transaction.getOptional(
+          'SELECT id FROM exercises WHERE id = ?',
+          [idFromName],
+        );
+        final String newExerciseId = idHolder == null
+            ? idFromName
+            : const Uuid().v4();
         await transaction.execute(
           '''
           INSERT INTO exercises (id, name, modality, equipment, set_metrics_style,
-            cues, benefits, is_unilateral, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            cues, is_unilateral, muscle_group, created_at, updated_at,
+            training_kind, looks_after)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ''',
-          [newExerciseId, name, ...details],
+          [
+            newExerciseId,
+            name,
+            ...details,
+            exercise.trainingKind?.name,
+            _storedCareAreas(exercise.looksAfter),
+          ],
         );
         return newExerciseId;
       }
@@ -100,19 +212,59 @@ class LibraryExerciseStore(final PowerSyncDatabase _powerSync) {
             [jsonEncode(exercise.cues), now, id],
           );
         }
+        if (exercise.muscleGroup != null && row['muscle_group'] == null) {
+          await transaction.execute(
+            'UPDATE exercises SET muscle_group = ?, updated_at = ? WHERE id = ?',
+            [exercise.muscleGroup!.name, now, id],
+          );
+        }
+        await _fillUnclassified(transaction, row, exercise, now: now);
         return id;
       }
       await transaction.execute(
         '''
         UPDATE exercises SET modality = ?, equipment = ?, set_metrics_style = ?,
           cues = CASE WHEN cues IS NULL OR cues IN ('', '[]') THEN ? ELSE cues END,
-          benefits = ?, is_unilateral = ?, created_at = ?, updated_at = ?
+          is_unilateral = ?,
+          muscle_group = COALESCE(?, muscle_group), created_at = ?, updated_at = ?,
+          training_kind = COALESCE(?, training_kind),
+          looks_after = COALESCE(?, looks_after)
         WHERE id = ?
         ''',
-        [...details, id],
+        [
+          ...details,
+          exercise.trainingKind?.name,
+          _storedCareAreas(exercise.looksAfter),
+          id,
+        ],
       );
       return id;
     }
+  }
+
+  /// Gives a kept library row the kind and areas it lacks.
+  static Future<void> _fillUnclassified(
+    SqliteWriteContext transaction,
+    Map<String, Object?> row,
+    WorkoutExercise exercise, {
+    required String now,
+  }) async {
+    final String? kind = row['training_kind'] == null
+        ? exercise.trainingKind?.name
+        : null;
+    final String? looksAfter =
+        CareArea.listFromJsonString(row['looks_after'] as String?).isEmpty
+        ? _storedCareAreas(exercise.looksAfter)
+        : null;
+    if (kind == null && looksAfter == null) return;
+    await transaction.execute(
+      '''
+      UPDATE exercises SET training_kind = COALESCE(?, training_kind),
+        looks_after = COALESCE(?, looks_after), updated_at = ?
+      WHERE id = ?
+      ''',
+      [kind, looksAfter, now, row['id']],
+    );
   }
 
   static bool _sameExerciseSetup(

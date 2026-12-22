@@ -106,12 +106,12 @@ class const SessionSetLogRow({
     final entry = log;
     if (entry == null || plannedSet == null) return null;
     if (plannedSet.reps == null &&
-        plannedSet.weight == null &&
+        plannedSet.weight.load == null &&
         plannedSet.duration == null) {
       return null;
     }
     if (entry.reps == plannedSet.reps &&
-        entry.weight == plannedSet.weight &&
+        entry.weight.load == plannedSet.weight.load &&
         entry.duration == plannedSet.duration) {
       return null;
     }
@@ -126,7 +126,7 @@ class const SessionSetLogRow({
   }) {
     final List<String> values = [
       if (reps != null) '$reps reps',
-      if (weight != null) weight.formatFor(exercise),
+      if (weight.load case final load?) load.formatFor(exercise),
       if (duration != null) duration.formattedMinutesOrSeconds,
       if (unitRemaining != null) '$unitRemaining left in tank',
     ];

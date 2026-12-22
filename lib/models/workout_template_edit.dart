@@ -76,6 +76,9 @@ class _EditableSpec(final Map<String, dynamic> spec) {
     'setupSeconds',
     'equipment',
     'cues',
+    'muscleGroup',
+    'trainingKind',
+    'looksAfter',
     ..._uniformSetKeys,
   };
 

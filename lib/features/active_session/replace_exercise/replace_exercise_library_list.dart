@@ -152,10 +152,11 @@ class const ReplaceExerciseLibraryRow({
   }
 }
 
-/// One chip per muscle group in the library. The replaced exercise's group
-/// comes first, so the default selection is visible without scrolling.
+/// One chip per muscle group in the library. The replaced exercise's group,
+/// when known, comes first, so the default selection is visible without
+/// scrolling.
 class const ReplaceExerciseMuscleGroupFilters({
-  required final MuscleGroup originalMuscleGroup,
+  required final MuscleGroup? originalMuscleGroup,
   required final Set<MuscleGroup> libraryMuscleGroups,
   required final MuscleGroup? selectedMuscleGroup,
   required final ValueChanged<MuscleGroup?> onMuscleGroupSelected,
@@ -170,7 +171,8 @@ class const ReplaceExerciseMuscleGroupFilters({
       ),
       child: Row(
         children: [
-          _muscleGroupChip(originalMuscleGroup),
+          if (originalMuscleGroup case final MuscleGroup originalGroup)
+            _muscleGroupChip(originalGroup),
           ReplaceExerciseFilterChip(
             label: 'All',
             isSelected: selectedMuscleGroup == null,

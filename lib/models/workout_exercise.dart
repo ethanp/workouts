@@ -3,11 +3,12 @@
 import 'dart:convert';
 
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:workouts/models/exercise_benefit.dart';
+import 'package:workouts/models/care_area.dart';
 import 'package:workouts/models/exercise_set_metrics.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/muscle_group.dart';
+import 'package:workouts/models/training_kind.dart';
 import 'package:workouts/models/weight.dart';
 
 part 'workout_exercise.freezed.dart';
@@ -198,7 +199,13 @@ abstract class WorkoutExercise with _$WorkoutExercise {
     @NullableDurationSecondsConverter() Duration? setupDuration,
     @NullableDurationSecondsConverter() Duration? workDuration,
     @NullableDurationSecondsConverter() Duration? restDuration,
-    @Default([]) List<ExerciseBenefit> benefits,
+
+    /// Null until someone classifies the exercise.
+    MuscleGroup? muscleGroup,
+
+    /// Which part of the balanced plan this counts toward; null until known.
+    TrainingKind? trainingKind,
+    @Default([]) List<CareArea> looksAfter,
     @Default([]) List<PlannedSet> plannedSets,
     @Default(ExerciseSetMetricsStyle.repsOnly)
     ExerciseSetMetricsStyle setMetricsStyle,
@@ -246,8 +253,6 @@ abstract class WorkoutExercise with _$WorkoutExercise {
   }
 
   ExerciseSetMetrics get setMetrics => ExerciseSetMetrics(setMetricsStyle);
-
-  MuscleGroup get muscleGroup => MuscleGroup.ofExerciseNamed(name);
 
   /// Whether every word of [searchText] appears in the name or equipment, in
   /// any order. Blank text matches.
@@ -358,8 +363,10 @@ class _PlannedSetLabelFormatter {
   }
 
   String _baseTargetLabel(PlannedSet plannedSet) {
-    if (plannedSet.reps != null && plannedSet.weight != null) {
-      return '${plannedSet.reps} @ ${plannedSet.weight!.formatFor(exercise)}';
+    if (plannedSet.reps != null) {
+      if (plannedSet.weight.load case final load?) {
+        return '${plannedSet.reps} @ ${load.formatFor(exercise)}';
+      }
     }
     if (plannedSet.reps != null) return '${plannedSet.reps} reps';
     if (plannedSet.duration != null) {

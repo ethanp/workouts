@@ -9,9 +9,10 @@ import 'package:workouts/models/hr_zone_time.dart';
 class WeeklyActivityAggregator() {
   List<WeekAggregate> aggregate(
     List<ActivityCalendarDay> days,
-    List<CardioWorkout> workouts,
-  ) {
-    final weeklyAggregates = aggregateByWeek(days);
+    List<CardioWorkout> workouts, {
+    required DateTime now,
+  }) {
+    final weeklyAggregates = aggregateByWeek(days, now);
     addCardioTypeBreakdown(weeklyAggregates, workouts);
     return weeklyAggregates;
   }
@@ -19,8 +20,11 @@ class WeeklyActivityAggregator() {
   static DateTime mondayOf(DateTime date) =>
       date.shiftedByDays(-(date.weekday - 1));
 
-  List<WeekAggregate> aggregateByWeek(List<ActivityCalendarDay> days) {
-    final currentMonday = mondayOf(DateTime.now());
+  List<WeekAggregate> aggregateByWeek(
+    List<ActivityCalendarDay> days,
+    DateTime now,
+  ) {
+    final currentMonday = mondayOf(now);
     final earliestMonday = earliestActivityMonday(days) ?? currentMonday;
 
     final weekCount = math.max(

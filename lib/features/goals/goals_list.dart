@@ -31,18 +31,6 @@ class const GoalsList({
   List<Widget> _activeGoalsSection() {
     if (activeGoals.isEmpty) return [];
     return [
-      GoalsSectionHeader(
-        icon: Icons.flag,
-        title: 'Goals',
-        action: TextButton(
-          onPressed: onAddGoal,
-          child: Text(
-            'Add',
-            style: EText.body.small.copyWith(color: EColors.accent),
-          ),
-        ),
-      ),
-      ELayout.vSpace.sm,
       ..._activeGoalPrioritySections(),
       ELayout.vSpace.xl,
     ];

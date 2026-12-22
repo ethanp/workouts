@@ -59,6 +59,16 @@ class const Weight.kilograms(final double kilograms) {
   String toString() => 'Weight(${formatKilograms()})';
 }
 
+extension LoadedWeight on Weight? {
+  /// This weight when it loads an exercise; null when there is none. A stored
+  /// zero is none too.
+  Weight? get load {
+    final Weight? weight = this;
+    if (weight == null || weight.kilograms <= 0) return null;
+    return weight;
+  }
+}
+
 class const NullableWeightKilogramsConverter()
     extends JsonConverter<Weight?, num?> {
   @override

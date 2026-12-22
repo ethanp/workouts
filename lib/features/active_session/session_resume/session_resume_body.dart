@@ -13,12 +13,14 @@ import 'package:workouts/features/active_session/block_view.dart';
 import 'package:workouts/features/active_session/early_stopped_notifier.dart';
 import 'package:workouts/features/active_session/session_resume/block_navigation_bar.dart';
 import 'package:workouts/features/active_session/session_resume/keyboard_enter_accessory.dart';
+import 'package:workouts/features/active_session/session_resume/session_ending_screen.dart';
 import 'package:workouts/features/active_session/session_resume/session_finish_sheet.dart';
 import 'package:workouts/features/active_session/session_resume/session_resume_metrics_panel.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/providers/health_kit_provider.dart';
 import 'package:workouts/providers/heart_rate_samples_provider.dart';
 import 'package:workouts/providers/watch_connectivity_provider.dart';
+import 'package:workouts/widgets/delete_confirmation_dialog.dart';
 
 class const SessionResumeBody({required final Session session})
     extends ConsumerStatefulWidget {
@@ -265,16 +267,39 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
     await activeSessionNotifier.pause();
   }
 
+  /// Saves before the ending shows, so nothing there has to be answered.
   Future<void> _completeSession(BuildContext context) async {
+    // Saving removes this screen, so hold what outlives it before any await.
+    final ActiveSessionNotifier activeSessionNotifier = ref.read(
+      activeSessionProvider.notifier,
+    );
+    final NavigatorState navigator = Navigator.of(context);
+    final BuildContext appContext = navigator.context;
+    final Session finishing =
+        ref.read(activeSessionProvider).value ?? widget.session;
     final SessionFinishAction? action = await SessionFinishSheet.show(context);
-    final activeSessionNotifier = ref.read(activeSessionProvider.notifier);
     switch (action) {
       case SessionFinishAction.save:
-        await activeSessionNotifier.complete();
-        break;
+        try {
+          await activeSessionNotifier.complete();
+        } catch (error) {
+          errorBus.add('Save session: $error');
+          return;
+        }
+        if (!navigator.mounted) return;
+        await navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => SessionEndingScreen(finishedSession: finishing),
+          ),
+        );
       case SessionFinishAction.discard:
-        await activeSessionNotifier.discard();
-        break;
+        if (!appContext.mounted) return;
+        final bool confirmed = await confirmDeleteDialog(
+          appContext,
+          title: 'Discard session?',
+          content: 'This session and its logged sets are removed.',
+        );
+        if (confirmed) await activeSessionNotifier.discard();
       case SessionFinishAction.cancel:
       case null:
         break;

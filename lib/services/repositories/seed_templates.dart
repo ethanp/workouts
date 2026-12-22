@@ -3,8 +3,12 @@ import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/models/workout_template.dart';
 import 'package:workouts/models/weight.dart';
 
-const currentSeedTemplateIds = {'seed-template-full-gym-session-0001'};
-
+/// What a brand new library starts with.
+///
+/// An older build still on a device erases all workout data when it syncs a
+/// `seed-template-` id other than this one, or a seed block exercise whose
+/// stored planned sets lack a `weightKg` key. So keep this the only id, and
+/// give every exercise here planned sets.
 List<WorkoutTemplate> buildSeedTemplates() {
   return [_fullGymSession()];
 }
@@ -12,16 +16,10 @@ List<WorkoutTemplate> buildSeedTemplates() {
 WorkoutTemplate _fullGymSession() {
   return WorkoutTemplate(
     id: 'seed-template-full-gym-session-0001',
-    name: 'At-home Warmup + Gym Strength + Zone 2',
-    goal: 'Activation, machine strength, aerobic base, and cooldown',
-    notes: 'Full session: 8-10 min at-home activation, gym strength, 25-30 min Zone 2, cooldown, and optional sauna.',
-    blocks: [
-      _warmupActivationBlock(),
-      _gymStrengthBlock(),
-      _zone2CardioBlock(),
-      _cooldownBlock(),
-      _optionalRecoveryBlock(),
-    ],
+    name: 'At-home Warmup + Gym Strength',
+    goal: 'Activation and gym strength',
+    notes: 'Full session: 8-10 min at-home activation, then gym strength.',
+    blocks: [_warmupActivationBlock(), _gymStrengthBlock()],
   );
 }
 
@@ -108,7 +106,7 @@ WorkoutBlock _gymStrengthBlock() {
     title: 'Gym Strength Block',
     type: WorkoutBlockType.strength,
     targetDuration: const Duration(minutes: 45),
-    description: 'Machine and cable strength work with controlled tempo and setup buffer.',
+    description: 'Barbell, machine and cable strength with controlled tempo and setup buffer.',
     exercises: [
       _repsExercise(
         id: 'seed-full-ex-chest-supported-row-machine-0001',
@@ -148,24 +146,24 @@ WorkoutBlock _gymStrengthBlock() {
         ],
       ),
       _repsExercise(
-        id: 'seed-full-ex-leg-curl-machine-0001',
-        name: 'Leg Curl Machine',
-        prescription: '2 x 10',
+        id: 'seed-full-ex-barbell-back-squat-0001',
+        name: 'Barbell Back Squat',
+        prescription: '2 x 8 light',
         setCount: 2,
-        reps: 10,
-        weight: Weight.pounds(60),
-        restDuration: const Duration(seconds: 75),
-        cues: ['Smooth squeeze at peak contraction', 'Control the return'],
+        reps: 8,
+        weight: Weight.pounds(45),
+        restDuration: const Duration(seconds: 90),
+        cues: ['Brace before you descend', 'Knees track over toes'],
       ),
       _repsExercise(
-        id: 'seed-full-ex-leg-extension-machine-0001',
-        name: 'Leg Extension Machine',
-        prescription: '2 x 10 light/moderate',
+        id: 'seed-full-ex-barbell-romanian-deadlift-0001',
+        name: 'Barbell Romanian Deadlift',
+        prescription: '2 x 8 light',
         setCount: 2,
-        reps: 10,
-        weight: Weight.pounds(30),
-        restDuration: const Duration(seconds: 75),
-        cues: ['Moderate load only', 'No aggressive lockout'],
+        reps: 8,
+        weight: Weight.pounds(45),
+        restDuration: const Duration(seconds: 90),
+        cues: ['Push hips back', 'Keep the bar close to your legs'],
       ),
       _repsExercise(
         id: 'seed-full-ex-bent-leg-horizontal-calf-raise-0001',
@@ -176,98 +174,6 @@ WorkoutBlock _gymStrengthBlock() {
         weight: Weight.pounds(70),
         restDuration: const Duration(seconds: 60),
         cues: ['Slow stretch at bottom', 'Slight pause at top'],
-      ),
-    ],
-  );
-}
-
-WorkoutBlock _zone2CardioBlock() {
-  return WorkoutBlock(
-    id: 'seed-full-block-zone2-cardio-0001',
-    title: 'Zone 2 Cardio',
-    type: WorkoutBlockType.conditioning,
-    targetDuration: const Duration(minutes: 30),
-    description: 'Preferred: Precor elliptical / AMT.',
-    exercises: [
-      _durationExercise(
-        id: 'seed-full-ex-precor-elliptical-amt-zone2-0001',
-        name: 'Precor Elliptical / AMT',
-        prescription: '25-30 min Zone 2',
-        setCount: 1,
-        duration: const Duration(minutes: 25),
-        modality: ExerciseModality.timed,
-        cues: [
-          'Stay around conversational pace',
-          'Focus foot pressure between 2nd-3rd toes',
-          'Relax shoulders',
-          'Gradually ramp intensity instead of jumping HR immediately',
-        ],
-      ),
-    ],
-  );
-}
-
-WorkoutBlock _cooldownBlock() {
-  return WorkoutBlock(
-    id: 'seed-full-block-cooldown-0001',
-    title: 'Cooldown',
-    type: WorkoutBlockType.cooldown,
-    targetDuration: const Duration(minutes: 8),
-    description: 'Walk, stretch, and decompress gently.',
-    exercises: [
-      _durationExercise(
-        id: 'seed-full-ex-easy-walk-0001',
-        name: 'Easy Walk',
-        prescription: '3 min',
-        setCount: 1,
-        duration: const Duration(minutes: 3),
-        modality: ExerciseModality.timed,
-        cues: ['Easy pace', 'Let breathing settle'],
-      ),
-      _durationExercise(
-        id: 'seed-full-ex-hip-flexor-stretch-0001',
-        name: 'Hip Flexor Stretch',
-        prescription: '30s per side',
-        setCount: 1,
-        duration: const Duration(seconds: 30),
-        modality: ExerciseModality.hold,
-        isUnilateral: true,
-        cues: ['Posterior tilt', 'Reach tall'],
-      ),
-      _durationExercise(
-        id: 'seed-full-ex-pull-up-bar-hang-0001',
-        name: 'Pull-up Bar Hang',
-        prescription: '2 x 20-30s',
-        setCount: 2,
-        duration: const Duration(seconds: 20),
-        modality: ExerciseModality.hold,
-        restDuration: const Duration(seconds: 30),
-        cues: ['Only if available', 'Gentle decompression only'],
-      ),
-    ],
-  );
-}
-
-WorkoutBlock _optionalRecoveryBlock() {
-  return WorkoutBlock(
-    id: 'seed-full-block-optional-recovery-0001',
-    title: 'Optional',
-    type: WorkoutBlockType.cooldown,
-    targetDuration: const Duration(minutes: 10),
-    description: 'Optional sauna finish.',
-    exercises: [
-      _durationExercise(
-        id: 'seed-full-ex-sauna-0001',
-        name: 'Sauna',
-        prescription: '5-10 min moderate heat',
-        setCount: 1,
-        duration: const Duration(minutes: 5),
-        modality: ExerciseModality.breath,
-        cues: [
-          'Moderate heat',
-          'Nasal breathing as tolerated',
-          'Switch to mouth breathing if nostrils start burning again',
-        ],
       ),
     ],
   );

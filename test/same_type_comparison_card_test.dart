@@ -1,4 +1,5 @@
 import 'package:ethan_ui/ethan_ui.dart';
+import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workouts/features/cardio/same_type_comparison_card.dart';
@@ -33,7 +34,10 @@ void main() {
     await tester.pump();
 
     expect(find.textContaining('this workout'), findsNothing);
-    expect(find.text('2026-11-01'), findsOneWidget);
+    expect(
+      find.text(DateTime.utc(2026, 11, 1, 10).toLocal().monthDayCaption),
+      findsOneWidget,
+    );
     expect(find.text('104 bpm'), findsOneWidget);
   });
 }

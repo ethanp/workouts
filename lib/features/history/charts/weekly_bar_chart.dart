@@ -212,10 +212,14 @@ class _WeeklyBarChartState() extends State<WeeklyBarChart> {
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            goalLine.label,
-            style: EText.body.tiny.copyWith(
-              color: goalLine.color.withValues(alpha: 0.6),
+          // Backed, so it stays legible over a bar that passes the goal.
+          ColoredBox(
+            color: EColors.backgroundLift.withValues(alpha: 0.85),
+            child: Text(
+              goalLine.label,
+              style: EText.body.tiny.copyWith(
+                color: goalLine.color.withValues(alpha: 0.8),
+              ),
             ),
           ),
           Container(height: 1, color: goalLine.color.withValues(alpha: 0.35)),
@@ -228,6 +232,7 @@ class _WeeklyBarChartState() extends State<WeeklyBarChart> {
     final WeekData week = widget.weeks[index];
     final double fraction = (week.value / maxValue).clamp(0.0, 1.0);
     final double barFraction = fraction == 0 ? 0.0 : math.max(fraction, 0.04);
+    if (week.isMissing) return _missingWeek();
     final bool isActive = _activeIndex == index;
 
     return MouseRegion(
@@ -291,6 +296,22 @@ class _WeeklyBarChartState() extends State<WeeklyBarChart> {
             );
           },
         ),
+      ),
+    );
+  }
+
+  Widget _missingWeek() {
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Container(
+        height: 28,
+        width: double.infinity,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          border: Border.all(color: EColors.textMuted),
+          borderRadius: BorderRadius.circular(3),
+        ),
+        child: Text('?', style: EText.body.tiny.muted),
       ),
     );
   }
@@ -377,4 +398,8 @@ class const WeekData({
   final List<Color> accentColors = const [],
   final bool isCurrent = false,
   final bool includeInAverage = true,
+
+  /// The week has no measure; its slot says so instead of standing empty like
+  /// a zero week.
+  final bool isMissing = false,
 });

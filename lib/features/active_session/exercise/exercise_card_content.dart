@@ -128,7 +128,7 @@ class const ExerciseCardContent({
     children: [
       Expanded(child: Text(exercise.name, style: EText.cardTitle)),
       ExerciseCardMenuButton(
-        exerciseName: exercise.name,
+        exercise: exercise,
         onExerciseHistoryRequested: onExerciseHistoryRequested,
         onAiCoachRequested: onAiCoachRequested,
         onExerciseSwapRequested: onExerciseSwapRequested,

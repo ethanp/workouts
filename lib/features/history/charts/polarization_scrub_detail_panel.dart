@@ -26,7 +26,9 @@ class const PolarizationScrubDetailPanel({required final WeekZoneData? week})
         ),
         const SizedBox(height: 2),
         Text(
-          'No HR data — manual activity or HR not recorded.',
+          week.lacksHeartRate
+              ? 'Unknown: cardio recorded without heart rate.'
+              : 'No heart-rate zone time recorded.',
           style: EText.caption.copyWith(color: EColors.textMuted),
         ),
       ],
@@ -67,7 +69,8 @@ class const PolarizationScrubDetailPanel({required final WeekZoneData? week})
         ),
         ELayout.hSpace.sm,
         Text(
-          '· Total zone time: ${formatPolarizationMinutes(totalMinutes)}',
+          '· Total zone time: ${week.lacksHeartRate ? 'at least ' : ''}'
+          '${formatPolarizationMinutes(totalMinutes)}',
           style: EText.caption.copyWith(color: EColors.textMuted),
         ),
       ],

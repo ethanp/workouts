@@ -1,14 +1,12 @@
-import 'package:powersync/powersync.dart';
 import 'package:powersync/sqlite_async.dart';
 import 'package:uuid/uuid.dart';
-import 'package:workouts/models/exercise_benefit.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/services/repositories/library_exercise_store.dart';
 import 'package:workouts/services/repositories/templates/stored_template_row_ids.dart';
 
 const _uuid = Uuid();
 
-class TemplateExerciseStore(final PowerSyncDatabase _powerSync) {
+class TemplateExerciseStore(final SqliteConnection _powerSync) {
   Future<void> insertBlockExercises(
     SqliteWriteContext transaction,
     String blockId,
@@ -79,36 +77,5 @@ class TemplateExerciseStore(final PowerSyncDatabase _powerSync) {
       'UPDATE workout_templates SET updated_at = ? WHERE id = ?',
       [now, templateId],
     );
-  }
-
-  Future<void> updateExerciseBenefits(
-    String exerciseId,
-    List<ExerciseBenefit> benefits,
-  ) async {
-    await _powerSync.execute(
-      'UPDATE exercises SET benefits = ?, updated_at = ? WHERE id = ?',
-      [
-        ExerciseBenefit.listToJsonString(benefits),
-        DateTime.now().toIso8601String(),
-        exerciseId,
-      ],
-    );
-  }
-
-  Future<void> cleanOrphanedBlockExercises() async {
-    final exerciseCountRow = await _powerSync.getOptional(
-      'SELECT COUNT(*) as count FROM exercises',
-    );
-    final exerciseCount = exerciseCountRow?['count'] as int? ?? 0;
-    if (exerciseCount == 0) return;
-
-    await _powerSync.execute('''
-      DELETE FROM workout_block_exercises
-      WHERE exercise_id NOT IN (SELECT id FROM exercises)
-    ''');
-    await _powerSync.execute('''
-      DELETE FROM session_block_exercises
-      WHERE exercise_id NOT IN (SELECT id FROM exercises)
-    ''');
   }
 }

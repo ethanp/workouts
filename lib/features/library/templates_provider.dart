@@ -6,11 +6,23 @@ import 'package:workouts/services/repositories/templates/template_repository_pow
 
 part 'templates_provider.g.dart';
 
+/// Every template, request-built ones included, so past sessions can name
+/// theirs. The library lists [libraryTemplatesProvider].
 @riverpod
 Stream<List<WorkoutTemplate>> workoutTemplates(Ref ref) async* {
   final repository = ref.watch(templateRepositoryPowerSyncProvider);
   yield* repository.watchTemplates();
 }
+
+@riverpod
+AsyncValue<List<WorkoutTemplate>> libraryTemplates(Ref ref) => ref
+    .watch(workoutTemplatesProvider)
+    .whenData(
+      (templates) => [
+        for (final template in templates)
+          if (!template.isFromRequest) template,
+      ],
+    );
 
 @riverpod
 Future<Map<String, WorkoutTemplate>> templatesMap(Ref ref) async {

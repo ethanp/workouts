@@ -1,6 +1,5 @@
 import 'package:ethan_utils/ethan_utils.dart';
 
-import 'package:powersync/powersync.dart';
 import 'package:powersync/sqlite_async.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/cardio_best_effort.dart';
@@ -24,7 +23,7 @@ const _bucketMetersTolerance = 0.01;
 /// (for example, run vs bike) is derived from the parent workout record.
 /// Recompute updates the existing row in place so PowerSync does not queue
 /// a new UUID that collides on that unique pair during upload.
-class BestEffortStore(final PowerSyncDatabase _powerSync) {
+class BestEffortStore(final SqliteQueries _powerSync) {
   Future<void> computeFromSeries(
     String workoutId,
     CardioWorkoutSeries series,

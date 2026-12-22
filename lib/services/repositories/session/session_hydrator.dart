@@ -1,11 +1,11 @@
 import 'package:ethan_utils/ethan_utils.dart';
-import 'package:powersync/powersync.dart';
+import 'package:powersync/sqlite_async.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/session_calendar_day.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/services/powersync/powersync_mappers.dart' as mappers;
 
-class SessionHydrator(final PowerSyncDatabase _powerSync) {
+class SessionHydrator(final SqliteQueries _powerSync) {
   Future<Session> fetchSessionById(String sessionId) async {
     final sessionRows = await _powerSync.getAll(
       'SELECT * FROM sessions WHERE id = ?',
@@ -69,8 +69,10 @@ class SessionHydrator(final PowerSyncDatabase _powerSync) {
         e.equipment as e_equipment,
         e.set_metrics_style as e_set_metrics_style,
         e.cues as e_cues,
-        e.benefits as e_benefits,
         e.is_unilateral as e_is_unilateral,
+        e.training_kind as e_training_kind,
+        e.looks_after as e_looks_after,
+        e.muscle_group as e_muscle_group,
         sbe.prescription as sbe_prescription,
         sbe.planned_sets as sbe_planned_sets,
         sbe.setup_duration_seconds as sbe_setup_duration_seconds,

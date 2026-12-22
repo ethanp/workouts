@@ -146,8 +146,8 @@ class SetCaptureSheetState() extends State<SetCaptureSheet> {
   String _plannedSetLabel(PlannedSet plannedSet) {
     final labelParts = <String>[];
     if (plannedSet.reps != null) labelParts.add('${plannedSet.reps} reps');
-    if (plannedSet.weight != null) {
-      labelParts.add(plannedSet.weight!.formatFor(widget.exercise));
+    if (plannedSet.weight.load case final load?) {
+      labelParts.add(load.formatFor(widget.exercise));
     }
     if (plannedSet.duration != null) {
       labelParts.add('${plannedSet.duration!.inSeconds}s');

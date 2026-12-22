@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ethan_sync/ethan_sync.dart' show isOfflineProvider;
+import 'package:workouts/features/library/exercise_why.dart';
+import 'package:workouts/models/workout_exercise.dart';
 
 /// A single ellipsis button on an exercise card header that opens an action
 /// sheet listing every per-exercise affordance — history, AI coach, stop
@@ -12,7 +14,7 @@ import 'package:ethan_sync/ethan_sync.dart' show isOfflineProvider;
 /// The "Ask AI Coach" row is additionally hidden whenever the backend is
 /// unreachable (mirrors the gating used by other AI affordances).
 class const ExerciseCardMenuButton({
-  required final String exerciseName,
+  required final WorkoutExercise exercise,
   final VoidCallback? onExerciseHistoryRequested,
   final VoidCallback? onAiCoachRequested,
   final VoidCallback? onExerciseSwapRequested,
@@ -78,7 +80,14 @@ class const ExerciseCardMenuButton({
                 ELayout.spaceLg,
                 ELayout.spaceSm,
               ),
-              child: Text(exerciseName, style: EText.sectionTitle),
+              child: Column(
+                spacing: ELayout.spaceXs,
+                children: [
+                  Text(exercise.name, style: EText.sectionTitle),
+                  if (exercise.looksAfterSentence case final sentence?)
+                    Text(sentence, style: EText.body.small),
+                ],
+              ),
             ),
             for (final item in items)
               ListTile(

@@ -41,6 +41,13 @@ class const SessionVerdictCard({required final CardioWorkout workout})
             children: _stats(verdict).mapL((stat) => _LabeledStat(stat: stat)),
           ),
           ELayout.vSpace.md,
+          if (_showsEarnedFitness && workout.metersPerHeartbeat != null) ...[
+            Text(
+              'Per heartbeat: distance covered each beat. Higher is easier.',
+              style: EText.caption.copyWith(color: EColors.textSecondary),
+            ),
+            ELayout.vSpace.xs,
+          ],
           Text(
             workout.shortProvenanceCaption,
             style: EText.caption.copyWith(color: EColors.textTertiary),
@@ -163,10 +170,11 @@ class const SessionVerdictCard({required final CardioWorkout workout})
     );
   }
 
+  bool get _showsEarnedFitness =>
+      workout.fitnessConfidence != FitnessSignalConfidence.insufficient;
+
   void _addEarnedFitness(List<_SessionStat> stats) {
-    if (workout.fitnessConfidence == FitnessSignalConfidence.insufficient) {
-      return;
-    }
+    if (!_showsEarnedFitness) return;
     final cardiacDriftPercent = workout.cardiacDriftPercent;
     if (cardiacDriftPercent != null) {
       stats.add(
@@ -180,8 +188,8 @@ class const SessionVerdictCard({required final CardioWorkout workout})
     if (metersPerHeartbeat != null) {
       stats.add(
         _SessionStat(
-          value: metersPerHeartbeat.toStringAsFixed(2),
-          label: 'm / beat',
+          value: '${metersPerHeartbeat.toStringAsFixed(2)} m',
+          label: 'Per heartbeat',
         ),
       );
     }

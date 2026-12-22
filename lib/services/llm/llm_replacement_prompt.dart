@@ -66,10 +66,12 @@ class const LlmReplacementPrompt({
         'id': exercise.id,
         'name': exercise.name,
         'modality': exercise.modality.name,
+        if (exercise.muscleGroup != null)
+          'muscle_group': exercise.muscleGroup!.name,
         if (exercise.equipment != null && exercise.equipment!.isNotEmpty)
           'equipment': exercise.equipment,
-        if (exercise.benefits.isNotEmpty)
-          'benefits': exercise.benefits.mapL((benefit) => benefit.name),
+        if (exercise.looksAfter.isNotEmpty)
+          'looks_after': exercise.looksAfter.mapL((area) => area.name),
       };
 
   static Map<String, Object?> _originalExerciseJson(
@@ -77,13 +79,15 @@ class const LlmReplacementPrompt({
   ) => {
     'name': originalExercise.name,
     'modality': originalExercise.modality.name,
+    if (originalExercise.muscleGroup != null)
+      'muscle_group': originalExercise.muscleGroup!.name,
     'prescription': originalExercise.prescription,
     'set_metrics_style': originalExercise.setMetricsStyle.name,
     if (originalExercise.equipment != null &&
         originalExercise.equipment!.isNotEmpty)
       'equipment': originalExercise.equipment,
-    if (originalExercise.benefits.isNotEmpty)
-      'benefits': originalExercise.benefits.mapL((benefit) => benefit.name),
+    if (originalExercise.looksAfter.isNotEmpty)
+      'looks_after': originalExercise.looksAfter.mapL((area) => area.name),
     if (originalExercise.cues.isNotEmpty) 'cues': originalExercise.cues,
   };
 
@@ -91,14 +95,14 @@ class const LlmReplacementPrompt({
 
 The user is in an active session and wants a substitute for one specific exercise — usually because the equipment is taken, an injury flared up, or they want a similar movement with what they have on hand.
 
-First identify the primary muscle group the original exercise trains. Every suggestion must train that same muscle group as its primary mover.
+Use the original exercise's `muscle_group`, or identify its primary muscle group when that is missing. Every suggestion must train that same muscle group as its primary mover.
 
 For a strength exercise, suggest up to 8 alternatives that cover the standard variations of the movement, skipping the original:
 - The compound press, pull, squat or hinge with both a barbell and dumbbells, in each common angle
 - The isolation movement for that muscle, on a machine and with dumbbells
 For example, replacing a chest press machine: Barbell Bench Press, Dumbbell Bench Press, Incline Barbell Bench Press, Incline Dumbbell Bench Press, Chest Fly Machine, Dumbbell Chest Fly.
 
-For any other exercise (mobility, stretching, breathing, cardio), suggest up to 5 alternatives that serve the same purpose.
+For any other exercise (mobility, stretching, breathing, cardio), suggest up to 5 alternatives that serve the same purpose, judged by `looks_after` when it is given.
 
 Every suggestion must also:
 - Fit the available equipment when provided
@@ -114,14 +118,12 @@ Respond with valid JSON only, no markdown. Structure:
       "reason": "one short sentence on why this is a good substitute",
       "name": "<required when library_exercise_id is null>",
       "modality": "reps|timed|hold|mobility|breath",
+      "muscle_group": "arms|back|calvesAndFeet|chest|core|legs|neck|shoulders|other",
       "equipment": "string or null",
       "prescription": "e.g. '3 x 10' or '3 x 30s'",
       "set_metrics_style": "repsOnly|repsAndWeight|durationOnly|repsAndDuration",
       "target_sets": 3,
-      "cues": ["short coaching cue", ...],
-      "benefits": [
-        { "name": "benefit label", "goalIds": ["goal_id", ...] }
-      ]
+      "cues": ["short coaching cue", ...]
     }
   ]
 }

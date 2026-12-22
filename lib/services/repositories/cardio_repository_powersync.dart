@@ -1,6 +1,7 @@
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:flutter/services.dart';
 import 'package:powersync/powersync.dart';
+import 'package:powersync/sqlite_async.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:workouts/models/cardio_best_effort.dart';
 import 'package:workouts/models/cardio_calendar_day.dart';
@@ -21,7 +22,7 @@ part 'cardio_repository_powersync.g.dart';
 const _log = ELogger('CardioRepository');
 const _zoneHeartRatePageSize = 8;
 
-class CardioRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
+class CardioRepositoryPowerSync(final SqliteQueries _powerSync) {
   late final CardioMetricsStore _metricsStore = CardioMetricsStore(_powerSync);
   late final BestEffortStore _bestEffortStore = BestEffortStore(_powerSync);
   late final CardioImporter _importer = CardioImporter(_powerSync);

@@ -9,46 +9,37 @@ void main() {
 
   group('LlmResponseParser.parseWorkoutResponse', () {
     test('parses a valid chat envelope with workout content JSON', () {
-      final response = parser.parseWorkoutResponse(
+      final session = parser.parseWorkoutResponse(
         _chatEnvelope({
-          'options': [
+          'title': 'Strength',
+          'goal': 'Build strength',
+          'reason': 'Simple progression.',
+          'blocks': [
             {
-              'id': 'option-1',
-              'title': 'Strength',
-              'goal': 'Build strength',
-              'rationale': 'Simple progression',
-              'blocks': [
+              'title': 'Main',
+              'type': 'strength',
+              'estimatedMinutes': 20,
+              'exercises': [
                 {
-                  'title': 'Main',
-                  'type': 'strength',
-                  'estimatedMinutes': 20,
-                  'exercises': [
-                    {
-                      'name': 'Chest Press Machine',
-                      'prescription': '1 x 8 @ 22.5 kg',
-                      'modality': 'reps',
-                      'plannedSets': [
-                        {'reps': 8, 'weightKg': 22.5},
-                      ],
-                    },
+                  'name': 'Chest Press Machine',
+                  'prescription': '1 x 8 @ 22.5 kg',
+                  'modality': 'reps',
+                  'plannedSets': [
+                    {'reps': 8, 'weightKg': 22.5},
                   ],
                 },
               ],
             },
           ],
-          'explanation': 'Do the work.',
         }),
       );
 
-      expect(response.options.single.title, 'Strength');
+      expect(session.title, 'Strength');
       expect(
-        response.options.single.blocks.single.exercises.single.prescription,
+        session.blocks.single.exercises.single.prescription,
         '1 x 8 @ 22.5 kg',
       );
-      expect(
-        response.options.single.blocks.single.exercises.single.plannedSets,
-        hasLength(1),
-      );
+      expect(session.blocks.single.exercises.single.plannedSets, hasLength(1));
     });
 
     test('throws LlmException for malformed chat envelopes', () {
@@ -75,32 +66,6 @@ void main() {
         ),
         throwsA(isA<LlmException>()),
       );
-    });
-  });
-
-  group('LlmResponseParser.parseBenefitsResponse', () {
-    test('parses benefits and filters malformed benefit rows', () {
-      final benefits = parser.parseBenefitsResponse(
-        _chatEnvelope({
-          'benefits': [
-            {
-              'name': 'quad drive',
-              'goalIds': ['goal-1', 4],
-            },
-            {
-              'goalIds': ['missing-name'],
-            },
-          ],
-        }),
-      );
-
-      expect(benefits, hasLength(1));
-      expect(benefits.single.name, 'quad drive');
-      expect(benefits.single.goalIds, ['goal-1']);
-    });
-
-    test('returns empty list for malformed response', () {
-      expect(parser.parseBenefitsResponse('not json'), isEmpty);
     });
   });
 }

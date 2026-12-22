@@ -113,7 +113,7 @@ class const SessionListTile({required final Session session})
           ),
         ),
         Text(
-          '  ·  ${displayDate.dayKey}',
+          '  ·  ${displayDate.monthDayCaption}',
           style: EText.caption.copyWith(color: EColors.textTertiary),
         ),
       ],

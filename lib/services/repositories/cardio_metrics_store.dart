@@ -1,6 +1,6 @@
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
-import 'package:powersync/powersync.dart';
+import 'package:powersync/sqlite_async.dart';
 import 'package:workouts/models/cardio_heart_rate_sample.dart';
 import 'package:workouts/models/cardio_workout.dart';
 import 'package:workouts/models/cardio_workout_series.dart';
@@ -14,7 +14,7 @@ import 'package:workouts/models/workout_history.dart';
 /// `hr_sample_count` is written only after an expanded Apple Health series is
 /// read. Null means the calendar minute is not finished yet. A later read
 /// replaces that minute when it has at least as many samples and the zones differ.
-class CardioMetricsStore(final PowerSyncDatabase _powerSync) {
+class CardioMetricsStore(final SqliteQueries _powerSync) {
   static String get workoutsSinceFirstDayWhere =>
       '''
     w.external_workout_id IS NOT NULL

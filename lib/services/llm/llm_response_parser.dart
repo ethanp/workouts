@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:uuid/uuid.dart';
-import 'package:workouts/models/exercise_benefit.dart';
+import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/exercise_cue_edit.dart';
 import 'package:workouts/models/exercise_replacement_suggestion.dart';
 import 'package:workouts/models/exercise_set_metrics.dart';
@@ -33,45 +33,85 @@ class const LlmResponseParser() {
     return ExerciseCueEdit(cue: cue.trim(), replaces: replaces as String?);
   }
 
-  LlmWorkoutResponse parseWorkoutResponse(String body) {
+  /// Cardio and sauna blocks and exercises are dropped even though the prompt
+  /// forbids them. Throws [LlmException] when the reply is not a session or
+  /// nothing is left of it.
+  LlmWorkoutSession parseWorkoutResponse(String body) {
     final content = _messageContent(body);
     _log.fine('Raw LLM content: $content');
-
     final parsed = _jsonObjectFromText(content, 'LLM workout content');
 
-    final options = parsed['options'];
-    final optionCount = options is List ? options.length : 0;
-    _log.log('Parsed $optionCount workout options');
-
+    final LlmWorkoutSession session;
     try {
-      return LlmWorkoutResponse.fromJson(parsed);
+      session = LlmWorkoutSession.fromJson(parsed);
     } catch (error, stack) {
-      _log.error(
-        'Error mapping JSON to LlmWorkoutResponse: $error',
-        null,
-        stack,
-      );
-      _log.error('Parsed JSON: $parsed');
-      rethrow;
+      _log.error('Could not read the session: $error', null, stack);
+      throw LlmException('LLM reply is not a session: $error');
     }
+
+    final blocks = [
+      for (final block in session.blocks)
+        if (!block.isCardioOrSauna)
+          block.copyWith(
+            exercises: block.exercises
+                .where((exercise) => !exercise.isCardioOrSauna)
+                .toList(),
+          ),
+    ].where((block) => block.exercises.isNotEmpty).toList();
+    if (session.savedWorkout.trim().isEmpty) {
+      if (blocks.isEmpty) throw LlmException('LLM reply has no exercises');
+      if (session.title.trim().isEmpty) {
+        throw LlmException('LLM reply has no title');
+      }
+    }
+    return session.copyWith(blocks: blocks);
   }
 
-  List<ExerciseBenefit> parseBenefitsResponse(String body) {
-    try {
-      final content = _messageContent(body);
-      final parsed = _jsonObjectFromText(content, 'LLM benefits content');
-      final benefitsJson = parsed['benefits'] as List<dynamic>? ?? [];
+  /// Changes that cannot be read, and cardio or sauna work, are left out.
+  ///
+  /// Throws [LlmException] when no change is left.
+  List<DraftChange> parseDraftChanges(String body) {
+    final parsed = _jsonObjectFromText(
+      _messageContent(body),
+      'LLM draft changes',
+    );
+    final changes = [
+      for (final edit in parsed['edits'] as List<dynamic>? ?? const [])
+        if (jsonMapFromObject(edit) case final fields?) ?_draftChange(fields),
+    ];
+    if (changes.isEmpty) throw LlmException('LLM reply changes nothing');
+    return changes;
+  }
 
-      return benefitsJson
-          .map(jsonMapFromObject)
-          .whereType<Map<String, dynamic>>()
-          .map(_tryExerciseBenefit)
-          .whereType<ExerciseBenefit>()
-          .toList();
+  DraftChange? _draftChange(Map<String, dynamic> fields) {
+    final row = (fields['row'] as num?)?.toInt();
+    final afterRow = (fields['afterRow'] as num?)?.toInt();
+    final LlmExercise? exercise;
+    try {
+      final proposed = jsonMapFromObject(fields['exercise']);
+      exercise = proposed == null ? null : LlmExercise.fromJson(proposed);
     } catch (error) {
-      _log.error('Failed to parse benefits response: $error');
-      return const [];
+      _log.error('Could not read a changed exercise: $error');
+      return null;
     }
+    if (exercise?.isCardioOrSauna ?? false) return null;
+    return switch (fields['action']) {
+      'replace' when row != null && exercise != null => ReplaceRow(
+        row,
+        exercise,
+      ),
+      'remove' when row != null => RemoveRow(row),
+      'add' when afterRow != null && exercise != null => AddRow(
+        afterRow,
+        exercise,
+      ),
+      'move' when row != null && afterRow != null => MoveRow(row, afterRow),
+      'rounds' when row != null && fields['rounds'] is num => RepeatBlock(
+        row,
+        (fields['rounds'] as num).toInt(),
+      ),
+      _ => null,
+    };
   }
 
   TrainingInfluence parseInfluenceResponse(
@@ -165,14 +205,6 @@ class const LlmResponseParser() {
     }
   }
 
-  ExerciseBenefit? _tryExerciseBenefit(Map<String, dynamic> benefitJson) {
-    try {
-      return ExerciseBenefit.fromJson(benefitJson);
-    } catch (_) {
-      return null;
-    }
-  }
-
   ExerciseReplacementSuggestion? _trySuggestion(
     Map<String, dynamic> suggestionJson, {
     required Map<String, WorkoutExercise> libraryById,
@@ -216,13 +248,6 @@ class const LlmResponseParser() {
     );
 
     final equipment = (json['equipment'] as String?)?.trim();
-    final benefitsJson = json['benefits'] as List<dynamic>? ?? const [];
-    final benefits = benefitsJson
-        .map(jsonMapFromObject)
-        .whereType<Map<String, dynamic>>()
-        .map(_tryExerciseBenefit)
-        .whereType<ExerciseBenefit>()
-        .toList();
 
     return WorkoutExercise(
       id: const Uuid().v4(),
@@ -232,9 +257,9 @@ class const LlmResponseParser() {
       targetSets: (json['target_sets'] as int?) ?? 1,
       equipment: (equipment == null || equipment.isEmpty) ? null : equipment,
       cues: stringListFromObject(json['cues']),
-      benefits: benefits,
       setMetricsStyle: setMetricsStyle,
       isUnilateral: (json['is_unilateral'] as bool?) ?? false,
+      muscleGroup: MuscleGroup.fromName(json['muscle_group'] as String?),
     );
   }
 }

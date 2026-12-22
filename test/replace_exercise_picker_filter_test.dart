@@ -3,39 +3,49 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/features/active_session/replace_exercise/replace_exercise_picker_screen.dart';
+import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/workout_exercise.dart';
 
 void main() {
-  WorkoutExercise exerciseNamed(String name) => WorkoutExercise(
-    id: name,
-    name: name,
-    modality: ExerciseModality.reps,
-    prescription: '',
-  );
-  const libraryNames = [
-    'Chest Press Machine',
-    'Barbell Bench Press',
-    'Dumbbell Chest Fly',
-    'Barbell Back Squat',
-    'Chest-supported Row Machine',
-    'Easy Walk',
-  ];
+  const Map<String, MuscleGroup?> library = {
+    'Chest Press Machine': MuscleGroup.chest,
+    'Barbell Bench Press': MuscleGroup.chest,
+    'Dumbbell Chest Fly': MuscleGroup.chest,
+    'Barbell Back Squat': MuscleGroup.legs,
+    'Chest-supported Row Machine': MuscleGroup.back,
+    'Easy Walk': MuscleGroup.other,
+    'Unclassified Move': null,
+  };
+  final Iterable<String> libraryNames = library.keys;
+  WorkoutExercise exerciseNamed(String name, [MuscleGroup? muscleGroup]) =>
+      WorkoutExercise(
+        id: name,
+        name: name,
+        modality: ExerciseModality.reps,
+        prescription: '',
+        muscleGroup: muscleGroup ?? library[name],
+      );
 
-  Future<void> pumpPickerReplacing(WidgetTester tester, String name) =>
-      tester.pumpWidget(
-        ProviderScope(
-          overrides: [isOfflineProvider.overrideWithValue(true)],
-          child: MaterialApp(
-            home: Scaffold(
-              body: ReplaceExercisePickerBody(
-                originalExercise: exerciseNamed(name),
-                excludeIds: const {},
-                libraryExercises: libraryNames.map(exerciseNamed).toList(),
-              ),
-            ),
+  Future<void> pumpPickerReplacing(
+    WidgetTester tester,
+    String name, [
+    MuscleGroup? muscleGroup,
+  ]) => tester.pumpWidget(
+    ProviderScope(
+      overrides: [isOfflineProvider.overrideWithValue(true)],
+      child: MaterialApp(
+        home: Scaffold(
+          body: ReplaceExercisePickerBody(
+            originalExercise: exerciseNamed(name, muscleGroup),
+            excludeIds: const {},
+            libraryExercises: [
+              for (final name in libraryNames) exerciseNamed(name),
+            ],
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   void expectListed(Set<String> expectedNames) => expect({
     for (final name in libraryNames)
@@ -47,10 +57,13 @@ void main() {
     expectListed({'Barbell Bench Press', 'Dumbbell Chest Fly'});
   });
 
-  testWidgets('an exercise with no muscle group opens on Other', (
-    tester,
-  ) async {
-    await pumpPickerReplacing(tester, 'Sauna');
+  testWidgets('an unclassified exercise opens on everything', (tester) async {
+    await pumpPickerReplacing(tester, 'Unclassified Move');
+    expectListed({...libraryNames}..remove('Unclassified Move'));
+  });
+
+  testWidgets('cardio and breathing open on Other', (tester) async {
+    await pumpPickerReplacing(tester, 'Sauna', MuscleGroup.other);
     expectListed({'Easy Walk'});
   });
 

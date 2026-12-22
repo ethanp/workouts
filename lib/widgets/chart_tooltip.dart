@@ -1,3 +1,4 @@
+import 'package:ethan_utils/ethan_utils.dart';
 import 'dart:math' as math;
 
 import 'package:ethan_ui/ethan_ui.dart';
@@ -43,7 +44,7 @@ class ChartTooltip({
         .toDouble();
 
     final lines = <_TooltipLine>[
-      _TooltipLine(text: _formatDate(hoverDate), color: EColors.textTertiary),
+      _TooltipLine(text: hoverDate.monthDayCaption, color: EColors.textTertiary),
     ];
 
     for (final metricTrend in visibleTrends) {
@@ -121,10 +122,6 @@ class ChartTooltip({
         ),
       );
     }
-  }
-
-  static String _formatDate(DateTime date) {
-    return '${date.month}/${date.day}/${date.year}';
   }
 }
 

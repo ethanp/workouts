@@ -1,25 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 
-class const GoalsSectionHeader({
-  required final IconData icon,
-  required final String title,
-  final Widget? action,
-}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 12, color: EColors.textMuted),
-        ELayout.hSpace.xs,
-        Text(title, style: EText.sectionTitle),
-        const Spacer(),
-        if (action != null) action!,
-      ],
-    );
-  }
-}
-
 class const GoalsArchivedToggleRow({
   required final int count,
   required final bool isExpanded,

@@ -68,9 +68,9 @@ class _SameTypeComparisonCardState() extends State<SameTypeComparisonCard> {
   }
 
   String get _selectionCaption {
-    final dayKey = _selectedWorkout.startedAt.dayKey;
-    if (_selectedIsThisWorkout) return '$dayKey  ·  this workout';
-    return dayKey;
+    final day = _selectedWorkout.startedAt.toLocal().monthDayCaption;
+    if (_selectedIsThisWorkout) return '$day  ·  this workout';
+    return day;
   }
 
   Widget _chart(List<SameTypeMetric> metrics) {

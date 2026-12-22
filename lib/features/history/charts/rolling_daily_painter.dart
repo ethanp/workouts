@@ -33,6 +33,7 @@ class RollingDailyPainter({
     _strokeTrailingWindowGoals(canvas, plot);
     _strokeSmoothedTrailingSevenDayTotal(canvas, plot, visiblePoints);
     _paintDayDotsWhenUnderNinetyPoints(canvas, plot, visiblePoints);
+    _paintGoalLabelsOverSeries(canvas, plot);
     _paintInspectedDay(canvas, plot);
     _paintValueTicks(canvas, plot);
   }
@@ -99,10 +100,17 @@ class RollingDailyPainter({
         Offset(plot.right, goalY),
         goalPaint,
       );
+    }
+  }
+
+  /// After the series and backed, so a line running at a goal does not strike
+  /// its name through.
+  void _paintGoalLabelsOverSeries(Canvas canvas, EChartPlot plot) {
+    for (final goal in goals) {
       _paintTrailingWindowGoalLabel(
         canvas,
         goal,
-        Offset(plot.right - 2, goalY - 12),
+        Offset(plot.right - 8, plot.yForValue(goal.value) - 14),
       );
     }
   }
@@ -124,29 +132,39 @@ class RollingDailyPainter({
       textDirection: TextDirection.ltr,
     )..layout();
 
-    textPainter.paint(
-      canvas,
-      Offset(position.dx - textPainter.width, position.dy),
+    final Offset topLeft = Offset(
+      position.dx - textPainter.width,
+      position.dy,
     );
+    canvas.drawRect(
+      topLeft & textPainter.size,
+      Paint()..color = EColors.backgroundLift.withValues(alpha: 0.9),
+    );
+    textPainter.paint(canvas, topLeft);
   }
 
+  /// Dashed and faded where unmeasured days pull the line below the truth, so
+  /// a dip there does not read as a drop in training.
   void _strokeSmoothedTrailingSevenDayTotal(
     Canvas canvas,
     EChartPlot plot,
     List<RollingDailyPoint> visiblePoints,
   ) {
-    final loadPath = Path();
-    for (var pointIndex = 0; pointIndex < visiblePoints.length; pointIndex++) {
-      final point = visiblePoints[pointIndex];
-      final pointOffset = Offset(
-        plot.xForDate(point.date),
-        plot.yForValue(point.smoothedValue),
-      );
-      if (pointIndex == 0) {
-        loadPath.moveTo(pointOffset.dx, pointOffset.dy);
-      } else {
-        loadPath.lineTo(pointOffset.dx, pointOffset.dy);
-      }
+    final measured = Path();
+    final incomplete = Path();
+    Offset offsetOf(RollingDailyPoint point) => Offset(
+      plot.xForDate(point.date),
+      plot.yForValue(point.smoothedValue),
+    );
+    for (var index = 1; index < visiblePoints.length; index++) {
+      final from = offsetOf(visiblePoints[index - 1]);
+      final to = offsetOf(visiblePoints[index]);
+      final path = visiblePoints[index].trendIsIncomplete
+          ? incomplete
+          : measured;
+      path
+        ..moveTo(from.dx, from.dy)
+        ..lineTo(to.dx, to.dy);
     }
 
     final linePaint = Paint()
@@ -155,7 +173,21 @@ class RollingDailyPainter({
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(loadPath, linePaint);
+    canvas.drawPath(measured, linePaint);
+    _strokeEveryOtherStretch(
+      canvas,
+      incomplete,
+      linePaint
+        ..color = lineColor.withValues(alpha: 0.45)
+        ..strokeWidth = 1.5,
+    );
+  }
+
+  /// Each day is its own short segment, so half of each makes an even dash.
+  void _strokeEveryOtherStretch(Canvas canvas, Path path, Paint paint) {
+    for (final segment in path.computeMetrics()) {
+      canvas.drawPath(segment.extractPath(0, segment.length / 2), paint);
+    }
   }
 
   void _paintDayDotsWhenUnderNinetyPoints(
@@ -167,6 +199,7 @@ class RollingDailyPainter({
 
     final pointPaint = Paint()..color = lineColor;
     for (final point in visiblePoints) {
+      if (point.trendIsIncomplete) continue;
       canvas.drawCircle(
         Offset(plot.xForDate(point.date), plot.yForValue(point.smoothedValue)),
         2,

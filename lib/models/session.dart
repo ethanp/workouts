@@ -23,6 +23,9 @@ abstract class SessionSetLog with _$SessionSetLog {
     int? reps,
     @NullableDurationSecondsConverter() Duration? duration,
     int? unitRemaining,
+
+    /// Stamped when the set is stored; null on sets logged before it was.
+    DateTime? loggedAt,
   }) = _SessionSetLog;
 
   const SessionSetLog._();
@@ -95,16 +98,4 @@ abstract class Session with _$Session {
     (block) => block.id == blockId,
     orElse: () => throw StateError('Block $blockId not found in session $id'),
   );
-}
-
-/// Derives which fitness goals a session covers based on the benefits
-/// annotated on its exercises. Used by Training Balance.
-extension SessionComposition on Session {
-  Set<String> get coveredGoalIds => blocks
-      .expand((block) => block.exercises)
-      .expand((exercise) => exercise.benefits)
-      .expand((benefit) => benefit.goalIds)
-      .toSet();
-
-  bool coversGoal(String goalId) => coveredGoalIds.contains(goalId);
 }

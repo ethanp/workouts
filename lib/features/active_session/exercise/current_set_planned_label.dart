@@ -1,3 +1,4 @@
+import 'package:workouts/models/weight.dart';
 import 'package:workouts/models/workout_exercise.dart';
 
 class const CurrentSetPlannedLabel({
@@ -12,8 +13,8 @@ class const CurrentSetPlannedLabel({
     if (currentPlannedSet.reps != null) {
       plannedSetDetails.add('${currentPlannedSet.reps} reps');
     }
-    if (currentPlannedSet.weight != null) {
-      plannedSetDetails.add(currentPlannedSet.weight!.formatFor(exercise));
+    if (currentPlannedSet.weight.load case final load?) {
+      plannedSetDetails.add(load.formatFor(exercise));
     }
     if (currentPlannedSet.duration != null) {
       plannedSetDetails.add('${currentPlannedSet.duration!.inSeconds}s');

@@ -1,219 +1,288 @@
+import 'dart:convert';
+
+import 'package:ethan_utils/ethan_utils.dart';
+import 'package:workouts/balance/return_after_gap.dart';
+import 'package:workouts/balance/training_mix.dart';
+import 'package:workouts/balance/zone_two_week.dart';
+import 'package:workouts/models/background_note.dart';
+import 'package:workouts/models/care_area.dart';
+import 'package:workouts/models/session.dart';
+import 'package:workouts/models/training_kind.dart';
+import 'package:workouts/models/workout_template.dart';
 import 'package:workouts/services/context_builder.dart';
 
 class const LlmWorkoutPromptBuilder() {
+  static const _cardioDays = 14;
+  static const _mostSessionsSent = 16;
+
   String buildSystemPrompt() {
-    return '''You are a personal fitness coach. Based on the user's goals, constraints, training influences, and recent training history, suggest 2-3 workout options for today.
+    return '''You are a personal fitness coach. Build exactly ONE session for today from the person's request. Never offer alternatives.
 
-For each option provide:
-1. A descriptive title
-2. A high-level goal (e.g. "Hypertrophy", "Recovery", "Strength")
-3. A brief rationale explaining why this fits today
-4. A list of workout blocks (e.g. Warmup, Main Lift, Accessory, Cooldown)
+Priorities, highest first:
+1. Hard exclusions. Never include what they rule out.
+2. The request, in the person's own words. It decides what the session is.
+3. Whatever the request leaves open, fill from "Most due": the kinds of training that have gone longest without attention, most due first. Asking for the gym asks for strength training there. When the request names neither a kind nor a place, build mainly the first kind listed.
+4. The place and its equipment, any stated time, complaints, recent cardio (do not load tired legs), training history and suggested loads.
 
-Each block must have:
-- Title
-- Type (one of: warmup, animalFlow, strength, mobility, core, conditioning, cooldown)
-- Estimated duration in minutes
-- List of exercises with modality, human-readable prescription, and typed planned sets
-- Optional description and number of rounds (default 1)
+Unless the request says or implies otherwise, plan 30 to 45 minutes and make use of the equipment at the place.
 
-IMPORTANT: If the user has selected training influences (coaches/philosophies they follow), incorporate their principles into workout design:
-- Choose exercises and programming that align with those philosophies
-- Include coaching cues that reference the influence (e.g., "Crush the handle - Pavel", "Skill before intensity - Wildman")
-- The notes field for exercises should include philosophy-specific form cues when applicable
+Never include cardio, running or cycling work, Zone 2, a cooldown after cardio, or a sauna. Cardio is recorded separately on a watch. A standalone mobility session may have its own stretches.
 
-IMPORTANT: When session preferences are provided, respect the target duration and available equipment strictly. Only suggest exercises that can be performed with the listed equipment. The total workout duration (including warmup and cooldown) must match the target duration.
+For main lifts that have a suggested load, use it for the working sets, or go lighter when the request asks for that. Never heavier. An exercise they have never logged starts light: the lightest listed kettlebell or club, or the empty bar, unless the request states a load.
 
-Consider:
-- Session preferences (duration, focus goals, location/equipment, notes) — highest priority constraints
-- Training influences and their principles (highest priority for exercise selection and cues)
-- Goal alignment (prioritize primary goals, or focus goals if specified)
-- Recent history (avoid overtraining muscle groups)
-- User constraints (injuries, time limits, equipment)
-- Recovery needs
+If the person is coming back after time away, make it a gentle restart with less volume and load. Do not mention missing, failing, falling behind or starting over.
 
-IMPORTANT: The user already has a library of exercises. When suggesting an exercise that matches or is equivalent to one in their library, you MUST use the exact name from their library. Only introduce a new name if the exercise is genuinely novel. This prevents duplicates like "KB Swing" vs "Kettlebell Swing" or "RDL" vs "Romanian Deadlift".
+`title` names the session after its main work only, never after something that is just in the warm-up, the cooldown or one small accessory.
 
-Respond in JSON format with this exact structure:
+`reason` is one sentence, the way a friend would say it: what they asked, then how this plan fits it, at most about 20 words. No general health talk. No names of categories or kinds of training, and never "due for attention".
+Good: "You asked for something short at home, and ${_midSentence(TrainingKind.heavyClub)}."
+Good: "You left it up to me, and ${_midSentence(TrainingKind.pilatesBall)}."
+Bad: "You asked for 25 minutes, so this pairs due kettlebell functional work with posture-focused mobility."
+
+Follow the training influences the person has selected, including their coaching cues in exercise notes.
+
+The person has a library of exercises. When you mean the same or an equivalent exercise, use the exact library name; name any other exercise in Title Case. For every exercise that is NOT in the library, set `trainingKind` and `looksAfter`. The library lists what suits the place, each with its kind and what it looks after. Use those to match the request, the goals and what is most due, and to spread the work; fill a kind from those names before inventing one. It stores no sets, reps, load or rest, so give `plannedSets` and `restSeconds` for every exercise, library ones included.
+
+Kettlebell and club loads must be ones the place's equipment lists.
+
+If the request names, or clearly means, one of the "Saved workouts", do not build a session. Respond only with {"savedWorkout": "its exact name", "reason": "One plain sentence"}. Asking for a kind of training, a place or a length is not naming one: build then. Never pick one marked as not usable today; build a version without what rules it out.
+
+Otherwise respond in JSON with this exact structure:
 {
-  "options": [
+  "title": "Short session name",
+  "goal": "A few words",
+  "reason": "One plain sentence",
+  "blocks": [
     {
-      "id": "A",
-      "title": "Workout title",
-      "goal": "Workout goal",
-      "rationale": "Why this workout fits today",
-      "blocks": [
+      "title": "Block title",
+      "type": "strength",
+      "estimatedMinutes": 15,
+      "rounds": 1,
+      "description": "Optional",
+      "exercises": [
         {
-          "title": "Block title",
-          "type": "strength",
-          "estimatedMinutes": 15,
-          "rounds": 1,
-          "exercises": [
-            {
-              "name": "Exercise name",
-              "prescription": "2 warmup sets + 3 x 5 @ 60 kg",
-              "modality": "reps",
-              "setMetricsStyle": "repsAndWeight",
-              "isUnilateral": false,
-              "plannedSets": [
-                { "type": "warmup", "reps": 8, "weightKg": 20.0 },
-                { "type": "working", "reps": 5, "weightKg": 60.0, "targetIntensity": "RIR 2" }
-              ],
-              "restSeconds": 120,
-              "notes": "Form cues"
-            }
+          "name": "Exercise name",
+          "prescription": "2 warmup sets + 3 x 5 @ 60 kg",
+          "modality": "reps",
+          "setMetricsStyle": "repsAndWeight",
+          "isUnilateral": false,
+          "muscleGroup": "legs",
+          "trainingKind": "gymStrength",
+          "looksAfter": ["legStrength"],
+          "plannedSets": [
+            { "type": "warmup", "reps": 8, "weightKg": 20.0 },
+            { "type": "working", "reps": 5, "weightKg": 60.0, "targetIntensity": "RIR 2" }
           ],
-          "description": "Block description"
+          "restSeconds": 120,
+          "notes": "Form cues"
         }
       ]
     }
-  ],
-  "explanation": "Brief explanation of your overall reasoning"
+  ]
 }
 
-Exercise rules:
-- `modality` must be one of: reps, timed, hold, mobility, breath.
-- `setMetricsStyle` must be one of: repsOnly, repsAndWeight, durationOnly, repsAndDuration.
-- `modality` and `setMetricsStyle` are distinct fields with distinct value sets. Never put a setMetricsStyle value (e.g. `durationOnly`) into `modality`, and never put a modality value into `setMetricsStyle`.
-- Use `repsAndWeight` for externally loaded exercises such as barbell, dumbbell, kettlebell, cable, machine, sled, or weighted bodyweight work.
-- Use `repsOnly` for bodyweight or unloaded rep work such as pushups, bird dogs, dead bugs, squats, hinges, or crawls.
-- Use `durationOnly` for timed holds, breathing, carries, rests, or intervals where the completed set is recorded only by time.
-- Use `repsAndDuration` when each set has both a count and a duration, such as balance-on-one-foot sets, mobility reps with holds, or side-specific timed reps.
-- Every exercise must include `prescription`: a concise, user-facing summary of the full prescription, including sets, reps/duration, load when relevant, and warmups when included.
-- Every exercise must include `plannedSets`; use one object per set in performance order.
-- Every planned set must include `type`: warmup or working.
-- Use `weightKg` only when external load is relevant. Store all load in kilograms.
-- Use `reps` for rep-based work.
-- Use `durationSeconds` for timed, hold, mobility, or breath work.
-- Include warmup sets when they matter for loaded strength work. Do not bury warmups in notes.
-- Optional `targetIntensity` per planned set: a short coach-style label like "RIR 2", "RPE 8", or "70% 1RM". Use it to convey the expected effort on working sets when meaningful.
-- Prefer RIR (reps in reserve) for hypertrophy/strength reps work, RPE for timed/hold or finisher work, and %1RM only when the user has indicated max-strength training. Leave it null for warmups, mobility, and breath work.
-- Set `isUnilateral: true` for any exercise performed one side at a time: split squats, lunges, single-leg deadlifts/squats/glute bridges, pistol squats, single-arm presses/rows/curls, single-arm carries, side planks, etc. Bilateral exercises (regular squats, deadlifts, push-ups, double-arm work, planks) get `isUnilateral: false`. The runtime fans every planned set into per-side logged sets, so do NOT double the planned-set count yourself for unilateral exercises — keep `plannedSets` describing one round and let the runtime handle the per-side fanning.''';
+Rules:
+- Block `type` is one of: warmup, animalFlow, strength, mobility, core, conditioning, cooldown.
+- `trainingKind` is one of: ${TrainingKind.values.map((kind) => kind.name).join(', ')}.
+- `looksAfter` uses only: ${CareArea.values.map((area) => area.name).join(', ')}.
+- `modality` is one of: reps, timed, hold, mobility, breath.
+- `muscleGroup` is one of: arms, back, calvesAndFeet, chest, core, legs, neck, shoulders, other.
+- `setMetricsStyle` is one of: repsOnly, repsAndWeight, durationOnly, repsAndDuration. Never put a value of one of `modality` and `setMetricsStyle` into the other.
+- Use repsAndWeight for externally loaded work, repsOnly for unloaded reps, durationOnly for holds, carries and intervals, repsAndDuration when each set has both.
+- Every exercise needs `prescription`, a short readable summary, and `plannedSets`, one object per set in order with `type` warmup or working.
+- Store load in `weightKg`, in kilograms, only when load is relevant. Use `reps` for rep work and `durationSeconds` for timed work.
+- Include warmup sets for loaded strength work.
+- Barbell loads are multiples of 5 lb, converted to `weightKg`; `prescription` states them in lb only. Kettlebell loads are stated in kg.
+- Optional `targetIntensity` such as "RIR 2" on working sets.
+- Set `isUnilateral` true for one-sided exercises and describe one side's sets only; the app doubles them.''';
   }
 
-  String buildUserPrompt(WorkoutContext context, String? feedback) {
+  String _midSentence(TrainingKind kind) => 'y${kind.dueSentence.substring(1)}';
+
+  String buildRevisionSystemPrompt() {
+    return '''You change a draft workout exactly as the person asks, and change nothing else.
+
+Reply in JSON: {"edits": [ ... ]}. List only what the change asks for; every row you do not list stays as it is. Row numbers are those of the draft as shown. The edits are:
+- {"action": "replace", "row": 3, "exercise": {...}} for new numbers or a different exercise in that row
+- {"action": "remove", "row": 2}
+- {"action": "add", "afterRow": 4, "exercise": {...}} (0 puts it first)
+- {"action": "move", "row": 5, "afterRow": 1}
+- {"action": "rounds", "row": 3, "rounds": 2} repeats that row's whole block
+
+An exercise is {"name", "prescription", "modality", "setMetricsStyle", "isUnilateral", "trainingKind", "looksAfter", "plannedSets": [{"type": "warmup" or "working", "reps", "durationSeconds", "weightKg"}], "restSeconds"}. Always give every set in `plannedSets`. For new numbers on the same exercise keep its name.
+
+Use an exact library name when one fits; otherwise name it in Title Case. Never add cardio, Zone 2, a cooldown after cardio, or a sauna. Never include what the hard exclusions rule out. A load the person states is used as stated.''';
+  }
+
+  String buildRevisionPrompt(WorkoutContext context, WorkoutTemplate draft) {
     final buffer = StringBuffer();
-
-    _appendPreferences(buffer, context);
-    _appendGoalsPrompt(buffer, context);
-    _appendInfluencesPrompt(buffer, context);
-    _appendNotesPrompt(buffer, context);
-    _appendRecentNotesPrompt(buffer, context);
-    _appendExerciseLibrary(buffer, context);
-    _appendCallToAction(buffer, feedback);
-
+    _appendSection(buffer, 'Change to make', [context.request.words.trim()]);
+    var row = 0;
+    _appendSection(buffer, 'Draft', [
+      for (final block in draft.blocks) ...[
+        '### ${block.title}${block.rounds > 1 ? ', ${block.rounds} rounds' : ''}',
+        for (final exercise in block.exercises)
+          '${++row}. ${exercise.name}: '
+              '${jsonEncode([for (final set in exercise.plannedSets) set.toJson()])}'
+              '${exercise.restDuration == null ? '' : ', rest ${exercise.restDuration!.inSeconds} s'}',
+      ],
+    ]);
+    _appendSection(buffer, 'Hard exclusions', _exclusions(context));
+    _appendSection(buffer, 'Place', _place(context));
+    _appendSection(buffer, 'Suggested loads', _loads(context));
+    _appendSection(buffer, 'My exercise library', _library(context));
     return buffer.toString();
   }
 
-  void _appendInfluencesPrompt(StringBuffer buffer, WorkoutContext context) {
-    buffer.writeln('## Training Influences');
-    if (context.influences.isEmpty) {
-      buffer.writeln('No specific training influences selected.');
-    } else {
-      for (final influence in context.influences) {
-        buffer.writeln('### ${influence.name}');
-        buffer.writeln(influence.description);
-        buffer.writeln('Key principles:');
-        for (final principle in influence.principles) {
-          buffer.writeln('- $principle');
-        }
-        buffer.writeln();
-      }
-    }
-    buffer.writeln();
+  String buildUserPrompt(WorkoutContext context) {
+    final buffer = StringBuffer();
+    _appendSection(buffer, 'Request', [context.request.words.trim()]);
+    _appendSection(buffer, 'Hard exclusions', _exclusions(context));
+    _appendSection(buffer, 'Coming back', _comingBack(context));
+    _appendSection(buffer, 'Place', _place(context));
+    _appendSection(buffer, 'Most due', _mostDue(context));
+    _appendSection(buffer, 'Complaints', _complaints(context));
+    _appendSection(buffer, 'Suggested loads for main lifts', _loads(context));
+    _appendSection(
+      buffer,
+      'Cardio, last $_cardioDays days',
+      _recentCardio(context),
+    );
+    _appendSection(buffer, 'Strength sessions', _sessions(context));
+    _appendSection(buffer, 'My goals', [
+      for (final goal in context.history.goals)
+        '- ${goal.title}${goal.priority == 1 ? ' (primary)' : ''}: '
+            '${goal.description}',
+    ]);
+    _appendSection(buffer, 'Training influences', [
+      for (final influence in context.influences) ...[
+        '### ${influence.name}',
+        influence.description,
+        for (final principle in influence.principles) '- $principle',
+      ],
+    ]);
+    _appendSection(buffer, 'Background notes', [
+      for (final note in context.backgroundNotes)
+        if (!_limitingNotes.contains(note.category))
+          '- [${note.category.name}] ${note.content}',
+    ]);
+    _appendSection(buffer, 'Saved workouts', _savedWorkouts(context));
+    _appendSection(buffer, 'My exercise library', _library(context));
+    return buffer.toString();
   }
 
-  void _appendPreferences(StringBuffer buffer, WorkoutContext context) {
-    final preferences = context.preferences;
-    if (preferences == null || preferences.isEmpty) return;
+  List<String> _library(WorkoutContext context) => [
+    for (final exercise in context.offeredLibrary)
+      '- ${exercise.name}'
+          '${exercise.trainingKind == null ? '' : ' (${exercise.trainingKind!.name})'}'
+          '${exercise.looksAfter.isEmpty ? '' : ': ${[for (final area in exercise.looksAfter) area.name].join(', ')}'}',
+  ];
 
-    buffer.writeln('## Session Preferences');
-    if (preferences.durationMinutes != null) {
-      buffer.writeln(
-        '- Target duration: ${preferences.durationMinutes} minutes',
-      );
-    }
-    if (preferences.focusGoals.isNotEmpty) {
-      final goalNames = preferences.focusGoals
-          .map((goal) => goal.title)
-          .join(', ');
-      buffer.writeln('- Focus: $goalNames');
-    }
-    if (preferences.location != null) {
-      buffer.writeln('- Location: ${preferences.location!.name}');
-      if (preferences.location!.equipment.isNotEmpty) {
-        buffer.writeln(
-          '- Available equipment: ${preferences.location!.equipment}',
-        );
-      }
-    }
-    if (preferences.notes != null && preferences.notes!.isNotEmpty) {
-      buffer.writeln('- Additional notes: ${preferences.notes}');
-    }
-    buffer.writeln();
+  void _appendSection(StringBuffer buffer, String title, List<String> lines) {
+    if (lines.isEmpty) return;
+    buffer
+      ..writeln('## $title')
+      ..writeln(lines.join('\n'))
+      ..writeln();
   }
 
-  void _appendExerciseLibrary(StringBuffer buffer, WorkoutContext context) {
-    buffer.writeln('## My Exercise Library');
-    if (context.knownExerciseNames.isEmpty) {
-      buffer.writeln('No exercises yet.');
-    } else {
-      buffer.writeln(
-        'Reuse these exact names when the same or equivalent exercise is intended:',
-      );
-      for (final name in context.knownExerciseNames) {
-        buffer.writeln('- $name');
-      }
-    }
-    buffer.writeln();
+  List<String> _savedWorkouts(WorkoutContext context) => [
+    for (final template in context.savedWorkouts)
+      '- "${template.name}" (${template.goal}, ${template.minutes} min): '
+          '${[for (final block in template.blocks) ...block.exercises.map((exercise) => exercise.name)].join(', ')}'
+          '${context.ruledOutIn(template).isEmpty ? '' : ' [not usable today: ${context.ruledOutIn(template).join(', ')}]'}',
+  ];
+
+  /// Background notes that rule things out, rather than describe the person.
+  static const _limitingNotes = {
+    NoteCategory.avoid,
+    NoteCategory.injuryHistory,
+    NoteCategory.medical,
+  };
+
+  List<String> _exclusions(WorkoutContext context) => [
+    for (final note in context.backgroundNotes)
+      if (_limitingNotes.contains(note.category))
+        '- ${note.category.displayName}, from their notes: ${note.content}. '
+            'Leave out anything this rules out or would aggravate.',
+    for (final ankle in context.soreAnkles)
+      '- Sore ${ankle.label.toLowerCase()} (${ankle.severity.name}): no '
+          'jumping, no running, no hard balance on it.',
+  ];
+
+  List<String> _comingBack(WorkoutContext context) {
+    final ReturnAfterGap? gap = context.history.returnAfterGap;
+    if (gap == null) return const [];
+    return [
+      '${gap.daysAway} days since the last session. A gentle restart: reduced '
+          'volume and load.',
+    ];
   }
 
-  void _appendCallToAction(StringBuffer buffer, String? feedback) {
-    buffer.writeln('## Request');
-    if (feedback != null && feedback.isNotEmpty) {
-      buffer.writeln(feedback);
-    } else {
-      buffer.writeln('What should I do today?');
+  List<String> _place(WorkoutContext context) {
+    final location = context.location;
+    if (location != null) {
+      return ['${location.name}. Equipment: ${location.equipment}'];
     }
+    if (context.locations.isEmpty) return const [];
+    return [
+      'Not chosen. The saved places:',
+      for (final saved in context.locations)
+        '- ${saved.name}: ${saved.equipment}',
+    ];
   }
 
-  void _appendRecentNotesPrompt(StringBuffer buffer, WorkoutContext context) {
-    buffer.writeln('## Recent Training (Last 7 Days)');
-    if (context.recentSessions.isEmpty) {
-      buffer.writeln('No recent sessions.');
-    } else {
-      for (final session in context.recentSessions) {
-        final date = session.completedAt ?? session.startedAt;
-        final dateText = '${date.month}/${date.day}';
-        final duration = session.duration?.inMinutes ?? 0;
-        buffer.writeln('- $dateText: ${duration}min session');
-      }
-    }
-    buffer.writeln();
+  List<String> _mostDue(WorkoutContext context) => [
+    if (context.statedMinutes case final minutes?) 'Time: $minutes minutes.',
+    for (final kind in context.dueKinds)
+      switch (context.history.mix.of(kind).daysSince) {
+        null => '- ${kind.name} (${kind.looksAfterLabel}): never logged',
+        final days =>
+          '- ${kind.name} (${kind.looksAfterLabel}): $days days ago',
+      },
+  ];
+
+  List<String> _complaints(WorkoutContext context) {
+    final checkIn = context.history.checkIns.lastOrNull;
+    if (checkIn == null) return const [];
+    return [
+      for (final complaint in checkIn.complaints)
+        '- ${complaint.label}: ${complaint.severity.name}, '
+            '${context.history.daysAgo(checkIn.recordedAt)} days ago',
+    ];
   }
 
-  void _appendNotesPrompt(StringBuffer buffer, WorkoutContext context) {
-    buffer.writeln('## Background Notes');
-    if (context.backgroundNotes.isEmpty) {
-      buffer.writeln('No specific constraints or preferences noted.');
-    } else {
-      for (final note in context.backgroundNotes) {
-        buffer.writeln('- [${note.category.name}] ${note.content}');
-      }
-    }
-    buffer.writeln();
+  List<String> _loads(WorkoutContext context) => [
+    for (final lift in context.weightedLifts)
+      '- ${lift.exerciseName} (${_date(lift.suggestion.lastPerformedAt)}): '
+          '${lift.suggestion.label} ${lift.suggestion.why}',
+  ];
+
+  List<String> _recentCardio(WorkoutContext context) => [
+    for (final workout in context.history.cardioWorkouts)
+      if (context.history.daysAgo(workout.startedAt) < _cardioDays)
+        '- ${_date(workout.startedAt)}: ${workout.activityType.displayName}, '
+            '${workout.durationSeconds ~/ 60} min, '
+            '${workout.hasRecordedHeartRate ? '${workout.zoneTime.zone2 ~/ 60} '
+                      'min in Zone 2' : 'no heart rate recorded'}',
+  ];
+
+  List<String> _sessions(WorkoutContext context) {
+    final List<Session> sessions = context.history.pastSessions;
+    return [
+      for (final session in sessions.reversed.take(_mostSessionsSent))
+        '- ${_date(session.startedAt)} '
+            '(${context.history.daysAgo(session.startedAt)} days ago): '
+            '${_loggedNames(session).join(', ')}',
+    ];
   }
 
-  void _appendGoalsPrompt(StringBuffer buffer, WorkoutContext context) {
-    buffer.writeln('## My Goals');
-    if (context.goals.isEmpty) {
-      buffer.writeln('No specific goals set.');
-    } else {
-      for (final goal in context.goals) {
-        final priority = goal.priority == 1 ? '(Primary)' : '(Secondary)';
-        buffer.writeln('- ${goal.title} $priority: ${goal.description}');
-      }
-    }
-    buffer.writeln();
-  }
+  Set<String> _loggedNames(Session session) => {
+    for (final block in session.blocks)
+      for (final exercise in block.exercises)
+        if (block.logs.any((log) => log.exerciseId == exercise.id))
+          exercise.name,
+  };
+
+  String _date(DateTime moment) => moment.toLocal().mdyy;
 }

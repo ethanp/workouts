@@ -1,5 +1,5 @@
 import 'package:ethan_utils/ethan_utils.dart';
-import 'package:powersync/powersync.dart';
+import 'package:powersync/sqlite_async.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/cardio_import_payload.dart';
 import 'package:workouts/models/cardio_workout_fingerprint.dart';
@@ -23,7 +23,7 @@ const _cardioUploadTables = [
 ];
 
 /// Orchestrates importing HealthKit cardio workouts into the local database.
-class CardioImporter(final PowerSyncDatabase _powerSync) {
+class CardioImporter(final SqliteQueries _powerSync) {
   Future<void> wipeStoredCardio() async {
     await _wipeLocalCardio();
     await _purgeCardioUploads();

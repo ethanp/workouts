@@ -1,4 +1,7 @@
 import 'package:uuid/uuid.dart';
+import 'package:workouts/models/care_area.dart';
+import 'package:workouts/models/training_kind.dart';
+import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/weight.dart';
 import 'package:workouts/models/workout_block.dart';
 import 'package:workouts/models/workout_exercise.dart';
@@ -85,10 +88,7 @@ class WorkoutTemplateSpec {
       ),
       exercises: [
         for (final (exerciseIndex, exercise) in exercises.indexed)
-          _decodeExercise(
-            exercise,
-            path: '$path.exercises[$exerciseIndex]',
-          ),
+          _decodeExercise(exercise, path: '$path.exercises[$exerciseIndex]'),
       ],
     );
   }
@@ -124,6 +124,9 @@ class WorkoutTemplateSpec {
       targetSets: plannedSets.length,
       plannedSets: plannedSets,
       isUnilateral: exercise['eachSide'] as bool? ?? false,
+      muscleGroup: _decodeMuscleGroup(exercise, path),
+      trainingKind: _decodeTrainingKind(exercise, path),
+      looksAfter: _decodeLooksAfter(exercise, path),
       setMetricsStyle: inferSetMetricsStyle(
         modality: modality,
         plannedSets: plannedSets,
@@ -191,6 +194,54 @@ class WorkoutTemplateSpec {
     return modality;
   }
 
+  static MuscleGroup? _decodeMuscleGroup(
+    Map<String, dynamic> exercise,
+    String path,
+  ) {
+    final muscleGroupName = exercise['muscleGroup'] as String?;
+    if (muscleGroupName == null) return null;
+    final muscleGroup = MuscleGroup.fromName(muscleGroupName);
+    if (muscleGroup == null) {
+      throw ArgumentError(
+        '$path.muscleGroup must be one of '
+        '${MuscleGroup.values.map((value) => value.name).join(', ')}',
+      );
+    }
+    return muscleGroup;
+  }
+
+  static TrainingKind? _decodeTrainingKind(
+    Map<String, dynamic> exercise,
+    String path,
+  ) {
+    final Object? kindName = exercise['trainingKind'];
+    if (kindName == null) return null;
+    final TrainingKind? kind = TrainingKind.values.asNameMap()[kindName];
+    if (kind == null) {
+      throw ArgumentError(
+        '$path.trainingKind must be one of '
+        '${TrainingKind.values.map((value) => value.name).join(', ')}',
+      );
+    }
+    return kind;
+  }
+
+  static List<CareArea> _decodeLooksAfter(
+    Map<String, dynamic> exercise,
+    String path,
+  ) {
+    final Object? areaNames = exercise['looksAfter'];
+    if (areaNames == null) return const [];
+    final Map<String, CareArea> areasByName = CareArea.values.asNameMap();
+    if (areaNames is! List || !areaNames.every(areasByName.containsKey)) {
+      throw ArgumentError(
+        '$path.looksAfter must be a list of '
+        '${areasByName.keys.join(', ')}',
+      );
+    }
+    return [for (final areaName in areaNames) areasByName[areaName]!];
+  }
+
   static Map<String, dynamic> _encodeBlock(WorkoutBlock block) => {
     'title': block.title,
     'type': block.type.name,
@@ -220,10 +271,17 @@ class WorkoutTemplateSpec {
             _encodePlannedSet(plannedSet, includeType: true),
         ],
       'eachSide': exercise.isUnilateral,
+      if (exercise.trainingKind != null)
+        'trainingKind': exercise.trainingKind!.name,
+      if (exercise.looksAfter.isNotEmpty)
+        'looksAfter': [for (final area in exercise.looksAfter) area.name],
+      if (exercise.muscleGroup != null)
+        'muscleGroup': exercise.muscleGroup!.name,
       'restSeconds': exercise.restDuration?.inSeconds ?? 0,
       if (exercise.setupDuration != null)
         'setupSeconds': exercise.setupDuration!.inSeconds,
-      if (exercise.equipment?.isNotEmpty ?? false) 'equipment': exercise.equipment,
+      if (exercise.equipment?.isNotEmpty ?? false)
+        'equipment': exercise.equipment,
       if (exercise.cues.isNotEmpty) 'cues': exercise.cues,
     };
   }

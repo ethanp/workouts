@@ -1,6 +1,7 @@
 import 'package:ethan_utils/ethan_utils.dart';
 
 import 'package:powersync/powersync.dart';
+import 'package:powersync/sqlite_async.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:workouts/models/exercise_history_entry.dart';
 import 'package:workouts/models/session.dart';
@@ -83,44 +84,72 @@ class SessionRepositoryPowerSync(
     String? feeling,
   }) async {
     final completedAt = DateTime.now();
-    final completedAtUtcText = completedAt.toUtc().toIso8601String();
+    await _writeCompletion(
+      _powerSync,
+      sessionId: session.id,
+      completedAt: completedAt,
+      activeDuration: _activeDuration(
+        startedAt: session.startedAt,
+        endedAt: completedAt,
+        pausedAt: session.pausedAt,
+        totalPaused: session.totalPausedDuration,
+      ),
+      notes: notes ?? '',
+    );
+    await _metricsStore.computeAndStore(session.id);
+  }
 
-    var activeDuration = completedAt.difference(session.startedAt);
-    if (session.isPaused && session.pausedAt != null) {
-      activeDuration -= DateTime.now().difference(session.pausedAt!);
+  /// [endedAt] less the finished pauses and the one still running then.
+  static Duration _activeDuration({
+    required DateTime startedAt,
+    required DateTime endedAt,
+    required DateTime? pausedAt,
+    required Duration totalPaused,
+  }) {
+    var activeDuration = endedAt.difference(startedAt) - totalPaused;
+    if (pausedAt != null && pausedAt.isBefore(endedAt)) {
+      activeDuration -= endedAt.difference(pausedAt);
     }
-    activeDuration -= session.totalPausedDuration;
+    return activeDuration.isNegative ? Duration.zero : activeDuration;
+  }
 
-    final heartRateStats = await _powerSync.getAll(
+  /// Null [notes] keeps what the session already has.
+  static Future<void> _writeCompletion(
+    SqliteConnection powerSync, {
+    required String sessionId,
+    required DateTime completedAt,
+    required Duration activeDuration,
+    String? notes,
+  }) async {
+    final heartRateStats = await powerSync.getAll(
       '''
       SELECT AVG(bpm) as avg_bpm, MAX(bpm) as max_bpm
       FROM heart_rate_samples
       WHERE session_id = ?
       ''',
-      [session.id],
+      [sessionId],
     );
     final avgBpm = heartRateStats.first['avg_bpm'] as num?;
     final maxBpm = heartRateStats.first['max_bpm'] as int?;
 
-    await _powerSync.execute(
+    await powerSync.execute(
       '''
       UPDATE sessions
-      SET completed_at = ?, duration_seconds = ?, notes = ?, paused_at = NULL,
-          average_heart_rate = ?, max_heart_rate = ?, updated_at = ?
+      SET completed_at = ?, duration_seconds = ?, notes = COALESCE(?, notes),
+          paused_at = NULL, average_heart_rate = ?, max_heart_rate = ?,
+          updated_at = ?
       WHERE id = ?
       ''',
       [
-        completedAtUtcText,
+        completedAt.toUtc().toIso8601String(),
         activeDuration.inSeconds,
-        notes ?? '',
+        notes,
         avgBpm?.round(),
         maxBpm,
-        completedAtUtcText,
-        session.id,
+        DateTime.now().toUtc().toIso8601String(),
+        sessionId,
       ],
     );
-
-    await _metricsStore.computeAndStore(session.id);
   }
 
   Future<void> discardSession(String sessionId) async {
@@ -128,49 +157,20 @@ class SessionRepositoryPowerSync(
     _log.log('Deleted session $sessionId (queued for upload).');
   }
 
-  Future<void> discardAllInProgressSessions() async {
-    await _powerSync.execute('DELETE FROM sessions WHERE completed_at IS NULL');
-  }
-
-  /// Returns the most recent in-progress session if it is young enough to be
-  /// worth resuming (started within the last [_resumableWindowHours] hours).
-  ///
-  /// Any additional in-progress sessions beyond the most recent one are
-  /// discarded immediately — they are orphans from previous crashes or
-  /// incomplete syncs.  If the most recent in-progress session is too old it
-  /// is also discarded and null is returned.
-  static const int _resumableWindowHours = 12;
-
+  /// The session to pick back up, if any. Settles the ones left open too long
+  /// on the way; see [LeftOpenSessions.settle].
   Future<Session?> fetchResumableSession() async {
-    final inProgressRows = await _powerSync.getAll(
-      'SELECT id, started_at FROM sessions WHERE completed_at IS NULL ORDER BY started_at DESC',
+    final SettledSessions settled = await LeftOpenSessions(_powerSync).settle(
+      now: DateTime.now(),
+      lastSyncedAt: _powerSync.currentStatus.lastSyncedAt,
     );
-    if (inProgressRows.isEmpty) return null;
-
-    final staleRows = inProgressRows.skip(1).toList();
-    for (final staleRow in staleRows) {
-      final staleId = staleRow['id'] as String;
-      await _powerSync.execute('DELETE FROM sessions WHERE id = ?', [staleId]);
-      _log.log('Discarded orphaned in-progress session $staleId.');
+    for (final finishedId in settled.finishedIds) {
+      await _metricsStore.computeAndStore(finishedId);
     }
-
-    final mostRecentRow = inProgressRows.first;
-    final mostRecentId = mostRecentRow['id'] as String;
-    final startedAt = DateTime.parse(mostRecentRow['started_at'] as String);
-    final age = DateTime.now().difference(startedAt);
-
-    if (age > const Duration(hours: _resumableWindowHours)) {
-      await _powerSync.execute('DELETE FROM sessions WHERE id = ?', [
-        mostRecentId,
-      ]);
-      _log.log(
-        'Discarded stale in-progress session $mostRecentId (${age.inHours}h old).',
-      );
-      return null;
-    }
-
-    _log.log('Resuming in-progress session $mostRecentId.');
-    return _sessionHydrator.fetchSessionById(mostRecentId);
+    final String? resumableId = settled.resumableId;
+    if (resumableId == null) return null;
+    _log.log('Resuming in-progress session $resumableId.');
+    return _sessionHydrator.fetchSessionById(resumableId);
   }
 
   Future<List<Session>> history() async {
@@ -310,6 +310,95 @@ class SessionRepositoryPowerSync(
 
   Future<void> backfillMissingMetrics() => _metricsStore.backfillMissing();
 }
+
+/// Sessions never finished, on this device or another one that syncs here.
+/// A logged set is recorded work, so a session holding one is never deleted.
+class LeftOpenSessions(final SqliteConnection _powerSync) {
+  /// A session changed within this long may still be running somewhere.
+  static const resumableWindow = Duration(hours: 12);
+
+  /// Inside [resumableWindow], offers the latest-started session and leaves any
+  /// others alone. Past it, a session with a logged set is completed as of its
+  /// latest set (its last change, for sets that carry no time). One without is deleted, but only if this device has synced
+  /// since the window closed: until then, sets logged on another device may
+  /// not have arrived, and deleting the session would take them with it.
+  Future<SettledSessions> settle({
+    required DateTime now,
+    required DateTime? lastSyncedAt,
+  }) async {
+    final openRows = await _powerSync.getAll('''
+      SELECT id, started_at, updated_at, paused_at,
+             total_paused_duration_seconds,
+             EXISTS (
+               SELECT 1 FROM session_blocks
+               JOIN session_set_logs
+                 ON session_set_logs.block_id = session_blocks.id
+               WHERE session_blocks.session_id = sessions.id
+             ) AS has_logged_set,
+             (
+               SELECT session_set_logs.logged_at FROM session_blocks
+               JOIN session_set_logs
+                 ON session_set_logs.block_id = session_blocks.id
+               WHERE session_blocks.session_id = sessions.id
+               ORDER BY julianday(session_set_logs.logged_at) DESC
+               LIMIT 1
+             ) AS last_set_logged_at
+      FROM sessions
+      WHERE completed_at IS NULL
+      ORDER BY julianday(started_at) DESC
+      ''');
+
+    String? resumableId;
+    final finishedIds = <String>[];
+    for (final openRow in openRows) {
+      final sessionId = openRow['id']! as String;
+      final startedAt = DateTime.parse(openRow['started_at']! as String);
+      final updatedAtText = openRow['updated_at'] as String?;
+      final DateTime lastChangedAt = updatedAtText == null
+          ? startedAt
+          : DateTime.parse(updatedAtText);
+      final DateTime windowClosedAt = lastChangedAt.add(resumableWindow);
+
+      if (!now.isAfter(windowClosedAt)) {
+        resumableId ??= sessionId;
+      } else if (openRow['has_logged_set'] == 1) {
+        final pausedAtText = openRow['paused_at'] as String?;
+        final loggedAtText = openRow['last_set_logged_at'] as String?;
+        final DateTime endedAt = loggedAtText == null
+            ? lastChangedAt
+            : DateTime.parse(loggedAtText);
+        await SessionRepositoryPowerSync._writeCompletion(
+          _powerSync,
+          sessionId: sessionId,
+          completedAt: endedAt,
+          activeDuration: SessionRepositoryPowerSync._activeDuration(
+            startedAt: startedAt,
+            endedAt: endedAt,
+            pausedAt: pausedAtText == null
+                ? null
+                : DateTime.parse(pausedAtText),
+            totalPaused: Duration(
+              seconds: openRow['total_paused_duration_seconds'] as int? ?? 0,
+            ),
+          ),
+        );
+        finishedIds.add(sessionId);
+        _log.log('Completed left-open session $sessionId.');
+      } else if (lastSyncedAt?.isAfter(windowClosedAt) ?? false) {
+        await _powerSync.execute('DELETE FROM sessions WHERE id = ?', [
+          sessionId,
+        ]);
+        _log.log('Discarded left-open session $sessionId with no logged set.');
+      }
+    }
+    return SettledSessions(resumableId: resumableId, finishedIds: finishedIds);
+  }
+}
+
+class const SettledSessions({
+  required final String? resumableId,
+  required final List<String> finishedIds,
+});
 
 @riverpod
 SessionRepositoryPowerSync sessionRepositoryPowerSync(Ref ref) {

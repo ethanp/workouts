@@ -13,8 +13,8 @@ class SessionSetLogStore(final PowerSyncDatabase _powerSync) {
       '''
       INSERT INTO session_set_logs (
         id, block_id, exercise_id, set_index,
-        weight_kg, reps, duration_seconds, unit_remaining
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        weight_kg, reps, duration_seconds, unit_remaining, logged_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       ''',
       [
         setLog.id,
@@ -25,6 +25,7 @@ class SessionSetLogStore(final PowerSyncDatabase _powerSync) {
         setLog.reps,
         setLog.duration?.inSeconds,
         setLog.unitRemaining,
+        now,
       ],
     );
 

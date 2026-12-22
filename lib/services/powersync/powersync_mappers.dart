@@ -1,6 +1,8 @@
-import 'package:workouts/models/exercise_benefit.dart';
+import 'package:workouts/models/muscle_group.dart';
+import 'package:workouts/models/care_area.dart';
 import 'package:workouts/models/exercise_set_metrics.dart';
 import 'package:workouts/models/session.dart';
+import 'package:workouts/models/training_kind.dart';
 import 'package:workouts/models/weight.dart';
 import 'package:workouts/models/workout_block.dart';
 import 'package:workouts/models/workout_exercise.dart';
@@ -110,10 +112,10 @@ WorkoutExercise _exerciseFromJoinRow({
     cues: stringListFromJsonText(
       row[_prefixed(exercisePrefix, 'cues')] as String?,
     ),
-    benefits: ExerciseBenefit.listFromJsonString(
-      row[_prefixed(exercisePrefix, 'benefits')] as String?,
-    ),
     isUnilateral: _boolFromInt(row[_prefixed(exercisePrefix, 'is_unilateral')]),
+    muscleGroup: MuscleGroup.fromName(
+      row[_prefixed(exercisePrefix, 'muscle_group')] as String?,
+    ),
     setupDuration: _durationFromSeconds(
       row[_prefixed(linkPrefix, 'setup_duration_seconds')],
     ),
@@ -124,6 +126,12 @@ WorkoutExercise _exerciseFromJoinRow({
       row[_prefixed(linkPrefix, 'rest_duration_seconds')],
     ),
     plannedSets: plannedSets,
+    trainingKind: TrainingKind.fromName(
+      row[_prefixed(exercisePrefix, 'training_kind')] as String?,
+    ),
+    looksAfter: CareArea.listFromJsonString(
+      row[_prefixed(exercisePrefix, 'looks_after')] as String?,
+    ),
   );
 }
 
@@ -188,6 +196,7 @@ WorkoutTemplate workoutTemplateFromRow(
         ? DateTime.parse(templateRow['updated_at'] as String)
         : null,
     notes: templateRow['notes'] as String?,
+    request: templateRow['request'] as String?,
   );
 }
 
@@ -202,6 +211,9 @@ SessionSetLog sessionSetLogFromRow(Map<String, dynamic> row) {
     reps: row['reps'] as int?,
     duration: _durationFromSeconds(row['duration_seconds']),
     unitRemaining: row['unit_remaining'] as int?,
+    loggedAt: row['logged_at'] == null
+        ? null
+        : DateTime.parse(row['logged_at'] as String),
   );
 }
 

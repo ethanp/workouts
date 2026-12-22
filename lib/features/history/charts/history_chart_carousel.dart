@@ -1,9 +1,12 @@
+import 'package:workouts/providers/current_time_provider.dart';
+import 'package:collection/collection.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workouts/models/activity_calendar_day.dart';
 import 'package:workouts/models/cardio_best_effort.dart';
+import 'package:workouts/models/cardio_type.dart';
 import 'package:workouts/models/cardio_workout.dart';
 import 'package:workouts/features/history/activity_provider.dart';
 import 'package:workouts/features/cardio/cardio_browse_providers.dart';
@@ -14,6 +17,7 @@ import 'package:workouts/widgets/metric_trend.dart';
 import 'package:workouts/widgets/metric_trend_chart.dart';
 import 'package:workouts/widgets/metric_trend_painter.dart';
 import 'package:workouts/features/history/charts/history_chart_range_scrubber.dart';
+import 'package:workouts/features/history/days_missing_heart_rate.dart';
 import 'package:workouts/features/history/charts/outdoor_run_trends.dart';
 import 'package:workouts/widgets/scope_chip.dart';
 import 'package:workouts/features/history/charts/polarization_chart.dart';
@@ -27,13 +31,14 @@ import 'package:workouts/features/history/charts/weekly_activity_aggregator.dart
 import 'package:workouts/features/history/charts/weekly_bar_chart.dart';
 import 'package:workouts/widgets/zoomable_chart_area.dart';
 
-/// The charts the History screen pages through. Each is one card.
-enum HistoryChartPage() {
+/// The history charts Progress pages through. Each is one card. The running
+/// ones come last and exist only once there is an outdoor run.
+enum HistoryChartPage({final bool needsOutdoorRun = false}) {
   cardio,
-  polarization,
+  zoneDistribution,
   activity,
-  runDistance,
-  runTrends;
+  runDistance(needsOutdoorRun: true),
+  runTrends(needsOutdoorRun: true);
 
   String get label => nameAsCapitalizedWords;
 }
@@ -58,7 +63,7 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
   HistoryChartPage _selectedPage = HistoryChartPage.cardio;
 
   /// Natural height of each card, by page. The carousel is as tall as the
-  /// selected card, so a card that grows (Polarization's "Inspect") is never
+  /// selected card, so a card that grows (Zone distribution's "Inspect") is never
   /// clipped and a short card leaves no gap above what follows.
   final List<double?> _cardHeights = List.filled(
     HistoryChartPage.values.length,
@@ -88,14 +93,24 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
             ? ChartZoomNotifier.defaultVisibleRange(fullRange)
             : null);
 
+    final bool hasOutdoorRun = workouts.any(
+      (workout) => workout.activityType == CardioType.outdoorRun,
+    );
+    final List<HistoryChartPage> shownPages = HistoryChartPage.values.whereL(
+      (page) => hasOutdoorRun || !page.needsOutdoorRun,
+    );
+    if (!shownPages.contains(_selectedPage)) _selectedPage = shownPages.last;
+
     return calendarAsync.when(
       data: (days) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _pageChips(isZoomed: zoomRange != null),
+          _pageChips(shownPages, isZoomed: zoomRange != null),
           ELayout.vSpace.sm,
           _cards(
-            _pages(days, workouts, bestEfforts, visibleRange, fullRange),
+            _pages(days, workouts, bestEfforts, visibleRange, fullRange)
+                .take(shownPages.length)
+                .toList(),
             fullRange,
           ),
         ],
@@ -116,7 +131,10 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
     );
   }
 
-  Widget _pageChips({required bool isZoomed}) {
+  Widget _pageChips(
+    List<HistoryChartPage> shownPages, {
+    required bool isZoomed,
+  }) {
     return Row(
       children: [
         Expanded(
@@ -124,7 +142,7 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                for (final page in HistoryChartPage.values)
+                for (final page in shownPages)
                   ScopeChip(
                     key: _chipKeys[page.index],
                     label: page.label,
@@ -218,17 +236,18 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
     DateTimeRange? visibleRange,
     DateTimeRange? fullRange,
   ) {
+    final DateTime now = ref.watch(currentTimeProvider)();
     final List<WeekAggregate> weeklyAggregates = WeeklyActivityAggregator()
-        .aggregate(days, workouts);
+        .aggregate(days, workouts, now: now);
     final List<WeekAggregate> visibleWeeks = visibleRange != null
         ? _filterWeeksToRange(weeklyAggregates, visibleRange)
         : weeklyAggregates;
-    final DateTime now = DateTime.now();
     final List<RollingDailyPoint> rollingCardioMinutesPoints =
         const TrailingSevenDayTotals().build(
           days: days,
           endDate: now,
           dailyValue: (day) => day.totalZoneTime.cardioMinutes,
+          unmeasuredDays: workouts.daysMissingHeartRate,
         );
     final List<RollingDailyPoint> rollingActiveDaysPoints =
         const TrailingSevenDayTotals().build(
@@ -241,13 +260,18 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
       bestEfforts: bestEfforts,
     );
 
+    final Set<DateTime> weeksMissingHeartRate = {
+      for (final day in workouts.daysMissingHeartRate)
+        WeeklyActivityAggregator.mondayOf(day),
+    };
+
     return [
       _cardioMinutesCard(rollingCardioMinutesPoints, visibleRange, fullRange),
       PolarizationChart(
-        weeks: _weekZoneDataList(visibleWeeks),
+        weeks: _weekZoneDataList(visibleWeeks, weeksMissingHeartRate),
         rangeScrubber: _polarizationRangeScrubber(
           fullRange,
-          weeks: _weekZoneDataList(weeklyAggregates),
+          weeks: _weekZoneDataList(weeklyAggregates, weeksMissingHeartRate),
         ),
       ),
       _activityCard(rollingActiveDaysPoints, visibleRange, fullRange),
@@ -293,17 +317,17 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
       lineColor: HrZonePalette.zone2,
       formatValue: (value) => '${value.round()}m',
       valueScaleCoveringPeak: EChartValueScale.minuteTotals,
-      formatDayAndWeekSummary: (value) => '${value.round()}mins',
+      explanation: 'All heart-rate zones, harder ones counting for more.',
       emptySummaryLabel: 'No cardio minutes yet',
       goals: const [
         RollingDailyGoal(
           value: 90,
-          label: '90m priority 1',
+          label: '90m first goal',
           color: HrZonePalette.zone2,
         ),
         RollingDailyGoal(
           value: 150,
-          label: '150m priority 2',
+          label: '150m full goal',
           color: GoalPriorityPalette.priority2,
         ),
       ],
@@ -334,7 +358,6 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
         return '${label}d';
       },
       valueScaleCoveringPeak: EChartValueScale.nice,
-      summarySuffix: ' / 7d',
       emptySummaryLabel: 'No activity yet',
       goals: const [
         RollingDailyGoal(
@@ -367,16 +390,22 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
       child: HistoryChartRangeScrubber(
         fullRange: fullRange,
         windowColor: lineColor,
+        // One line per measured stretch, so unmeasured ones are gaps.
         lines: [
-          EChartAllTimeRangeLine(
-            color: lineColor,
-            samples: points.mapL(
-              (point) => EChartAllTimeRangeSample(
-                date: point.date,
-                value: point.smoothedValue,
+          for (final stretch in points.splitBetween(
+            (before, after) =>
+                before.trendIsIncomplete != after.trendIsIncomplete,
+          ))
+            if (!stretch.first.trendIsIncomplete)
+              EChartAllTimeRangeLine(
+                color: lineColor,
+                samples: stretch.mapL(
+                  (point) => EChartAllTimeRangeSample(
+                    date: point.date,
+                    value: point.smoothedValue,
+                  ),
+                ),
               ),
-            ),
-          ),
         ],
       ),
     );
@@ -394,7 +423,7 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
         windowColor: EColors.accent,
         bars: [
           for (final week in weeks)
-            if (week.zoneTime.total > 0)
+            if (week.zoneTime.total > 0 && !week.lacksHeartRate)
               EChartAllTimeRangeBar(
                 start: week.weekStart,
                 end: week.weekStart.shiftedByDays(7),
@@ -442,7 +471,10 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
     );
   }
 
-  List<WeekZoneData> _weekZoneDataList(List<WeekAggregate> aggregates) {
+  List<WeekZoneData> _weekZoneDataList(
+    List<WeekAggregate> aggregates,
+    Set<DateTime> weeksMissingHeartRate,
+  ) {
     return aggregates.mapL(
       (aggregate) => WeekZoneData(
         label: aggregate.label,
@@ -450,6 +482,7 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
         zoneTime: aggregate.zoneTime,
         isCurrent: aggregate.isCurrent,
         includeInAverage: !aggregate.beforeData,
+        lacksHeartRate: weeksMissingHeartRate.contains(aggregate.weekStart),
       ),
     );
   }

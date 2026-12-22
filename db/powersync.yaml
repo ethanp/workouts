@@ -117,6 +117,14 @@ sync_rules:
         priority: 0
         data:
           - SELECT * FROM training_locations
+      body_check_ins:
+        priority: 2
+        data:
+          - SELECT * FROM body_check_ins
+      movement_self_checks:
+        priority: 2
+        data:
+          - SELECT * FROM movement_self_checks
 
 # Disable telemetry
 telemetry:

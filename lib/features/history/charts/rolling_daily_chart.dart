@@ -1,3 +1,4 @@
+import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:workouts/features/history/charts/rolling_daily_painter.dart';
@@ -13,12 +14,10 @@ class const RollingDailyChart({
   required final Color lineColor,
   required final String Function(double value) formatValue,
   required final EChartValueScale Function(double peak) valueScaleCoveringPeak,
-  final String summarySuffix = '',
   final String emptySummaryLabel = 'No data yet',
 
-  /// When set, the header shows the latest smoothed value as a per-day and
-  /// per-week pair in this format.
-  final String Function(double value)? formatDayAndWeekSummary,
+  /// What the chart counts, where the title cannot say.
+  final String? explanation,
   final DateTime? displayStart,
   final DateTime? displayEnd,
   final Widget? rangeScrubber,
@@ -45,6 +44,7 @@ class _RollingDailyChartState() extends State<RollingDailyChart> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _header(),
+          ..._explanation(),
           ..._inspectedDaySummary(),
           ELayout.vSpace.md,
           _chartArea(),
@@ -59,76 +59,26 @@ class _RollingDailyChartState() extends State<RollingDailyChart> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(widget.title, style: EText.sectionTitle),
-        _currentSummary(),
-      ],
-    );
-  }
-
-  Widget _currentSummary() {
-    final latestPoint = _latestVisiblePoint();
-    if (latestPoint == null) {
-      return Text(
-        widget.emptySummaryLabel,
-        style: EText.caption.copyWith(color: EColors.textMuted),
-      );
-    }
-
-    final formatDayAndWeekSummary = widget.formatDayAndWeekSummary;
-    if (formatDayAndWeekSummary != null) {
-      return _dayAndWeekSummary(latestPoint, formatDayAndWeekSummary);
-    }
-    return Text(
-      '${widget.formatValue(latestPoint.smoothedValue)}${widget.summarySuffix}',
-      style: _summaryValueStyle(latestPoint.smoothedValue),
-    );
-  }
-
-  Widget _dayAndWeekSummary(
-    RollingDailyPoint latestPoint,
-    String Function(double value) formatDayAndWeekSummary,
-  ) {
-    final TextStyle valueStyle = EText.body.tiny.copyWith(
-      color: _summaryColor(latestPoint.smoothedValue),
-    );
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _summaryPeriodColumn(
-          formatDayAndWeekSummary(
-            latestPoint.smoothedValue / DateTime.daysPerWeek,
+        if (_visiblePoints().isEmpty)
+          Text(
+            widget.emptySummaryLabel,
+            style: EText.caption.copyWith(color: EColors.textMuted),
           ),
-          'day',
-          valueStyle,
-        ),
-        ELayout.hSpace.md,
-        _summaryPeriodColumn(
-          formatDayAndWeekSummary(latestPoint.smoothedValue),
-          'week',
-          valueStyle,
-        ),
       ],
     );
   }
 
-  Widget _summaryPeriodColumn(
-    String formattedValue,
-    String period,
-    TextStyle valueStyle,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(formattedValue, style: valueStyle),
-        Text(period, style: EText.body.tiny.copyWith(color: EColors.textMuted)),
-      ],
-    );
+  List<Widget> _explanation() {
+    final lines = [
+      ?widget.explanation,
+      if (_visiblePoints().any((point) => point.trendIsIncomplete))
+        'Dashed: a workout there had no heart rate, so the truth is higher.',
+    ];
+    return [
+      for (final line in lines)
+        Text(line, style: EText.caption.copyWith(color: EColors.textMuted)),
+    ];
   }
-
-  TextStyle _summaryValueStyle(double smoothedValue) => EText.caption.copyWith(
-    color: _summaryColor(smoothedValue),
-    fontWeight: FontWeight.w600,
-  );
 
   Widget _chartArea() {
     if (widget.points.length < 2) return _emptyState();
@@ -170,12 +120,18 @@ class _RollingDailyChartState() extends State<RollingDailyChart> {
     return [
       ELayout.vSpace.xs,
       Text(
-        '${_formatDate(inspectedPoint.date)} · '
-        '${widget.formatValue(inspectedPoint.smoothedValue)} smoothed '
-        '(${widget.formatValue(inspectedPoint.rollingValue)} raw)',
+        '${inspectedPoint.date.monthDayCaption} · '
+        'last 7 days ${_sevenDayTotal(inspectedPoint)} · '
+        'smoothed ${widget.formatValue(inspectedPoint.smoothedValue)}',
         style: EText.caption.copyWith(color: EColors.textTertiary),
       ),
     ];
+  }
+
+  String _sevenDayTotal(RollingDailyPoint point) {
+    final total = widget.formatValue(point.rollingValue);
+    if (!point.totalIsIncomplete) return total;
+    return point.rollingValue == 0 ? 'unknown' : 'at least $total';
   }
 
   void _inspectAt(Offset position, BoxConstraints constraints) {
@@ -215,12 +171,6 @@ class _RollingDailyChartState() extends State<RollingDailyChart> {
           .abs();
       return pointDistance < nearestDistance ? point : nearestPoint;
     });
-  }
-
-  RollingDailyPoint? _latestVisiblePoint() {
-    final visiblePoints = _visiblePoints();
-    if (visiblePoints.isEmpty) return null;
-    return visiblePoints.last;
   }
 
   List<RollingDailyPoint> _visiblePoints() {
@@ -273,16 +223,4 @@ class _RollingDailyChartState() extends State<RollingDailyChart> {
 
   int _distanceFromDate(RollingDailyPoint point, DateTime date) =>
       point.date.difference(date).inSeconds.abs();
-
-  Color _summaryColor(double value) {
-    final goalsByValue = [...widget.goals]
-      ..sort((first, second) => first.value.compareTo(second.value));
-    var summaryColor = EColors.textTertiary;
-    for (final goal in goalsByValue) {
-      if (value >= goal.value) summaryColor = goal.color;
-    }
-    return summaryColor;
-  }
-
-  String _formatDate(DateTime date) => '${date.month}/${date.day}/${date.year}';
 }

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:workouts/agent_api/agent_api_database_routes.dart';
+import 'package:workouts/agent_api/agent_api_exercise_routes.dart';
 import 'package:workouts/agent_api/agent_api_template_routes.dart';
 import 'package:workouts/agent_api/real_home_directory.dart';
 import 'package:workouts/app/workouts_home.dart';
@@ -44,6 +45,7 @@ void main() {
         defaultPort: AgentApiTemplateRoutes.defaultPort,
         mountRoutes: (router) {
           AgentApiTemplateRoutes(container: container).mount(router);
+          AgentApiExerciseRoutes(container: container).mount(router);
           AgentApiDatabaseRoutes(container: container).mount(router);
         },
         portFileDirectory: Platform.isMacOS
@@ -60,6 +62,8 @@ const _fkDependencies = <String, Set<String>>{
   'exercises': {},
   'workout_templates': {},
   'fitness_goals': {},
+  'body_check_ins': {},
+  'movement_self_checks': {},
   'cardio_workouts': {},
   'training_influences': {},
   'workout_blocks': {'workout_templates'},

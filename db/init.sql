@@ -50,8 +50,11 @@ CREATE TABLE exercises (
     equipment TEXT,
     set_metrics_style TEXT NOT NULL DEFAULT 'repsOnly', -- repsOnly, repsAndWeight, durationOnly, repsAndDuration
     cues TEXT, -- JSON array of cue strings
-    benefits TEXT DEFAULT '[]', -- JSON array of {name, goalIds} objects
+    benefits TEXT DEFAULT '[]', -- unused; keep until every installed build has stopped writing it, or its uploads fail
     is_unilateral BOOLEAN NOT NULL DEFAULT false, -- true for split squats, single-leg/single-arm work; runtime fans every planned set into per-side logged sets
+    muscle_group TEXT, -- arms, back, calvesAndFeet, chest, core, legs, neck, shoulders, other; NULL until classified
+    training_kind TEXT, -- TrainingKind name; NULL until classified
+    looks_after TEXT, -- JSON array of CareArea names
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -67,6 +70,7 @@ CREATE TABLE workout_templates (
     name TEXT NOT NULL,
     goal TEXT NOT NULL,
     notes TEXT,
+    request TEXT, -- the words a session was built for; NULL for a library template
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -183,6 +187,7 @@ CREATE TABLE session_set_logs (
     reps INTEGER,
     duration_seconds INTEGER,
     unit_remaining INTEGER, -- Units left in the tank (reps or seconds)
+    logged_at TIMESTAMPTZ, -- when the set was logged; NULL for sets older than the column
     UNIQUE(block_id, exercise_id, set_index)
 );
 
@@ -432,9 +437,41 @@ CREATE TABLE todays_workout (
     id TEXT PRIMARY KEY,
     template_id TEXT NOT NULL REFERENCES workout_templates(id) ON DELETE CASCADE,
     day TEXT NOT NULL,
+    request TEXT NOT NULL DEFAULT '',
+    reason TEXT NOT NULL DEFAULT '',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TRIGGER update_todays_workout_updated_at
     BEFORE UPDATE ON todays_workout
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- session_id has no foreign key, so a discarded session never blocks an upload.
+CREATE TABLE body_check_ins (
+    id TEXT PRIMARY KEY,
+    recorded_at TIMESTAMPTZ NOT NULL,
+    session_id TEXT,
+    complaints TEXT NOT NULL DEFAULT '[]',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE movement_self_checks (
+    id TEXT PRIMARY KEY,
+    recorded_at TIMESTAMPTZ NOT NULL,
+    left_leg_balance_seconds INTEGER NOT NULL,
+    right_leg_balance_seconds INTEGER NOT NULL,
+    deep_squat TEXT NOT NULL,
+    left_shoulder_rotation TEXT NOT NULL,
+    right_shoulder_rotation TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TRIGGER update_body_check_ins_updated_at
+    BEFORE UPDATE ON body_check_ins
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_movement_self_checks_updated_at
+    BEFORE UPDATE ON movement_self_checks
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

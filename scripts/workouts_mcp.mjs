@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Stdio MCP server for Workouts template CRUD and today's workout, proxied to
+// Stdio MCP server for Workouts library exercises, template CRUD and today's
+// workout, proxied to
 // the loopback agent API the macOS app serves (lib/agent_api/). The server
 // itself is ethan_sync's shared proxy; this file declares the Workouts tools.
 import { homedir } from 'node:os';
@@ -36,9 +37,33 @@ const exercise = {
     restSeconds: integer(0, 1800, 'REQUIRED. Rest after each set, and before the next exercise. Use 0 only for a deliberate continuous flow; otherwise typically 30-90 for strength, 10-20 for mobility holds, 15-30 for mobility drills.'),
     setupSeconds: integer(0, 600, 'Time to get into position or set equipment before the first set.'),
     modality: { type: 'string', enum: ['reps', 'timed', 'hold', 'mobility', 'breath'], description: 'Defaults to reps, or timed when durationSeconds is given. Use hold for static stretches, breath for breathing work.' },
+    muscleGroup: { type: 'string', enum: ['arms', 'back', 'calvesAndFeet', 'chest', 'core', 'legs', 'neck', 'shoulders', 'other'], description: 'Main muscle group trained; decides which exercises are offered as replacements. Give it for every new exercise. Use other for cardio and breathing.' },
     equipment: text(160),
     cues: list(text(400), 0, 12),
+    trainingKind: {
+      type: 'string',
+      enum: ['gymStrength', 'kettlebellFunctional', 'heavyClub', 'pilatesBall', 'chiGongMobility'],
+      description: 'Which part of the training mix this counts toward. Omit if unsure; a stored one is kept.',
+    },
+    looksAfter: {
+      ...list({
+        type: 'string',
+        enum: ['legStrength', 'pushStrength', 'pullStrength', 'core', 'balance', 'agility', 'rotation', 'shoulders', 'spine', 'posture', 'hips', 'ankles', 'calm'],
+      }, 0, 13),
+      description: 'What the exercise looks after in the body.',
+    },
   }, ['name', 'restSeconds']),
+};
+
+const { modality, muscleGroup, trainingKind, looksAfter, eachSide, equipment, cues } = exercise.properties;
+const libraryDetails = {
+  modality: { ...modality, description: 'Defaults to reps. Use hold for static stretches, breath for breathing work.' },
+  setMetricsStyle: {
+    type: 'string',
+    enum: ['repsOnly', 'repsAndWeight', 'durationOnly', 'repsAndDuration'],
+    description: 'What is logged per set. Give repsAndWeight for anything loaded (barbell, dumbbell, kettlebell, cable, machine); otherwise it follows from modality.',
+  },
+  muscleGroup, trainingKind, looksAfter, eachSide, equipment, cues,
 };
 
 const workout = object({
@@ -57,6 +82,8 @@ const workout = object({
     exercises: list(exercise, 1, 40),
   }, ['title', 'type', 'targetSeconds', 'exercises']), 1, 16),
 }, ['name', 'blocks']);
+
+const noCardio = 'Never include cardio, Zone 2, post-cardio cooldown or sauna blocks: the Watch records cardio.';
 
 const templateId = object({ templateId: text(64, 'Id from list_templates.') }, ['templateId']);
 
@@ -89,6 +116,48 @@ const templateEdit = object({
 
 const tools = [
   {
+    name: 'list_exercises',
+    description: 'List every exercise in the Workouts library with its muscle group, training kind, what it looks after, modality, equipment and cues. An exercise without muscleGroup has not been classified.',
+    inputSchema: object({}),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    toRequest: () => ['GET', '/exercises'],
+  },
+  {
+    name: 'add_exercises',
+    description: 'Add new exercises to the Workouts library, all or none. Call list_exercises first: a name that already exists is refused. Sets, load and rest belong to a template, not here.',
+    inputSchema: object({
+      exercises: list(object({ name: text(120), ...libraryDetails }, ['name', 'muscleGroup']), 1, 40),
+    }, ['exercises']),
+    annotations: { openWorldHint: false },
+    toRequest: (args) => ['POST', '/exercises', args],
+  },
+  {
+    name: 'edit_exercises',
+    description: 'Change library exercises in place, everywhere they are used, all or none: muscle group, training kind, equipment, cues, name and so on. A renamed exercise keeps its history. Only the given fields change; cues and looksAfter are replaced as whole lists. Editing a template does not change these once stored; this does.',
+    inputSchema: object({
+      edits: list(object({
+        exercise: text(120, 'Exact name from list_exercises.'),
+        changes: {
+          type: 'object',
+          additionalProperties: false,
+          minProperties: 1,
+          properties: { name: text(120, 'A new name.'), ...Object.fromEntries(Object.entries(libraryDetails).map(([field, { default: _, ...schema }]) =>
+            [field, field === 'muscleGroup' ? schema : { anyOf: [schema, { type: 'null' }] }])) },
+          description: 'Only the fields to change. A null value clears an optional field.',
+        },
+      }, ['exercise', 'changes']), 1, 100),
+    }, ['edits']),
+    annotations: { idempotentHint: true, openWorldHint: false },
+    toRequest: (args) => ['PATCH', '/exercises', args],
+  },
+  {
+    name: 'delete_exercises',
+    description: 'Permanently delete library exercises by exact name, all or none. Only when the person asked. One used by a template or a recorded session is refused; swap it out of the template first.',
+    inputSchema: object({ exercises: list(text(120), 1, 100) }, ['exercises']),
+    annotations: { destructiveHint: true, openWorldHint: false },
+    toRequest: (args) => ['POST', '/exercises/delete', args],
+  },
+  {
     name: 'list_templates',
     description: 'List workout templates in the Workouts library: id, name, goal, block and exercise counts, minutes.',
     inputSchema: object({}),
@@ -104,21 +173,21 @@ const tools = [
   },
   {
     name: 'create_template',
-    description: 'Create a workout template in the Workouts library. Fill every field you can: each exercise needs restSeconds, and should carry equipment and cues. Library exercises that already exist by name are reused as they are stored.',
+    description: 'Create a workout template in the Workouts library. Fill every field you can: each exercise needs restSeconds, and should carry equipment and cues. Library exercises that already exist by name are reused as they are stored.' + ' ' + noCardio,
     inputSchema: workout,
     annotations: { openWorldHint: false },
     toRequest: (args) => ['POST', '/templates', args],
   },
   {
     name: 'update_template',
-    description: 'Replace a template with the given content, keeping its id. Read it with get_template first and send the whole workout back with your changes.',
+    description: 'Replace a template with the given content, keeping its id. Read it with get_template first and send the whole workout back with your changes.' + ' ' + noCardio,
     inputSchema: object({ templateId: templateId.properties.templateId, workout }, ['templateId', 'workout']),
     annotations: { idempotentHint: true, openWorldHint: false },
     toRequest: ({ templateId, workout }) => ['PUT', `/templates/${encodeURIComponent(templateId)}`, workout],
   },
   {
     name: 'edit_template',
-    description: 'Change part of a template without resending it: swap, add, move, remove or adjust one exercise or block. Operations apply in order and all-or-nothing; the result is returned. Prefer this over update_template for any small change. Ops: updateTemplate {changes: name/goal/notes}; addBlock {block, position?}; updateBlock {block, changes}; removeBlock {block}; addExercise {block, exercise, position?}; replaceExercise {block, exercise: name, with}; updateExercise {block, exercise: name, changes}; moveExercise {block, exercise: name, position}; removeExercise {block, exercise: name}. In updateExercise changes, plannedSets replaces reps/durationSeconds/weightKg/sets and vice versa.',
+    description: 'Change part of a template without resending it: swap, add, move, remove or adjust one exercise or block. Operations apply in order and all-or-nothing; the result is returned. Prefer this over update_template for any small change. Ops: updateTemplate {changes: name/goal/notes}; addBlock {block, position?}; updateBlock {block, changes}; removeBlock {block}; addExercise {block, exercise, position?}; replaceExercise {block, exercise: name, with}; updateExercise {block, exercise: name, changes}; moveExercise {block, exercise: name, position}; removeExercise {block, exercise: name}. In updateExercise changes, plannedSets replaces reps/durationSeconds/weightKg/sets and vice versa.' + ' ' + noCardio,
     inputSchema: object({
       templateId: templateId.properties.templateId,
       operations: list(templateEdit, 1, 40),
@@ -135,14 +204,18 @@ const tools = [
   },
   {
     name: 'set_todays_workout',
-    description: 'Choose which existing template is today\'s workout. It shows under Library -> Today\'s Workout on this Mac. Create or find the template first.',
-    inputSchema: templateId,
+    description: 'Make an existing template today\'s workout for what the person asked. Call this only when the person has asked for a workout; never on your own, on a schedule or as a default. request must be the person\'s own words about what they are looking for, not your summary or an invented one. Create or find the template first.',
+    inputSchema: object({
+      templateId: templateId.properties.templateId,
+      request: text(1000, 'The person\'s own words about what they are looking for today.'),
+      reason: { type: 'string', maxLength: 300, description: 'One plain sentence on why this session, shown with it.' },
+    }, ['templateId', 'request']),
     annotations: { idempotentHint: true, openWorldHint: false },
     toRequest: (args) => ['PUT', '/today', args],
   },
   {
     name: 'get_todays_workout',
-    description: 'Read which template is today\'s workout (null when none is chosen for today).',
+    description: 'Read which template is today\'s workout, with the request it answers and its reason (template is null when none is chosen for today).',
     inputSchema: object({}),
     annotations: { readOnlyHint: true, openWorldHint: false },
     toRequest: () => ['GET', '/today'],
@@ -175,7 +248,7 @@ const tools = [
 
 runAgentApiMcpServer({
   serverName: 'workouts',
-  version: '2.1.0',
+  version: '3.0.0',
   appRoot: join(dirname(fileURLToPath(import.meta.url)), '..'),
   // The app is sandboxed but may write this one folder (entitlement), so the
   // port file sits at a fixed, ordinary path.

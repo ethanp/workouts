@@ -4,8 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/features/library/templates_provider.dart';
-import 'package:workouts/widgets/connection_gated_widget.dart';
-import 'package:workouts/widgets/exercise_benefits_sheet.dart';
 
 class const ExercisePickerScreen({required final Set<String> excludeIds})
     extends ConsumerWidget {
@@ -229,9 +227,6 @@ class _ExercisePickerBodyState() extends State<_ExercisePickerBody> {
                               if (exercise.equipment != null) ...[
                                 equipmentBadge(exercise.equipment!),
                               ],
-                              if (exercise.benefits.isNotEmpty) ...[
-                                _benefitsBadge(exercise.benefits.length),
-                              ],
                             ],
                           ),
                         ],
@@ -247,50 +242,7 @@ class _ExercisePickerBodyState() extends State<_ExercisePickerBody> {
               ),
             ),
           ),
-          ConnectionGatedWidget(
-            child: IconButton(
-              tooltip: 'Benefits',
-              onPressed: () => _openBenefitsSheet(exercise),
-              icon: const Icon(
-                Icons.auto_awesome,
-                size: 18,
-                color: EColors.textMuted,
-              ),
-            ),
-          ),
         ],
-      ),
-    );
-  }
-
-  Widget _benefitsBadge(int count) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: ELayout.spaceSm,
-        vertical: ELayout.spaceXs,
-      ),
-      decoration: BoxDecoration(
-        color: EColors.warning.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(ELayout.radiusSm),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.auto_awesome, size: 10, color: EColors.warning),
-          const SizedBox(width: 2),
-          Text(
-            '$count',
-            style: EText.body.tiny.copyWith(color: EColors.warning),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _openBenefitsSheet(WorkoutExercise exercise) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ExerciseBenefitsSheet(exercise: exercise),
       ),
     );
   }

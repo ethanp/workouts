@@ -7,25 +7,22 @@ import 'package:workouts/services/sse_content_transformer.dart';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:workouts/models/chat_message.dart';
-import 'package:workouts/models/exercise_benefit.dart';
 import 'package:workouts/models/exercise_cue_edit.dart';
 import 'package:workouts/models/exercise_replacement_suggestion.dart';
 import 'package:workouts/models/fitness_goal.dart';
 import 'package:workouts/models/llm_workout_option.dart';
 import 'package:workouts/models/training_influence.dart';
 import 'package:workouts/models/workout_exercise.dart';
+import 'package:workouts/models/workout_template.dart';
 import 'package:workouts/services/context_builder.dart';
 import 'package:workouts/services/llm/llm_errors.dart';
 import 'package:workouts/services/backend/service_urls.dart';
-import 'package:workouts/services/llm/llm_exercise_benefits_prompt.dart';
-import 'package:workouts/services/llm/llm_followup_prompt.dart';
 import 'package:workouts/services/llm/llm_form_cue_prompt.dart';
 import 'package:workouts/services/llm/llm_influence_prompt.dart';
 import 'package:workouts/services/llm/llm_location_equipment_prompt.dart';
 import 'package:workouts/services/llm/llm_replacement_prompt.dart';
 import 'package:workouts/services/llm/llm_response_parser.dart';
 import 'package:workouts/services/llm/llm_workout_prompt.dart';
-import 'package:workouts/services/llm/llm_workout_stream.dart';
 
 part 'llm_service.g.dart';
 
@@ -49,52 +46,40 @@ class LlmService({
     'X-Client-ID': clientId,
   };
 
-  Future<LlmWorkoutResponse> generateWorkoutOptions({
+  /// One session for [context]'s request. Closing [httpClient] abandons it.
+  Future<LlmWorkoutSession> buildSession({
     required WorkoutContext context,
-    String? userFeedback,
-    http.Client? client,
+    required http.Client httpClient,
   }) async {
-    _log.log('Generating workout options...');
-    _log.fine(
-      'Context: ${context.goals.length} goals, '
-      '${context.backgroundNotes.length} notes, '
-      '${context.recentSessions.length} recent sessions, '
-      '${context.influences.length} influences',
-    );
-
-    final prompt = const LlmWorkoutPromptBuilder();
+    _log.log('Building a session...');
+    const prompt = LlmWorkoutPromptBuilder();
     final body = await _feedToLlm(
       systemPrompt: prompt.buildSystemPrompt(),
-      userPrompt: prompt.buildUserPrompt(context, userFeedback),
-      httpClient: client,
+      userPrompt: prompt.buildUserPrompt(context),
+      httpClient: httpClient,
       maxCompletionTokens: _workoutCompletionTokenLimit,
-      failedLabel: 'Request failed',
+      failedLabel: 'Session building failed',
     );
     return const LlmResponseParser().parseWorkoutResponse(body);
   }
 
-  LlmWorkoutStream streamWorkoutOptions({
+  /// The changes [context]'s words ask of [draft]. Closing [httpClient]
+  /// abandons it.
+  Future<List<DraftChange>> reviseSession({
     required WorkoutContext context,
-    String? userFeedback,
+    required WorkoutTemplate draft,
     required http.Client httpClient,
-  }) {
-    _log.log('Streaming workout options...');
-    final prompt = const LlmWorkoutPromptBuilder();
-    return LlmWorkoutStream.fromTokenDeltas(
-      _streamFromLlm(
-        messages: [
-          {'role': 'system', 'content': prompt.buildSystemPrompt()},
-          {
-            'role': 'user',
-            'content': prompt.buildUserPrompt(context, userFeedback),
-          },
-        ],
-        httpClient: httpClient,
-        maxTokens: _workoutCompletionTokenLimit,
-        jsonObject: true,
-        failedLabel: 'Streaming failed',
-      ),
+  }) async {
+    _log.log('Changing the draft...');
+    const prompt = LlmWorkoutPromptBuilder();
+    final body = await _feedToLlm(
+      systemPrompt: prompt.buildRevisionSystemPrompt(),
+      userPrompt: prompt.buildRevisionPrompt(context, draft),
+      httpClient: httpClient,
+      maxCompletionTokens: _workoutCompletionTokenLimit,
+      failedLabel: 'Draft change failed',
     );
+    return const LlmResponseParser().parseDraftChanges(body);
   }
 
   Stream<String> streamChat({
@@ -114,27 +99,6 @@ class LlmService({
     );
   }
 
-  Stream<String> streamFollowup({
-    required LlmWorkoutResponse workoutResponse,
-    required String question,
-    required http.Client httpClient,
-  }) {
-    _log.log('Streaming followup Q&A...');
-    final prompt = LlmFollowupPrompt.forQuestion(
-      workoutResponse: workoutResponse,
-      question: question,
-    );
-    return _streamFromLlm(
-      messages: [
-        {'role': 'system', 'content': prompt.systemPrompt},
-        {'role': 'user', 'content': prompt.userPrompt},
-      ],
-      httpClient: httpClient,
-      maxTokens: 500,
-      failedLabel: 'Followup streaming failed',
-    );
-  }
-
   Future<ExerciseCueEdit?> suggestFormCue({
     required WorkoutExercise exercise,
     required List<ChatMessage> conversation,
@@ -150,25 +114,6 @@ class LlmService({
       failedLabel: 'Form cue update failed',
     );
     return const LlmResponseParser().parseFormCueResponse(body);
-  }
-
-  Future<List<ExerciseBenefit>> generateExerciseBenefits({
-    required String exerciseName,
-    String? exerciseNotes,
-    required List<FitnessGoal> activeGoals,
-  }) async {
-    _log.log('Generating benefits for "$exerciseName"...');
-    final prompt = LlmExerciseBenefitsPrompt.forExercise(
-      exerciseName: exerciseName,
-      exerciseNotes: exerciseNotes,
-      activeGoals: activeGoals,
-    );
-    final body = await _feedToLlm(
-      systemPrompt: prompt.systemPrompt,
-      userPrompt: prompt.userPrompt,
-      failedLabel: 'Benefit generation failed',
-    );
-    return const LlmResponseParser().parseBenefitsResponse(body);
   }
 
   Future<TrainingInfluence> generateInfluenceDetails({
@@ -238,7 +183,7 @@ class LlmService({
     final body = await _feedToLlm(
       systemPrompt: prompt.systemPrompt,
       userPrompt: prompt.userPrompt,
-      // Eight new exercises with cues and benefits overrun the default, and a
+      // Eight new exercises with cues overrun the default, and a
       // truncated reply parses as no suggestions.
       maxCompletionTokens: 5000,
       failedLabel: 'Replacement suggestions failed',
@@ -298,7 +243,6 @@ class LlmService({
     required http.Client httpClient,
     required int maxTokens,
     required String failedLabel,
-    bool jsonObject = false,
   }) {
     final request =
         http.Request('POST', Uri.parse('$proxyUrl/v1/chat/completions'))
@@ -307,7 +251,6 @@ class LlmService({
             'model': _model,
             'reasoning_effort': 'none',
             'messages': messages,
-            if (jsonObject) 'response_format': {'type': 'json_object'},
             'max_completion_tokens': maxTokens,
             'stream': true,
           });

@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/weight.dart';
 import 'package:workouts/models/workout_exercise.dart';
+import 'package:workouts/models/workout_template.dart';
 import 'package:workouts/models/workout_template_spec.dart';
 
 const _templateId = '2ee970e6-223a-4d17-ae99-f986e572c71c';
@@ -81,6 +83,35 @@ void main() {
       swapped.blocks.last.exercises.single.id,
       WorkoutExercise.libraryIdFor('Cat cow'),
     );
+  });
+
+  test('a muscle group round-trips, may be left out, and must be known', () {
+    WorkoutTemplate decodeWith(Map<String, dynamic> muscleGroup) =>
+        WorkoutTemplateSpec.decode(
+          _spec(
+            exercise: {
+              'name': 'Push-ups',
+              'reps': 8,
+              'restSeconds': 60,
+              ...muscleGroup,
+            },
+          ),
+          templateId: _templateId,
+        );
+    MuscleGroup? decodedGroup(WorkoutTemplate template) =>
+        template.blocks.last.exercises.single.muscleGroup;
+
+    final template = decodeWith({'muscleGroup': 'chest'});
+    expect(decodedGroup(template), MuscleGroup.chest);
+    expect(
+      WorkoutTemplateSpec.decode(
+        WorkoutTemplateSpec.encode(template),
+        templateId: _templateId,
+      ),
+      template,
+    );
+    expect(decodedGroup(decodeWith({})), isNull);
+    expect(() => decodeWith({'muscleGroup': 'pecs'}), throwsArgumentError);
   });
 
   test('a template whose id is not a uuid still decodes', () {

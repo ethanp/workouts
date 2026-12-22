@@ -1,12 +1,14 @@
 import 'package:ethan_utils/ethan_utils.dart';
-import 'package:powersync/powersync.dart';
-import 'package:workouts/models/exercise_benefit.dart';
+import 'package:powersync/sqlite_async.dart';
+import 'package:workouts/models/care_area.dart';
+import 'package:workouts/models/training_kind.dart';
+import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/workout_block.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/models/workout_template.dart';
 import 'package:workouts/services/powersync/powersync_mappers.dart' as mappers;
 
-class TemplateHydrator(final PowerSyncDatabase _powerSync) {
+class TemplateHydrator(final SqliteConnection _powerSync) {
   Future<List<String>> fetchExerciseNames() async {
     final exerciseNameRows = await _powerSync.getAll(
       'SELECT DISTINCT name FROM exercises ORDER BY name',
@@ -38,10 +40,16 @@ class TemplateHydrator(final PowerSyncDatabase _powerSync) {
           plannedSets: const [],
         ),
         cues: stringListFromJsonText(exerciseRow['cues'] as String?),
-        benefits: ExerciseBenefit.listFromJsonString(
-          exerciseRow['benefits'] as String?,
-        ),
         isUnilateral: (exerciseRow['is_unilateral'] as int? ?? 0) != 0,
+        trainingKind: TrainingKind.fromName(
+          exerciseRow['training_kind'] as String?,
+        ),
+        looksAfter: CareArea.listFromJsonString(
+          exerciseRow['looks_after'] as String?,
+        ),
+        muscleGroup: MuscleGroup.fromName(
+          exerciseRow['muscle_group'] as String?,
+        ),
       );
     });
     return exercises;
@@ -83,8 +91,10 @@ class TemplateHydrator(final PowerSyncDatabase _powerSync) {
         e.equipment as e_equipment,
         e.set_metrics_style as e_set_metrics_style,
         e.cues as e_cues,
-        e.benefits as e_benefits,
         e.is_unilateral as e_is_unilateral,
+        e.training_kind as e_training_kind,
+        e.looks_after as e_looks_after,
+        e.muscle_group as e_muscle_group,
         wbe.prescription as wbe_prescription,
         wbe.planned_sets as wbe_planned_sets,
         wbe.setup_duration_seconds as wbe_setup_duration_seconds,

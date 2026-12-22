@@ -14,12 +14,18 @@ abstract class WorkoutTemplate with _$WorkoutTemplate {
     DateTime? createdAt,
     DateTime? updatedAt,
     String? notes,
+
+    /// The words this session was built for; null for a library template.
+    String? request,
   }) = _WorkoutTemplate;
 
   const WorkoutTemplate._();
 
   factory WorkoutTemplate.fromJson(Map<String, dynamic> json) =>
       _$WorkoutTemplateFromJson(json);
+
+  /// Built for one request, so the library does not list it.
+  bool get isFromRequest => request != null;
 
   int get minutes =>
       (blocks.fold<int>(

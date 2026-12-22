@@ -41,7 +41,6 @@ class _BackgroundTabState() extends ConsumerState<BackgroundTab> {
           showArchived: _showArchived,
           onToggleArchived: () =>
               setState(() => _showArchived = !_showArchived),
-          onAddNote: () => _showAddNoteSheet(context, goals),
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -79,7 +78,6 @@ class const BackgroundNotesList({
   required final List<FitnessGoal> allGoals,
   required final bool showArchived,
   required final VoidCallback onToggleArchived,
-  required final VoidCallback onAddNote,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(
@@ -89,18 +87,6 @@ class const BackgroundNotesList({
     ).plusBottomInset(context),
     children: [
       if (activeNotes.isNotEmpty) ...[
-        GoalsSectionHeader(
-          icon: Icons.description,
-          title: 'Background',
-          action: TextButton(
-            onPressed: onAddNote,
-            child: Text(
-              'Add',
-              style: EText.body.small.copyWith(color: EColors.accent),
-            ),
-          ),
-        ),
-        ELayout.vSpace.sm,
         ...activeNotes.map(
           (note) => BackgroundNoteRow(note: note, allGoals: allGoals),
         ),

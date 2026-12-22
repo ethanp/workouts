@@ -76,7 +76,8 @@ class _ReplaceExercisePickerBodyState()
     extends ConsumerState<ReplaceExercisePickerBody> {
   final _searchController = TextEditingController();
 
-  /// Null shows every muscle group.
+  /// Null shows every muscle group, which is also where an exercise with no
+  /// stored group opens.
   late MuscleGroup? _selectedMuscleGroup = widget.originalExercise.muscleGroup;
   List<ExerciseReplacementSuggestion>? _suggestions;
   bool _isLoadingSuggestions = false;
@@ -103,6 +104,7 @@ class _ReplaceExercisePickerBodyState()
             originalMuscleGroup: widget.originalExercise.muscleGroup,
             libraryMuscleGroups: replacements
                 .map((exercise) => exercise.muscleGroup)
+                .nonNulls
                 .toSet(),
             selectedMuscleGroup: _selectedMuscleGroup,
             onMuscleGroupSelected: _showMuscleGroup,
