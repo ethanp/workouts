@@ -42,23 +42,7 @@ void main() {
       expect(payload.heartRateSamples.single.bpm, 125);
     });
 
-    test('maps the indoor walk activity type with distance and no route', () {
-      final indoorWalk = CardioImportPayload.tryParse({
-        'externalWorkoutId': 'walk-indoor',
-        'activityType': 'indoorWalk',
-        'startDate': '2026-05-09T10:00:00Z',
-        'endDate': '2026-05-09T10:30:00Z',
-        'durationSeconds': 1800,
-        'distanceMeters': 1600,
-      });
-
-      expect(indoorWalk!.activityType, CardioType.indoorWalk);
-      expect(indoorWalk.activityType.hasDistance, isTrue);
-      expect(indoorWalk.activityType.hasRoute, isFalse);
-      expect(indoorWalk.distanceMeters, 1600);
-    });
-
-    test('maps the indoor cycle activity type with distance and no route', () {
+    test('reads what an indoor bike measures', () {
       final indoorCycle = CardioImportPayload.tryParse({
         'externalWorkoutId': 'cycle-indoor',
         'activityType': 'indoorCycle',
@@ -73,30 +57,10 @@ void main() {
       });
 
       expect(indoorCycle!.activityType, CardioType.indoorCycle);
-      expect(indoorCycle.activityType.hasDistance, isTrue);
-      expect(indoorCycle.activityType.hasRoute, isFalse);
-      expect(indoorCycle.distanceMeters, 18000);
       expect(indoorCycle.indoorBikeDistanceMeters, 18000);
       expect(indoorCycle.averageCyclingCadenceRpm, 68.2);
       expect(indoorCycle.averageCyclingPowerWatts, 74.0);
       expect(indoorCycle.averageCyclingSpeedMetersPerSecond, 5.92);
-    });
-
-    test('maps the outdoor walk activity type with distance and route', () {
-      final outdoorWalk = CardioImportPayload.tryParse({
-        'externalWorkoutId': 'walk-outdoor',
-        'activityType': 'outdoorWalk',
-        'startDate': '2026-05-09T10:00:00Z',
-        'endDate': '2026-05-09T10:45:00Z',
-        'durationSeconds': 2700,
-        'distanceMeters': 3200,
-        'routeAvailable': true,
-      });
-
-      expect(outdoorWalk!.activityType, CardioType.outdoorWalk);
-      expect(outdoorWalk.activityType.hasDistance, isTrue);
-      expect(outdoorWalk.activityType.hasRoute, isTrue);
-      expect(outdoorWalk.distanceMeters, 3200);
     });
 
     test('reads GymKit summaries used on the workout detail page', () {

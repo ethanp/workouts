@@ -11,6 +11,8 @@ import 'package:workouts/features/library/today_workout_provider.dart';
 import 'package:workouts/features/today/draft_review_provider.dart';
 import 'package:workouts/features/today/session_draft.dart';
 import 'package:workouts/features/today/today_screen.dart';
+import 'package:workouts/models/llm_workout_option.dart';
+import 'package:workouts/services/context_builder.dart';
 import 'package:workouts/features/workout_generation/workout_generation_provider.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/today_workout_reference.dart';
@@ -110,7 +112,7 @@ final _gym = WorkoutTemplate(
         'Barbell Overhead Press',
         sets: 3,
         reps: 5,
-        weight: Weight.pounds(75),
+        weight: Weight.pounds(45),
         rest: 120,
       ),
     ]),
@@ -138,6 +140,24 @@ class _Idle() extends SessionBuildNotifier {
   SessionBuild build() => const SessionBuildIdle();
 }
 
+class _Recording() extends DraftReviewNotifier {
+  final List<String> swaps = [];
+  final List<String> additions = [];
+
+  @override
+  Future<void> swap(
+    DraftPosition position,
+    String exerciseName,
+    WorkoutExercise picked,
+  ) async => swaps.add(
+    '${position.block}.${position.exercise} $exerciseName > ${picked.name}',
+  );
+
+  @override
+  Future<void> add(int blockIndex, WorkoutExercise picked) async =>
+      additions.add('$blockIndex ${picked.name}');
+}
+
 class _Reviewed(final DraftReview review) extends DraftReviewNotifier {
   @override
   DraftReview build() => review;
@@ -148,7 +168,7 @@ void _renderDraft(
   String state,
   WorkoutTemplate template, {
   DraftReview Function()? review,
-  String reason = 'You asked for ten minutes on your neck, so it stays there.',
+  required String reason,
   String? typed,
   required Future<void> Function(WidgetTester tester, RenderedScreen rendered)
   expectations,
@@ -223,6 +243,7 @@ void main() {
   _renderDraft(
     'neck',
     _neck,
+    reason: 'You asked for ten minutes on your neck, so it stays there.',
     expectations: (tester, rendered) async {
       // The only box on screen is the one that changes this draft.
       expect(find.byType(TextField), findsOneWidget);
@@ -241,26 +262,57 @@ void main() {
         find.text('2 warm-up sets, then 3 x 5 @ 140 lb · rest 150 s'),
         findsOneWidget,
       );
-      expect(find.textContaining('135 lb x 5'), findsOneWidget);
+      expect(
+        find.text('Last time 135 lb x 5, three sets. Every rep went in.'),
+        findsOneWidget,
+      );
+      expect(find.text('First time. Start with 45 lb.'), findsOneWidget);
       expect(find.text('Core circuit, 3 rounds'), findsOneWidget);
     },
   );
 
+  final changed = SessionDraft(_neck).revised(
+    const [
+      ReplaceRow(
+        2,
+        LlmExercise(
+          name: 'Cervical Rotations',
+          prescription: '2 x 8',
+          plannedSets: [PlannedSet(reps: 8), PlannedSet(reps: 8)],
+        ),
+      ),
+      RemoveRow(3),
+      AddRow(
+        4,
+        LlmExercise(
+          name: 'thoracic rotation',
+          prescription: '2 x 8',
+          plannedSets: [PlannedSet(reps: 8), PlannedSet(reps: 8)],
+          restSeconds: 30,
+        ),
+      ),
+    ],
+    context: WorkoutContext(
+      request: const SessionRequest(words: 'swap the shoulder circles'),
+      history: MadeUpPerson.d().history,
+    ),
+  );
   _renderDraft(
     'changed',
-    _neck,
+    changed.template,
+    reason: 'You asked for ten minutes on your neck, so it stays there.',
     review: () => DraftReview(
       templateId: 'neck',
-      marks: {
-        const DraftPosition(0, 1): DraftMark.changed,
-        const DraftPosition(0, 3): DraftMark.added,
-      },
-      removed: ['Slow shoulder circles'],
+      marks: changed.marks,
+      removed: changed.removed,
       canUndo: true,
     ),
     expectations: (tester, rendered) async {
-      expect(find.text('Removed: Slow shoulder circles'), findsOneWidget);
+      expect(find.text('Removed: Slow Shoulder Circles'), findsOneWidget);
+      expect(find.text('Slow Shoulder Circles'), findsNothing);
+      expect(find.text('2 x 8 each side · rest 30 s'), findsOneWidget);
       expect(find.text('Changed'), findsOneWidget);
+      expect(find.text('Thoracic Rotation'), findsOneWidget);
       expect(find.text('New'), findsOneWidget);
       expect(find.text('Undo'), findsOneWidget);
     },
@@ -269,6 +321,7 @@ void main() {
   _renderDraft(
     'updating',
     _neck,
+    reason: 'You asked for ten minutes on your neck, so it stays there.',
     review: () => const DraftReview(isUpdating: true),
     expectations: (tester, rendered) async {
       expect(find.text('Updating draft…'), findsOneWidget);
@@ -280,6 +333,7 @@ void main() {
   _renderDraft(
     'update_failed',
     _neck,
+    reason: 'You asked for ten minutes on your neck, so it stays there.',
     review: () => const DraftReview(
       failure: 'Could not reach the server. You may be offline.',
     ),
@@ -293,6 +347,7 @@ void main() {
   _renderDraft(
     'sheet',
     _gym,
+    reason: 'A full gym day, built on the squat and press you were due.',
     expectations: (tester, rendered) async {
       await tester.tap(find.text('Kettlebell Goblet Squat'));
       await rendered.settle();
@@ -328,6 +383,44 @@ void main() {
         await tester.tap(find.text('Back to draft'));
         await rendered.settle();
         expect(find.text('Start'), findsOneWidget);
+      },
+    );
+  });
+
+  testWidgets('Swap and Add exercise bring back what the picker returns', (
+    tester,
+  ) async {
+    final recorded = _Recording();
+    const picked = WorkoutExercise(
+      id: 'bird-dog',
+      name: 'Bird Dog',
+      modality: ExerciseModality.reps,
+      prescription: '',
+      targetSets: 1,
+    );
+    await RenderedScreen.show(
+      tester,
+      overrides: [
+        ..._overrides(_neck),
+        draftReviewProvider.overrideWith(() => recorded),
+        allExercisesProvider.overrideWith((ref) async => [picked]),
+      ],
+      home: const EScaffoldShell(body: TodayScreen()),
+      body: (rendered) async {
+        await tester.tap(find.text('Cervical Rotations'));
+        await rendered.settle();
+        await tester.tap(find.text('Swap'));
+        await rendered.settle();
+        expect(find.text('Replace Cervical Rotations'), findsOneWidget);
+        await tester.tap(find.text('Bird Dog'));
+        await rendered.settle();
+        expect(recorded.swaps, ['0.1 Cervical Rotations > Bird Dog']);
+
+        await tester.tap(find.text('Add exercise'));
+        await rendered.settle();
+        await tester.tap(find.text('Bird Dog'));
+        await rendered.settle();
+        expect(recorded.additions, ['0 Bird Dog']);
       },
     );
   });

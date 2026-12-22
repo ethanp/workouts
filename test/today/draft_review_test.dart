@@ -5,6 +5,10 @@ import 'package:ethan_sync/ethan_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:powersync/sqlite_async.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:workouts/features/workout_generation/chosen_place_store.dart';
+import 'package:workouts/services/context_builder.dart';
+import 'package:workouts/services/llm/llm_workout_prompt.dart';
 import 'package:workouts/features/active_session/active_session_provider.dart';
 import 'package:workouts/features/goals/background_notes_provider.dart';
 import 'package:workouts/features/library/influences_provider.dart';
@@ -13,12 +17,10 @@ import 'package:workouts/features/today/draft_review_provider.dart';
 import 'package:workouts/features/today/session_draft.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/training_location.dart';
-import 'package:workouts/models/weight.dart';
 import 'package:workouts/models/workout_block.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/models/workout_template.dart';
 import 'package:workouts/providers/training_history_provider.dart';
-import 'package:workouts/services/llm/llm_errors.dart';
 import 'package:workouts/services/llm/llm_service.dart';
 import 'package:workouts/services/powersync/powersync_schema.dart';
 import 'package:workouts/services/repositories/templates/template_repository_powersync.dart';
@@ -77,6 +79,7 @@ void main() {
   late ProviderContainer container;
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     emptySnapshot = await Directory.systemTemp.createTemp('draft_review_test');
     database = await RealDataSnapshot(emptySnapshot).openWith(schema);
     repository = TemplateRepositoryPowerSync(
@@ -94,6 +97,11 @@ void main() {
         locationsProvider.overrideWith(
           (ref) => Stream.value(const [
             TrainingLocation(id: 'home', name: 'Home', equipment: 'mat'),
+            TrainingLocation(
+              id: 'gym',
+              name: 'Gym',
+              equipment: 'barbell, rack',
+            ),
           ]),
         ),
         activeSessionProvider.overrideWith(() => _ActiveSession(null)),
@@ -246,17 +254,6 @@ void main() {
     expect(await repository.fetchTemplates(), hasLength(1));
   });
 
-  test('a failure keeps the draft', () async {
-    await requestBuilt();
-    final before = await stored();
-    coach.failure = LlmException('boom');
-
-    expect(await review().rewrite('make it shorter'), isFalse);
-    expect(state().failure, 'The coach could not make that change.');
-    expect(state().isUpdating, isFalse);
-    expect(await stored(), before);
-  });
-
   test('an empty change asks nothing', () async {
     await requestBuilt();
     expect(await review().rewrite('  \n'), isFalse);
@@ -311,24 +308,71 @@ void main() {
     expect(state().canUndo, isFalse);
   });
 
-  test('a stated load wins over the starting load', () async {
-    await requestBuilt();
-    coach.edits = [
-      {
-        'action': 'replace',
-        'row': 2,
-        'exercise': {
-          'name': 'Kettlebell Deadlift',
-          'prescription': '2 x 8',
-          'trainingKind': 'kettlebellFunctional',
-          'plannedSets': [
-            {'type': 'working', 'reps': 8, 'weightKg': 24},
-          ],
-        },
-      },
-    ];
-    await review().rewrite('swap circles for a 24 kg deadlift');
+  final addsABarbell = [
+    {
+      'action': 'add',
+      'afterRow': 3,
+      'exercise': proposedExercise('Barbell Row', kind: 'gymStrength'),
+    },
+    _replace(2, 'Thoracic Rotation'),
+  ];
 
-    expect((await rows())[1].plannedSets.single.weight, Weight.kilograms(24));
+  test('a tapped place still holds for a later change', () async {
+    await requestBuilt();
+    await const ChosenPlaceStore().remember(
+      const SessionRequest(
+        words: '10 mins neck mobility',
+        location: TrainingLocation(id: 'home', name: 'Home', equipment: 'mat'),
+      ),
+    );
+    coach.edits = addsABarbell;
+    await review().rewrite('add something for my back');
+
+    expect(coach.revisions.single.location?.id, 'home');
+    expect(await names(), isNot(contains('Barbell Row')));
+  });
+
+  test('a place named in the change wins over the tapped one', () async {
+    await requestBuilt();
+    coach.edits = addsABarbell;
+    await review().rewrite('add some gym work for my back');
+
+    expect(coach.revisions.single.location?.id, 'gym');
+    expect(await names(), contains('Barbell Row'));
+  });
+
+  test(
+    'with no known place the coach is told to stay with the draft',
+    () async {
+      await requestBuilt();
+      coach.edits = [_replace(2, 'Thoracic Rotation')];
+      await review().rewrite('swap the circles');
+
+      expect(coach.revisions.single.location, isNull);
+      expect(
+        const LlmWorkoutPromptBuilder().buildRevisionPrompt(
+          coach.revisions.single,
+          coach.revisedDrafts.single,
+        ),
+        contains('Use only equipment the draft already uses'),
+      );
+    },
+  );
+
+  test('a change that fails or cannot all be read keeps the draft', () async {
+    await requestBuilt();
+    final before = await stored();
+    coach.edits = [
+      {'action': 'remove', 'row': 1},
+      {'action': 'replace', 'row': 2, 'exercise': 'Dead Bug'},
+    ];
+    expect(await review().rewrite('two changes'), isFalse);
+    expect(await stored(), before);
+
+    coach.failure = const SocketException('offline');
+    expect(await review().rewrite('make it shorter'), isFalse);
+    expect(state().failure, startsWith('Could not reach the server.'));
+    expect(state().isUpdating, isFalse);
+    expect(await stored(), before);
   });
 }

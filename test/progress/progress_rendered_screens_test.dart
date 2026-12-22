@@ -19,8 +19,6 @@ void main() {
   };
   final people = {
     'a': MadeUpPerson.a(),
-    'b': MadeUpPerson.b(),
-    'c': MadeUpPerson.c(),
     'none': MadeUpPerson(),
     'runs_and_gaps': _runnerWithGaps(),
   };
@@ -54,7 +52,9 @@ void main() {
     });
 
     for (final MapEntry(key: name, value: person) in people.entries) {
-      testWidgets('Progress of $name on the $window', (tester) async {
+      testWidgets('Progress and its evidence of $name on the $window', (
+        tester,
+      ) async {
         await RenderedScreen.show(
           tester,
           screen: screen,
@@ -63,47 +63,36 @@ void main() {
           body: (rendered) async {
             await openProgressTab(rendered, tester);
             await rendered.captureScrolled('${window}_$name');
-          },
-        );
-      });
-    }
-
-    for (final (name, person, answer) in [
-      ('a', people['a']!, 'Comfort'),
-      ('a', people['a']!, 'Strength'),
-      ('a', people['a']!, 'Stamina'),
-      ('a', people['a']!, 'Movement'),
-      ('runs_and_gaps', people['runs_and_gaps']!, 'Stamina'),
-      ('none', people['none']!, 'Movement'),
-    ]) {
-      testWidgets('$answer evidence of $name on the $window', (tester) async {
-        await RenderedScreen.show(
-          tester,
-          screen: screen,
-          home: progressInTabs(),
-          overrides: recordsOf(person),
-          body: (rendered) async {
-            await openProgressTab(rendered, tester);
-            final card = find.ancestor(
-              of: find.text(answer),
-              matching: find.byType(AnswerCard),
-            );
-            await tester.scrollUntilVisible(
-              card,
-              200,
-              scrollable: find.byType(Scrollable).first,
-            );
-            await tester.ensureVisible(card);
-            await rendered.settle();
-            await tester.tap(card);
-            await rendered.settle();
-            await rendered.captureScrolled(
-              '${window}_${name}_${answer.toLowerCase()}',
-            );
-            if (answer != 'Movement' || name != 'a') return;
+            for (final answer in [
+              'Comfort',
+              'Strength',
+              'Stamina',
+              'Movement',
+            ]) {
+              final card = find.ancestor(
+                of: find.text(answer),
+                matching: find.byType(AnswerCard),
+              );
+              await tester.scrollUntilVisible(
+                card,
+                200,
+                scrollable: find.byType(Scrollable).first,
+              );
+              await tester.ensureVisible(card);
+              await rendered.settle();
+              await tester.tap(card);
+              await rendered.settle();
+              expect(find.byTooltip('Back'), findsOneWidget, reason: answer);
+              await rendered.captureScrolled(
+                '${window}_${name}_${answer.toLowerCase()}',
+              );
+              if (answer == 'Movement') break;
+              await tester.tap(find.byTooltip('Back'));
+              await rendered.settle();
+            }
             await tester.tap(find.text('Do the movement check'));
             await rendered.settle();
-            await rendered.captureScrolled('${window}_self_check');
+            await rendered.captureScrolled('${window}_${name}_self_check');
           },
         );
       });

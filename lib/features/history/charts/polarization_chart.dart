@@ -12,8 +12,8 @@ import 'package:workouts/features/history/charts/week_zone_data.dart';
 import 'package:workouts/theme/goal_priority_palette.dart';
 import 'package:workouts/theme/hr_zone_palette.dart';
 
-const _kAerobicBaseTargetSeconds = 90 * 60; // 90 min/week aerobic base target
-const _kPriorityTwoTargetSeconds = 150 * 60; // 150 min/week priority 2 target
+const _kFirstGoalSeconds = 90 * 60;
+const _kFullGoalSeconds = 150 * 60;
 
 /// Stacked weekly bar chart showing time in each of the 5 HR zones.
 ///
@@ -140,7 +140,7 @@ class _PolarizationChartState() extends State<PolarizationChart> {
       if (week.zoneTime.total > peakSeconds) peakSeconds = week.zoneTime.total;
     }
     return EChartValueScale.clockMinutes(
-      math.max(peakSeconds / 60, _kPriorityTwoTargetSeconds / 60),
+      math.max(peakSeconds / 60, _kFullGoalSeconds / 60),
     );
   }
 
@@ -224,8 +224,8 @@ class _PolarizationChartState() extends State<PolarizationChart> {
     final zoneTimes = widget.weeks.map((week) => week.zoneTime).toList();
     final scaleMaxSeconds = minuteScale.max * 60;
     final barSpacing = _barSpacing();
-    final aerobicBaseFraction = _kAerobicBaseTargetSeconds / scaleMaxSeconds;
-    final priorityTwoFraction = _kPriorityTwoTargetSeconds / scaleMaxSeconds;
+    final firstGoalFraction = _kFirstGoalSeconds / scaleMaxSeconds;
+    final fullGoalFraction = _kFullGoalSeconds / scaleMaxSeconds;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -263,18 +263,18 @@ class _PolarizationChartState() extends State<PolarizationChart> {
             children: [
               ..._minuteGridLines(minuteScale, constraints.maxHeight),
               _barsRow(zoneTimes, scaleMaxSeconds, barSpacing),
-              if (aerobicBaseFraction <= 1.0)
+              if (firstGoalFraction <= 1.0)
                 _weeklyMinuteGoal(
-                  aerobicBaseFraction,
+                  firstGoalFraction,
                   constraints.maxHeight,
-                  '90m aerobic base',
+                  '90m first goal',
                   HrZonePalette.zone2,
                 ),
-              if (priorityTwoFraction <= 1.0)
+              if (fullGoalFraction <= 1.0)
                 _weeklyMinuteGoal(
-                  priorityTwoFraction,
+                  fullGoalFraction,
                   constraints.maxHeight,
-                  '150m priority 2',
+                  '150m full goal',
                   GoalPriorityPalette.priority2,
                 ),
               if (_shownWeekIndex() != null) _scrubCursor(barWidth, barSpacing),
@@ -325,11 +325,10 @@ class _PolarizationChartState() extends State<PolarizationChart> {
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            label,
-            style: EText.body.tiny.copyWith(
-              color: color.withValues(alpha: 0.6),
-            ),
+          // Backed, so a bar behind a goal does not strike its name through.
+          ColoredBox(
+            color: EColors.backgroundLift.withValues(alpha: 0.9),
+            child: Text(label, style: EText.body.tiny.copyWith(color: color)),
           ),
           Container(height: 1, color: color.withValues(alpha: 0.35)),
         ],

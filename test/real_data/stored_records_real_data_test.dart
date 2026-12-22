@@ -1,6 +1,7 @@
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workouts/balance/training_history.dart';
+import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/training_kind.dart';
 import 'package:workouts/services/powersync/powersync_schema.dart';
 import 'package:workouts/services/repositories/cardio_repository_powersync.dart';
@@ -11,6 +12,7 @@ void main() {
   final RealDataSnapshot snapshot = RealDataSnapshot.ofPackageUnderTest();
   final String? skipReason = snapshot.skipReasonUntilExported;
   late TrainingHistory history;
+  late List<String> storedMuscleGroups;
 
   setUpAll(() async {
     if (skipReason != null) return;
@@ -24,6 +26,13 @@ void main() {
       goals: await GoalsRepositoryPowerSync(database).fetchGoals(),
       now: DateTime.now(),
     );
+    storedMuscleGroups = [
+      for (final row in await database.getAll(
+        'SELECT DISTINCT muscle_group FROM exercises '
+        'WHERE muscle_group IS NOT NULL',
+      ))
+        row['muscle_group'] as String,
+    ];
     await database.close();
   });
 
@@ -37,6 +46,13 @@ void main() {
       // Printed for whoever runs this by hand; the rows stay on this machine.
       printOnFailure('${answer.title}: ${answer.verdict} ${answer.sentence}');
       expect(answer.sentence, endsWith('.'));
+    }
+  }, skip: skipReason);
+
+  test('every stored muscle group is one the app knows', () {
+    expect(storedMuscleGroups, isNotEmpty);
+    for (final name in storedMuscleGroups) {
+      expect(MuscleGroup.fromName(name), isNotNull, reason: name);
     }
   }, skip: skipReason);
 }

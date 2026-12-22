@@ -18,9 +18,8 @@ void main() {
     });
     expect(stored.matches(fromHealthKit), isTrue);
     expect(
-      CardioWorkoutFingerprintIndex(
-        fingerprints: [stored],
-      ).containsUnchanged(fromHealthKit),
+      CardioWorkoutFingerprintIndex(fingerprints: [stored])
+          .containsUnchanged(fromHealthKit),
       isTrue,
     );
   });

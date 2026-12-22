@@ -12,7 +12,7 @@ import 'package:workouts/models/weight.dart';
 import 'package:workouts/models/workout_block.dart';
 import 'package:workouts/models/workout_exercise.dart';
 
-/// The made-up people of docs/redesign.md, fully hydrated as of [now] (a
+/// The made-up people the README describes, fully hydrated as of [now] (a
 /// Wednesday noon). None of them has a today's workout.
 ///
 /// - [MadeUpPerson.a] and [MadeUpPerson.b]: 16 gym sessions in 8 weeks and 90
@@ -81,6 +81,22 @@ class MadeUpPerson({
     sessions: [
       for (final daysAgo in const [11, 8, 4, 1])
         session(daysAgo: daysAgo, exercises: [backSquat(pounds: 95)]),
+    ],
+  );
+
+  /// Nothing recorded but a mildly sore outer left ankle, today.
+  factory withSoreAnkle() => MadeUpPerson(
+    checkIns: [
+      checkIn(
+        daysAgo: 0,
+        complaints: const [
+          AnkleComplaint(
+            severity: ComplaintSeverity.mild,
+            side: AnkleSide.left,
+            part: AnklePart.outer,
+          ),
+        ],
+      ),
     ],
   );
 

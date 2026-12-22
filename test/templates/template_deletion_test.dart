@@ -49,58 +49,26 @@ Widget _buildFullContext({required _MockTemplateRepository mockRepository}) {
 }
 
 void main() {
-  late _MockTemplateRepository mockRepository;
+  testWidgets('swiping a template away deletes it only once confirmed', (
+    tester,
+  ) async {
+    final repository = _MockTemplateRepository();
+    when(() => repository.deleteTemplate(any())).thenAnswer((_) async {});
+    await tester.pumpWidget(_buildFullContext(mockRepository: repository));
+    await tester.pumpAndSettle();
 
-  setUp(() {
-    mockRepository = _MockTemplateRepository();
-    when(() => mockRepository.deleteTemplate(any())).thenAnswer((_) async {});
-  });
-
-  testWidgets(
-    'shows confirm dialog when card is swiped left — full app context',
-    (tester) async {
-      await tester.pumpWidget(
-        _buildFullContext(mockRepository: mockRepository),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Test Routine'), findsOneWidget);
-
+    Future<void> swipeAndChoose(String choice) async {
       await tester.fling(find.text('Test Routine'), const Offset(-300, 0), 800);
       await tester.pumpAndSettle();
+      await tester.tap(find.text(choice));
+      await tester.pumpAndSettle();
+    }
 
-      expect(find.byType(AlertDialog), findsOneWidget);
-    },
-  );
+    await swipeAndChoose('Cancel');
+    verifyNever(() => repository.deleteTemplate(any()));
 
-  testWidgets('calls deleteTemplate after tapping Delete — full app context', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_buildFullContext(mockRepository: mockRepository));
-    await tester.pumpAndSettle();
-
-    await tester.fling(find.text('Test Routine'), const Offset(-300, 0), 800);
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Delete'));
-    await tester.pumpAndSettle();
-
-    verify(() => mockRepository.deleteTemplate('test-template-id')).called(1);
-  });
-
-  testWidgets('does not delete when Cancel is tapped — full app context', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_buildFullContext(mockRepository: mockRepository));
-    await tester.pumpAndSettle();
-
-    await tester.fling(find.text('Test Routine'), const Offset(-300, 0), 800);
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-
-    verifyNever(() => mockRepository.deleteTemplate(any()));
+    await swipeAndChoose('Delete');
+    verify(() => repository.deleteTemplate('test-template-id')).called(1);
   });
 }
 

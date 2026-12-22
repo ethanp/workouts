@@ -260,6 +260,29 @@ void main() {
     );
   });
 
+  // The uploader sends inserts before deletes, so a rewritten row under a new
+  // id would collide with the old one on the server and leave it empty.
+  test('saving again writes each row back under the id it had', () async {
+    Future<List<Object?>> rowIds() async => [
+      for (final table in ['workout_blocks', 'workout_block_exercises'])
+        for (final row in await database.getAll('SELECT id FROM $table'))
+          row['id'],
+    ];
+    await repository.saveTemplate(template('one'));
+    // As a row that synced from another build: not the id this app makes.
+    await database.execute("UPDATE workout_blocks SET id = 'stored-block'");
+    await database.execute(
+      "UPDATE workout_block_exercises SET id = 'stored-row', "
+      "block_id = 'stored-block'",
+    );
+
+    await repository.saveTemplate(template('one'));
+    expect(await rowIds(), ['stored-block', 'stored-row']);
+
+    await repository.saveTemplate(template('one', exerciseName: 'Row'));
+    expect(await rowIds(), ['stored-block', isNot('stored-row')]);
+  });
+
   test('the agent API refuses to set today without a request', () async {
     await repository.saveTemplate(template('library'));
     final container = ProviderContainer.test(

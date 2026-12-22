@@ -30,40 +30,29 @@ Future<void> _showProgress(
 }) => RenderedScreen.show(
   tester,
   home: progressInTabs(),
-  overrides: recordsOf(
-    person,
-    selfChecks: selfChecks,
-    locations: locations,
-  ),
+  overrides: recordsOf(person, selfChecks: selfChecks, locations: locations),
   body: (rendered) async {
     await openProgressTab(rendered, tester);
     await body(rendered);
   },
 );
 
-Future<void> _scrollTo(WidgetTester tester, Finder target) =>
-    tester.scrollUntilVisible(
-      target,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
+Future<void> _scrollTo(WidgetTester tester, Finder target) => tester
+    .scrollUntilVisible(target, 300, scrollable: find.byType(Scrollable).first);
 
 void main() {
   testWidgets('with the same attendance, A reads better than B', (
     tester,
   ) async {
-    expect(
-      MadeUpPerson.a().sessions.length,
-      MadeUpPerson.b().sessions.length,
-    );
+    expect(MadeUpPerson.a().sessions.length, MadeUpPerson.b().sessions.length);
     await _showProgress(tester, MadeUpPerson.a(), (_) async {
       expect(_onCard('Strength', 'Better'), findsOneWidget);
       // The caption and the sentence compare the same two sets.
+      expect(_onCard('Strength', '115 lb x 5 → 135 lb x 5'), findsOneWidget);
       expect(
-        _onCard('Strength', '115 lb x 5 → 135 lb x 5'),
+        _onCard('Strength', '135 lb x 5, from 115 lb x 5'),
         findsOneWidget,
       );
-      expect(_onCard('Strength', '135 lb x 5, from 115 lb x 5'), findsOneWidget);
       expect(_onCard('Comfort', 'Better'), findsOneWidget);
     });
   });
@@ -81,10 +70,7 @@ void main() {
     tester,
   ) async {
     await _showProgress(tester, MadeUpPerson.c(), (_) async {
-      expect(
-        find.text('Last session Apr 8, 10 weeks ago.'),
-        findsOneWidget,
-      );
+      expect(find.text('Last session Apr 8, 10 weeks ago.'), findsOneWidget);
     });
   });
 
@@ -99,10 +85,7 @@ void main() {
     final person = MadeUpPerson(
       sessions: [
         for (var weeksBack = 7; weeksBack >= 0; weeksBack--)
-          MadeUpPerson.session(
-            daysAgo: 7 * weeksBack + 1,
-            exercises: [swing],
-          ),
+          MadeUpPerson.session(daysAgo: 7 * weeksBack + 1, exercises: [swing]),
       ],
     );
     const home = TrainingLocation(
@@ -198,9 +181,11 @@ void main() {
       expect(tester.widget<FilledButton>(save).onPressed, isNull);
       await tester.enterText(find.widgetWithText(TextField, 'Left leg'), '25');
       await tester.enterText(find.widgetWithText(TextField, 'Right leg'), '24');
-      for (final choice in ['Easy', 'Easy', 'Easy']
-          .indexed
-          .map((entry) => find.text(entry.$2).at(entry.$1))) {
+      for (final choice in [
+        'Easy',
+        'Easy',
+        'Easy',
+      ].indexed.map((entry) => find.text(entry.$2).at(entry.$1))) {
         await tester.ensureVisible(choice);
         await tester.tap(choice);
         await tester.pump();

@@ -362,6 +362,20 @@ class WorkoutContext({
     return cap;
   }
 
+  /// False for new work the session's place has no gear for, unless the words
+  /// name it. Anything goes when the place is unknown.
+  bool hasGearFor(LlmExercise proposed) {
+    final place = location;
+    if (place == null) return true;
+    if (request.words.toLowerCase().contains(proposed.name.toLowerCase())) {
+      return true;
+    }
+    final kind = _kindOf(proposed);
+    if (kind != null && !place.allows(kind)) return false;
+    return _implementOf(proposed) != LoadedImplement.barbell ||
+        place.allows(TrainingKind.gymStrength);
+  }
+
   /// [proposed] with its loads held to what the place has and to the starting
   /// load, as [withinLimits] does for a whole session.
   LlmExercise withLimitedLoads(LlmExercise proposed) =>

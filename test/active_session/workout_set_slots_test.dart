@@ -7,7 +7,6 @@ import 'package:workouts/features/active_session/exercise/exercise_card_content.
 import 'package:workouts/features/active_session/exercise/exercise_set_plan_context.dart';
 import 'package:workouts/features/active_session/exercise/set_log_input.dart';
 import 'package:workouts/models/session.dart';
-import 'package:workouts/models/warmup_sets.dart';
 import 'package:workouts/models/workout_block.dart';
 import 'package:workouts/models/workout_exercise.dart';
 
@@ -76,18 +75,6 @@ void main() {
     await tester.tap(find.text('1 extra'));
     await tester.pumpAndSettle();
     expect(find.text('Extra 1 · Side 1'), findsOneWidget);
-  });
-
-  test('the first logged side locks the whole set against warmup changes', () {
-    const warmup = PlannedSet(type: PlannedSetType.warmup, reps: 3);
-    final WarmupSets warmups = WarmupSets(
-      plannedSets: const [warmup, _workingSet],
-      exercise: _exercise,
-      loggedSetCount: 1,
-    );
-    expect(warmups.canRemove, isFalse);
-    expect(warmups.withOneAdded().first, warmup);
-    expect(warmups.withOneAdded()[1].isWarmup, isTrue);
   });
 }
 

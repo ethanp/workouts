@@ -63,23 +63,9 @@ class const PlannedLift({
     (held, set) => set.weight!.kilograms > held.weight!.kilograms ? set : held,
   );
 
-  /// "Last time 135 lb x 5, three sets. Today 140." Reps are named only when
-  /// they differ from last time's.
+  /// "Last time 135 lb x 5, three sets." Today's numbers are in the plan.
   @override
-  String get comparison {
-    final plannedReps = plannedSets.map((set) => set.reps).nonNulls.toSet();
-    final lastReps = suggestion.lastSets
-        .map((performed) => performed.reps)
-        .nonNulls
-        .toSet();
-    final reps =
-        plannedReps.isEmpty ||
-            const SetEquality<int>().equals(plannedReps, lastReps)
-        ? ''
-        : ' x ${plannedReps.join(', ')}';
-    return 'Last time ${suggestion.lastTimeLabel}. '
-        'Today ${_heaviest.weight!.inputValue(suggestion.unit)}$reps.';
-  }
+  String get comparison => 'Last time ${suggestion.lastTimeLabel}.';
 
   /// The suggestion's reason, when the plan follows it. A plan lighter than a
   /// suggestion to go up or stay has none.

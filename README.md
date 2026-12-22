@@ -13,18 +13,25 @@ what to do next, and whether it is working. It hides the balancing, starts
 from today, counts results rather than attendance, and makes coming back after
 weeks away easy.
 
+The why narrows as the day does. Overall it is to be healthy. Once I have said
+what I am after today, it is to focus that down to today's exact plan, so
+everything on Today then serves one question: what exactly will I do, and is
+each part right for me today?
+
 ## Three destinations
 
 Settings is the gear in each of their headers.
 
-- **Today**: what should I do now? Type what you are looking for and get one
-  session with a plain sentence about why.
+- **Today**: what should I do now? Type what you are looking for and get a
+  draft of one session, with a plain sentence about why. Every exercise shows
+  its sets, reps or time, weight and rest. Change one directly, or say what to
+  change in words; only that part changes, it is marked, and it can be undone.
 - **Progress**: is it working? Comfort, Strength, Stamina and Movement each
   read better, steady, worse or not enough yet, followed by the charts,
   calendar and history behind them.
 - **Program**: how does the plan work? The mix of training kinds, what each
-  looks after, then goals, templates, exercises (each
-  with why you do it), and the context the coach works from.
+  looks after, then goals, templates, exercises (each with why you do it), and
+  the context the coach works from.
 
 **Today never makes a workout on its own.** There is no default, no schedule
 and no button that skips the question; a blank request creates nothing. The
@@ -35,6 +42,49 @@ own templates under Program and start it.
 and route well, so the app runs strength and movement sessions and reads cardio
 from Apple Health. A cardio workout is counted once and is never a block of a
 session.
+
+**A good week** is two gym sessions, one home session with kettlebells and
+clubs, short chi gong, Pilates or balance ball work on other days, and cardio
+building toward 150 Zone 2 minutes. Nothing in it is owed.
+
+## Rules that must stay true
+
+- Today's workout exists only after a request in the person's own words. This
+  holds in the UI, the repository and the agent API.
+- Nothing deletes saved sessions, exercises or library templates automatically.
+- Editing today's draft never changes the library template it came from.
+- Zone minutes come from recorded heart rate. Missing heart rate reads as
+  missing, never as zero.
+- A suggested weight shows the past sets it came from.
+- How the body feels sits beside training, and the app never claims that one
+  caused the other.
+- Too little history says so instead of showing a trend. Coming back after
+  weeks away is never described as failure. Longevity gets no score.
+- The repo is public: no real names, medical details or personal numbers in
+  code, tests, docs or screenshots.
+
+## How the app decides
+
+The logic is in `lib/balance/`, derived from the history each time and never
+stored.
+
+- **What is due**: the kind of training that has gone longest without
+  attention, within the place, time and latest check-in. A session counts
+  toward every kind with a logged set. A warm-up or cooldown does not count
+  beside other work.
+- **A sore ankle** in the latest check-in rules out jumping, running and hard
+  balance work until a later check-in has none.
+- **The next weight**: every planned rep done adds 5 lb to a barbell lift;
+  otherwise it repeats. Three weeks or more away lowers it, more for longer
+  gaps. Kettlebells and clubs step between weights the place has. A first time
+  starts at the empty bar or the lightest bell or club.
+- **Better, steady or worse** compares the last 4 weeks with the 4 before.
+  Fewer than 3 data points in either reads "Not enough yet".
+
+The made-up people in `test/support/made_up_people.dart` hold this to account.
+A and B train equally often, but only A gets stronger and more comfortable, and
+Progress must tell them apart at a glance. C comes back after ten weeks. D has
+done only gym work.
 
 ### Screenshots
 

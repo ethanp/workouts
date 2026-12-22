@@ -11,7 +11,6 @@ import 'package:workouts/features/library/templates_provider.dart';
 import 'package:workouts/features/library/today_workout_provider.dart';
 import 'package:workouts/features/today/today_screen.dart';
 import 'package:workouts/features/workout_generation/workout_generation_provider.dart';
-import 'package:workouts/models/body_check_in.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/today_workout_reference.dart';
 import 'package:workouts/models/training_location.dart';
@@ -255,6 +254,14 @@ void main() {
         await tester.enterText(find.byType(TextField), ' shoulders ');
         await rendered.settle();
         await tester.tap(find.text('Home'));
+        await rendered.settle();
+        expect(
+          tester
+              .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Home'))
+              .showCheckmark,
+          isFalse,
+        );
+        await rendered.capture('today_place_chosen_phone');
         await tester.tap(find.text('Build session'));
         await rendered.settle();
         expect(_RecordingBuild.submitted.single.words, 'shoulders');
@@ -264,20 +271,7 @@ void main() {
   });
 
   testWidgets('a sore spot from the latest check-in is shown', (tester) async {
-    final person = MadeUpPerson(
-      checkIns: [
-        MadeUpPerson.checkIn(
-          daysAgo: 0,
-          complaints: const [
-            AnkleComplaint(
-              severity: ComplaintSeverity.mild,
-              side: AnkleSide.left,
-              part: AnklePart.outer,
-            ),
-          ],
-        ),
-      ],
-    );
+    final person = MadeUpPerson.withSoreAnkle();
     await RenderedScreen.show(
       tester,
       overrides: _overrides(person),

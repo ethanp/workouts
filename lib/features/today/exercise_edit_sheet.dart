@@ -1,5 +1,4 @@
 import 'package:ethan_ui/ethan_ui.dart';
-import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/features/today/session_draft.dart';
 import 'package:workouts/features/today/today_state.dart';
@@ -147,12 +146,12 @@ class _ExerciseEditSheetState() extends State<ExerciseEditSheet> {
       _action(Icons.swap_horiz, 'Swap', const SwapAsked()),
       _action(
         Icons.arrow_upward,
-        'Move up',
+        'Up',
         widget.canMoveUp ? const MoveAsked(up: true) : null,
       ),
       _action(
         Icons.arrow_downward,
-        'Move down',
+        'Down',
         widget.canMoveDown ? const MoveAsked(up: false) : null,
       ),
       _action(

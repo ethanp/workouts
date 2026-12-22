@@ -297,6 +297,7 @@ class _TodayScreenState() extends ConsumerState<TodayScreen> {
     TextButton(
       onPressed: () {
         ref.read(draftReviewProvider.notifier).cancelUpdate();
+        _changeController.clear();
         setState(() => _isStartingOver = true);
       },
       child: const Text('Start over'),
@@ -346,7 +347,10 @@ class _TodayScreenState() extends ConsumerState<TodayScreen> {
       case RemovalAsked():
         await review.remove(position, name);
       case ChangeSaid(:final words):
-        await review.rewriteExercise(position, words);
+        final changed = await review.rewriteExercise(position, words);
+        // The sheet is gone, so failed words go to the box, naming the
+        // exercise for a second try.
+        if (!changed && mounted) _changeController.text = '$name: $words';
       case SwapAsked():
         final picked = await Navigator.of(context).push<WorkoutExercise>(
           MaterialPageRoute(

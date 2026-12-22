@@ -38,7 +38,10 @@ Widget progressInTabs() => const EMainTabScreen(
 );
 
 /// The tabs open on Today.
-Future<void> openProgressTab(RenderedScreen rendered, WidgetTester tester) async {
+Future<void> openProgressTab(
+  RenderedScreen rendered,
+  WidgetTester tester,
+) async {
   await tester.tap(find.text('Progress'));
   await rendered.settle();
 }
@@ -79,9 +82,7 @@ List<Override> recordsOf(
   cardioBestEffortsProvider.overrideWith(
     (ref) => Stream.value(_bestEfforts(person)),
   ),
-  templatesMapProvider.overrideWith(
-    (ref) async => <String, WorkoutTemplate>{},
-  ),
+  templatesMapProvider.overrideWith((ref) async => <String, WorkoutTemplate>{}),
 ];
 
 List<ActivityItem> _activities(MadeUpPerson person) => [

@@ -6,12 +6,12 @@ import 'package:ethan_ui/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/app/workouts_home.dart';
+import 'package:workouts/features/active_session/exercise/exercise_card_menu_button.dart';
 import 'package:workouts/features/library/exercise_why.dart';
 import 'package:workouts/features/library/hr_zones_reference_tile.dart';
 import 'package:workouts/features/program/program_screen.dart';
 import 'package:workouts/features/program/program_section.dart';
 import 'package:workouts/features/settings/settings_screen.dart';
-import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/providers/health_kit_provider.dart';
 import 'package:workouts/services/powersync/powersync_schema.dart';
 
@@ -196,72 +196,88 @@ void main() {
         },
       );
     });
-
-    testWidgets('Program with no history on the $window', (tester) async {
-      await RenderedScreen.show(
-        tester,
-        screen: screen,
-        home: const WorkoutsHome(),
-        overrides: appRecordsOf(MadeUpPerson()),
-        body: (rendered) async {
-          await _open(tester, rendered, _tab('Program'));
-          expect(find.textContaining('Not done'), findsNothing);
-          expect(find.textContaining(' ago'), findsNothing);
-          expect(find.textContaining('None is owed.'), findsOneWidget);
-          await rendered.captureScrolled('${window}_program_no_history');
-        },
-      );
-    });
-
-    for (final (String name, WorkoutExercise exercise) in [
-      ('explained', explainedExercise),
-      ('unexplained', unexplainedExercise),
-    ]) {
-      testWidgets('why, for an $name exercise on the $window', (tester) async {
-        await RenderedScreen.show(
-          tester,
-          screen: screen,
-          home: const WorkoutsHome(),
-          overrides: appRecordsOf(MadeUpPerson.a()),
-          body: (rendered) async {
-            await _open(tester, rendered, _tab('Program'));
-            await _open(
-              tester,
-              rendered,
-              _programRow(ProgramSection.exercises),
-            );
-            await _open(tester, rendered, find.text(exercise.name));
-            expect(find.byType(ExerciseWhySheet), findsOneWidget);
-            final bool explained = exercise == explainedExercise;
-            expect(
-              find.text('Why am I doing this?'),
-              explained ? findsOneWidget : findsNothing,
-            );
-            expect(
-              find.byType(ExerciseWhy),
-              explained ? findsOneWidget : findsNothing,
-            );
-            if (explained) {
-              expect(find.text('Gym Strength'), findsOneWidget);
-              expect(
-                find.text('Looks after leg strength, core and hips.'),
-                findsOneWidget,
-              );
-            }
-            await rendered.capture('${window}_exercise_$name');
-          },
-        );
-      });
-    }
   }
 
-  testWidgets('the mix says when each kind was last done', (tester) async {
+  testWidgets('with no history, Program owes nothing', (tester) async {
+    await RenderedScreen.show(
+      tester,
+      home: const WorkoutsHome(),
+      overrides: appRecordsOf(MadeUpPerson()),
+      body: (rendered) async {
+        await _open(tester, rendered, _tab('Program'));
+        expect(find.textContaining('Not done'), findsNothing);
+        expect(find.textContaining(' ago'), findsNothing);
+        expect(find.textContaining('None is owed.'), findsOneWidget);
+        await rendered.captureScrolled('program_no_history');
+      },
+    );
+  });
+
+  testWidgets('an exercise says why only when the app knows', (tester) async {
+    await RenderedScreen.show(
+      tester,
+      home: const WorkoutsHome(),
+      overrides: appRecordsOf(MadeUpPerson.a()),
+      body: (rendered) async {
+        await _open(tester, rendered, _tab('Program'));
+        await _open(tester, rendered, _programRow(ProgramSection.exercises));
+
+        await _open(tester, rendered, find.text(unexplainedExercise.name));
+        expect(find.byType(ExerciseWhySheet), findsOneWidget);
+        expect(find.text('Why am I doing this?'), findsNothing);
+        await rendered.capture('exercise_unexplained');
+        await tester.tapAt(const Offset(20, 60));
+        await rendered.settle();
+
+        await _open(tester, rendered, find.text(explainedExercise.name));
+        expect(find.text('Why am I doing this?'), findsOneWidget);
+        expect(find.text('Gym Strength'), findsOneWidget);
+        expect(
+          find.text('Looks after leg strength, core and hips.'),
+          findsOneWidget,
+        );
+        await rendered.capture('exercise_explained');
+      },
+    );
+  });
+
+  testWidgets('the exercise menu in a session says what it looks after', (
+    tester,
+  ) async {
+    await RenderedScreen.show(
+      tester,
+      home: EScaffoldShell(
+        body: Scaffold(
+          body: Center(
+            child: ExerciseCardMenuButton(
+              exercise: explainedExercise,
+              onExerciseHistoryRequested: () {},
+              onExerciseSwapRequested: () {},
+            ),
+          ),
+        ),
+      ),
+      overrides: [isOfflineProvider.overrideWithValue(false)],
+      body: (rendered) async {
+        await _open(tester, rendered, find.byTooltip('Exercise actions'));
+        expect(
+          find.text('Looks after leg strength, core and hips.'),
+          findsOneWidget,
+        );
+        await rendered.capture('exercise_menu');
+      },
+    );
+  });
+
+  testWidgets('the mix says what each kind looks after and never when', (
+    tester,
+  ) async {
     await RenderedScreen.show(
       tester,
       home: const EScaffoldShell(body: ProgramScreen()),
       overrides: appRecordsOf(MadeUpPerson.c()),
       body: (rendered) async {
-        expect(find.text('10 weeks ago'), findsOneWidget);
+        expect(find.textContaining('ago'), findsNothing);
         expect(find.textContaining('Not done'), findsNothing);
         expect(find.text('Looks after rotation and shoulders'), findsOneWidget);
       },

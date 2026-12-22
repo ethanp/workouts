@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:workouts/features/workout_generation/chosen_place_store.dart';
 import 'package:workouts/features/goals/background_notes_provider.dart';
 import 'package:workouts/features/library/influences_provider.dart';
 import 'package:workouts/features/library/locations_provider.dart';
@@ -57,6 +58,7 @@ class SessionBuildNotifier() extends _$SessionBuildNotifier {
           .buildSession(context: context, httpClient: client);
       if (!identical(_activeClient, client)) return;
       await _makeTodaysWorkout(context, proposed);
+      await const ChosenPlaceStore().remember(request);
       if (identical(_activeClient, client)) state = const SessionBuildIdle();
     } catch (error, stackTrace) {
       // Cancelling closes the client, which surfaces here as an error.

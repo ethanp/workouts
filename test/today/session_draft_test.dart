@@ -159,16 +159,21 @@ void main() {
     final after = _draft().revised([
       AddRow(0, _proposed('neck circles')),
       const MoveRow(4, 1),
-    ], context: _says('add neck circles first and breathe earlier'));
+      // Rows are numbered as shown, so a removed one still places others.
+      const RemoveRow(3),
+      AddRow(3, _proposed('dead bug')),
+    ], context: _says('neck circles first, breathe earlier, dead bugs last'));
 
     expect(_names(after), [
       'Neck Circles, Chin Retractions, Box Breathing, Shoulder Circles',
-      'Chin Retractions',
+      'Dead Bug',
     ]);
     expect(after.marks, {
       const DraftPosition(0, 0): DraftMark.added,
       const DraftPosition(0, 2): DraftMark.changed,
+      const DraftPosition(1, 0): DraftMark.added,
     });
+    expect(after.removed, ['Chin Retractions']);
   });
 
   test('changes that alter nothing or leave nothing are refused', () {
@@ -183,5 +188,45 @@ void main() {
       ], context: context),
       throwsA(isA<LlmException>()),
     );
+  });
+
+  test('a load nobody mentioned stays; a stated one is taken', () {
+    final squat = _timed('Back Squat').copyWith(
+      plannedSets: List.filled(
+        3,
+        PlannedSet(reps: 5, weight: Weight.pounds(135)),
+      ),
+    );
+    final draft = SessionDraft(
+      _draft().template.copyWith(
+        blocks: [
+          _block('main', [squat]),
+        ],
+      ),
+    );
+    final rewritten = ReplaceRow(
+      1,
+      LlmExercise(
+        name: 'Back Squat',
+        prescription: '4 x 5',
+        plannedSets: List.filled(
+          4,
+          PlannedSet(reps: 5, weight: Weight.pounds(100)),
+        ),
+        restSeconds: 30,
+      ),
+    );
+    List<int> pounds(String words) => [
+      for (final set
+          in draft
+              .revised([rewritten], context: _says(words))
+              .at(const DraftPosition(0, 0))!
+              .plannedSets)
+        set.weight!.pounds.round(),
+    ];
+
+    expect(pounds('make the squat 4 sets'), [135, 135, 135, 135]);
+    expect(pounds('4 sets of squat at 100'), [100, 100, 100, 100]);
+    expect(pounds('4 sets, a bit lighter'), [100, 100, 100, 100]);
   });
 }

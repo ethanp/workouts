@@ -108,9 +108,11 @@ class const DraftPlanView({
                 children: [
                   Text(exercise.name, style: EText.label.medium),
                   Text(exercise.plan, style: EText.body.small.secondary),
-                  if (lift != null) Text(lift.comparison, style: EText.caption),
-                  if (lift?.why case final why?)
-                    Text(why, style: EText.caption),
+                  if (lift != null)
+                    Text(
+                      [lift.comparison, ?lift.why].join(' '),
+                      style: EText.caption,
+                    ),
                 ],
               ),
             ),

@@ -78,7 +78,7 @@ abstract class LlmExercise with _$LlmExercise {
     TrainingKind? trainingKind,
 
     /// [CareArea] names; unknown ones are dropped on conversion.
-    @Default([]) List<String> looksAfter,
+    @JsonKey(fromJson: _namesFrom) @Default([]) List<String> looksAfter,
   }) = _LlmExercise;
 
   factory LlmExercise.fromJson(Map<String, dynamic> json) =>
@@ -126,3 +126,10 @@ class const MoveRow(final int row, final int afterRow) extends DraftChange;
 
 /// The block holding [row] is done [rounds] times.
 class const RepeatBlock(final int row, final int rounds) extends DraftChange;
+
+/// The coach sometimes sends one name where a list is asked for.
+List<String> _namesFrom(Object? json) => switch (json) {
+  String() => [json],
+  List() => json.whereType<String>().toList(),
+  _ => const [],
+};

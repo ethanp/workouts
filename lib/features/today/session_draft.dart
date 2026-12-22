@@ -267,19 +267,27 @@ class SessionDraft(
             context: contextFor(held.exercise.name),
             converter: converter,
           );
-          if (next == held.exercise) continue;
+          if (next == held.exercise ||
+              next.name != held.exercise.name &&
+                  !context.hasGearFor(exercise)) {
+            continue;
+          }
           held.exercise = next;
           touched.add(block);
         case RemoveRow(:final row):
           final block = blockHolding(row);
           if (block < 0) continue;
           final held = blocks[block].firstWhere((held) => held.number == row);
-          blocks[block].remove(held);
+          held.isRemoved = true;
           removedNames.add(held.exercise.name);
           touched.add(block);
         case AddRow(:final afterRow, :final exercise):
           final place = after(afterRow);
-          if (place == null || !context.allowsExercise(exercise.name)) continue;
+          if (place == null ||
+              !context.allowsExercise(exercise.name) ||
+              !context.hasGearFor(exercise)) {
+            continue;
+          }
           blocks[place.block].insert(
             place.exercise,
             _Row(
@@ -314,6 +322,10 @@ class SessionDraft(
     }
 
     if (touched.isEmpty) throw LlmException('The change altered nothing.');
+    // Removed rows stayed until now: later changes may be placed by them.
+    for (final rows in blocks) {
+      rows.removeWhere((held) => held.isRemoved);
+    }
     if (blocks.every((rows) => rows.isEmpty)) {
       throw LlmException('The change would leave nothing to do.');
     }
@@ -374,14 +386,19 @@ class SessionDraft(
 
     double heaviest(List<PlannedSet> sets) =>
         sets.map((set) => set.weight?.kilograms ?? 0).maxOrNull ?? 0;
+    final asked = _keepingUnaskedLoads(
+      current,
+      proposed,
+      context.request.words,
+    );
     // A load already in the draft was accepted; only heavier work is limited.
     final isHeavier =
-        heaviest(proposed.plannedSets) > heaviest(current.plannedSets) + 0.25;
-    final sets = proposed.plannedSets.isEmpty
+        heaviest(asked.plannedSets) > heaviest(current.plannedSets) + 0.25;
+    final sets = asked.plannedSets.isEmpty
         ? current.plannedSets
         : isHeavier
-        ? context.withLimitedLoads(proposed).plannedSets
-        : proposed.plannedSets;
+        ? context.withLimitedLoads(asked).plannedSets
+        : asked.plannedSets;
     final rest = proposed.restSeconds == null
         ? current.restDuration
         : Duration(seconds: proposed.restSeconds!);
@@ -394,6 +411,38 @@ class SessionDraft(
       targetSets: sets.isEmpty ? current.targetSets : sets.length,
       restDuration: rest,
       prescription: proposed.prescription,
+    );
+  }
+
+  static final _speaksOfLoad = RegExp(
+    r'\d\s*(kg|lbs?|pounds?)\b|'
+    r'\b(kg|lbs?|pounds?|weights?|load|heav\w*|light\w*|eas\w*|hard\w*)\b',
+    caseSensitive: false,
+  );
+
+  /// The coach sometimes rewrites a load nobody mentioned, say to the one it
+  /// would have suggested. Unless [words] speak of load or give the number,
+  /// each set keeps its own.
+  LlmExercise _keepingUnaskedLoads(
+    WorkoutExercise current,
+    LlmExercise proposed,
+    String words,
+  ) {
+    final sets = current.plannedSets;
+    if (sets.isEmpty || _speaksOfLoad.hasMatch(words)) return proposed;
+    bool isGiven(Weight weight) => [
+      for (final unit in WeightUnit.values) weight.inputValue(unit),
+    ].any((number) => RegExp('\\b${RegExp.escape(number)}\\b').hasMatch(words));
+    return proposed.copyWith(
+      plannedSets: [
+        for (final (index, set) in proposed.plannedSets.indexed)
+          set.weight != null && isGiven(set.weight!)
+              ? set
+              : set.copyWith(
+                  weight: sets[index < sets.length ? index : sets.length - 1]
+                      .weight,
+                ),
+      ],
     );
   }
 
@@ -495,4 +544,5 @@ class _Row(
   final WorkoutExercise? original,
 ) {
   bool moved = false;
+  bool isRemoved = false;
 }

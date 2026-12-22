@@ -61,16 +61,18 @@ void main() {
     }
   }
 
-  Future<SettledSessions> settle({DateTime? lastSyncedAt}) => LeftOpenSessions(
-    database,
-  ).settle(now: now, lastSyncedAt: lastSyncedAt ?? now);
+  Future<SettledSessions> settle({DateTime? lastSyncedAt}) =>
+      LeftOpenSessions(database)
+          .settle(now: now, lastSyncedAt: lastSyncedAt ?? now);
 
   Future<Map<String, Object?>?> session(String id) =>
       database.getOptional('SELECT * FROM sessions WHERE id = ?', [id]);
 
-  Future<int> setCount() async => (await database.get(
-    'SELECT COUNT(*) AS set_count FROM session_set_logs',
-  ))['set_count'] as int;
+  Future<int> setCount() async =>
+      (await database.get(
+            'SELECT COUNT(*) AS set_count FROM session_set_logs',
+          ))['set_count']
+          as int;
 
   test('an old session with sets is completed as of its last set', () async {
     await openSession(
@@ -206,9 +208,6 @@ void main() {
     await settle();
 
     expect(await setCount(), 15);
-    expect(
-      (await database.get('SELECT COUNT(*) AS n FROM sessions'))['n'],
-      5,
-    );
+    expect((await database.get('SELECT COUNT(*) AS n FROM sessions'))['n'], 5);
   });
 }

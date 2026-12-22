@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:workouts/features/active_session/active_session_provider.dart';
 import 'package:workouts/features/today/session_draft.dart';
+import 'package:workouts/features/workout_generation/chosen_place_store.dart';
 import 'package:workouts/features/workout_generation/workout_generation_provider.dart';
 import 'package:workouts/models/llm_workout_option.dart';
 import 'package:workouts/models/today_workout_reference.dart';
@@ -293,14 +294,27 @@ class DraftReviewNotifier() extends _$DraftReviewNotifier {
     return template == null ? null : _StoredDraft(reference, template);
   }
 
-  /// The session's place comes from the request it was built for, the rest
-  /// from the words of this change.
+  /// The session's place: one the words of this change name, else the one
+  /// tapped for the request, else one the request named.
   Future<WorkoutContext> _contextFor(_StoredDraft stored, String words) async {
+    final request = stored.reference.request;
     final asked = await ref.gatherWorkoutContext(
-      SessionRequest(words: stored.reference.request),
+      SessionRequest(words: request),
     );
+    final chosenId = await const ChosenPlaceStore().placeIdFor(request);
+    final named = WorkoutContext(
+      request: SessionRequest(words: words),
+      history: asked.history,
+      locations: asked.locations,
+    ).location;
     return ref.gatherWorkoutContext(
-      SessionRequest(words: words.trim(), location: asked.location),
+      SessionRequest(
+        words: words.trim(),
+        location:
+            named ??
+            asked.locations.firstWhereOrNull((place) => place.id == chosenId) ??
+            asked.location,
+      ),
     );
   }
 

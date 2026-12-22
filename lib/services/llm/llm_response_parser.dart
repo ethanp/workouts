@@ -67,9 +67,10 @@ class const LlmResponseParser() {
     return session.copyWith(blocks: blocks);
   }
 
-  /// Changes that cannot be read, and cardio or sauna work, are left out.
+  /// Cardio and sauna work are left out.
   ///
-  /// Throws [LlmException] when no change is left.
+  /// Throws [LlmException] when no change is left, or when any cannot be
+  /// read: part of what was asked must not pass for all of it.
   List<DraftChange> parseDraftChanges(String body) {
     final parsed = _jsonObjectFromText(
       _messageContent(body),
@@ -91,8 +92,7 @@ class const LlmResponseParser() {
       final proposed = jsonMapFromObject(fields['exercise']);
       exercise = proposed == null ? null : LlmExercise.fromJson(proposed);
     } catch (error) {
-      _log.error('Could not read a changed exercise: $error');
-      return null;
+      throw LlmException('Could not read a changed exercise: $error');
     }
     if (exercise?.isCardioOrSauna ?? false) return null;
     return switch (fields['action']) {
@@ -110,7 +110,7 @@ class const LlmResponseParser() {
         row,
         (fields['rounds'] as num).toInt(),
       ),
-      _ => null,
+      _ => throw LlmException('Could not read a change: $fields'),
     };
   }
 

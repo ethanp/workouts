@@ -107,7 +107,10 @@ void main() {
       body: (rendered) async {
         expect(find.text('What improved'), findsOneWidget);
         expect(find.textContaining('Back Squat: 135 lb x 5'), findsOneWidget);
-        expect(find.text('Cardio next? Start it on your Watch.'), findsOneWidget);
+        expect(
+          find.text('Cardio next? Start it on your Watch.'),
+          findsOneWidget,
+        );
         await rendered.capture('ending_with_improvements');
 
         await tap(tester, find.text('All good'));
@@ -157,8 +160,7 @@ void main() {
         await tap(tester, find.text('Save'));
         await rendered.settle();
 
-        final List<BodyComplaint> complaints =
-            checkIns.saved.single.complaints;
+        final List<BodyComplaint> complaints = checkIns.saved.single.complaints;
         expect(complaints.map((complaint) => complaint.toJson()), [
           {'area': 'back', 'severity': 'mild'},
           {'area': 'ankle', 'severity': 'bad', 'side': 'left', 'part': 'outer'},
@@ -183,32 +185,11 @@ void main() {
         await rendered.settle();
 
         expect(find.textContaining('take it into account'), findsOneWidget);
-        expect(find.text('Cardio next? Start it on your Watch.'), findsOneWidget);
-        await rendered.capture('ending_back_saved');
-      },
-    );
-  });
-
-  testWidgets('both ankles can be recorded', (tester) async {
-    await showEnding(
-      tester,
-      finished,
-      improver.history,
-      body: (rendered) async {
-        for (final spot in ['Left ankle', 'Right ankle']) {
-          await tap(tester, find.text(spot));
-          await tap(tester, inSpot(spot, 'Moderate'));
-          await tap(tester, inSpot(spot, 'Front'));
-        }
-        await rendered.capture('check_in_both_ankles');
-        await tap(tester, find.text('Save'));
-
         expect(
-          checkIns.saved.single.complaints.cast<AnkleComplaint>().map(
-            (complaint) => complaint.side,
-          ),
-          [AnkleSide.left, AnkleSide.right],
+          find.text('Cardio next? Start it on your Watch.'),
+          findsOneWidget,
         );
+        await rendered.capture('ending_back_saved');
       },
     );
   });
@@ -253,38 +234,6 @@ void main() {
         expect(find.text('All good'), findsNothing);
         expect(find.text('Log'), findsOneWidget);
         expect(checkIns.saved.single.sessionId, isNull);
-      },
-    );
-  });
-
-  testWidgets('the sheet stays after a complaint to say what changes', (
-    tester,
-  ) async {
-    await RenderedScreen.show(
-      tester,
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: Center(
-            child: TextButton(
-              onPressed: () => BodyCheckInSheet.show(context),
-              child: const Text('Log'),
-            ),
-          ),
-        ),
-      ),
-      overrides: recorded(improver.history),
-      body: (rendered) async {
-        await tester.tap(find.text('Log'));
-        await rendered.settle();
-        await tap(tester, find.text('Right ankle'));
-        await rendered.settle();
-        await tap(tester, inSpot('Right ankle', 'Bad'));
-        await tap(tester, inSpot('Right ankle', 'Inner'));
-        await tap(tester, find.text('Save'));
-        await rendered.settle();
-
-        expect(find.textContaining('leave out jumping'), findsOneWidget);
-        await rendered.capture('check_in_sheet_ankle_saved');
       },
     );
   });

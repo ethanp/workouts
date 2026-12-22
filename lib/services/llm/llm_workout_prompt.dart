@@ -83,11 +83,7 @@ Otherwise respond in JSON with this exact structure:
 
 Rules:
 - Block `type` is one of: warmup, animalFlow, strength, mobility, core, conditioning, cooldown.
-- `trainingKind` is one of: ${TrainingKind.values.map((kind) => kind.name).join(', ')}.
-- `looksAfter` uses only: ${CareArea.values.map((area) => area.name).join(', ')}.
-- `modality` is one of: reps, timed, hold, mobility, breath.
-- `muscleGroup` is one of: arms, back, calvesAndFeet, chest, core, legs, neck, shoulders, other.
-- `setMetricsStyle` is one of: repsOnly, repsAndWeight, durationOnly, repsAndDuration. Never put a value of one of `modality` and `setMetricsStyle` into the other.
+$_exerciseValues
 - Use repsAndWeight for externally loaded work, repsOnly for unloaded reps, durationOnly for holds, carries and intervals, repsAndDuration when each set has both.
 - Every exercise needs `prescription`, a short readable summary, and `plannedSets`, one object per set in order with `type` warmup or working.
 - Store load in `weightKg`, in kilograms, only when load is relevant. Use `reps` for rep work and `durationSeconds` for timed work.
@@ -96,6 +92,14 @@ Rules:
 - Optional `targetIntensity` such as "RIR 2" on working sets.
 - Set `isUnilateral` true for one-sided exercises and describe one side's sets only; the app doubles them.''';
   }
+
+  /// The only values an exercise's fields may take.
+  String get _exerciseValues =>
+      '''- `trainingKind` is one of: ${TrainingKind.values.map((kind) => kind.name).join(', ')}.
+- `looksAfter` uses only: ${CareArea.values.map((area) => area.name).join(', ')}.
+- `modality` is one of: reps, timed, hold, mobility, breath.
+- `muscleGroup` is one of: arms, back, calvesAndFeet, chest, core, legs, neck, shoulders, other.
+- `setMetricsStyle` is one of: repsOnly, repsAndWeight, durationOnly, repsAndDuration. Never put a value of one of `modality` and `setMetricsStyle` into the other.''';
 
   String _midSentence(TrainingKind kind) => 'y${kind.dueSentence.substring(1)}';
 
@@ -109,7 +113,9 @@ Reply in JSON: {"edits": [ ... ]}. List only what the change asks for; every row
 - {"action": "move", "row": 5, "afterRow": 1}
 - {"action": "rounds", "row": 3, "rounds": 2} repeats that row's whole block
 
-An exercise is {"name", "prescription", "modality", "setMetricsStyle", "isUnilateral", "trainingKind", "looksAfter", "plannedSets": [{"type": "warmup" or "working", "reps", "durationSeconds", "weightKg"}], "restSeconds"}. Always give every set in `plannedSets`. For new numbers on the same exercise keep its name.
+An exercise is {"name", "prescription", "modality", "setMetricsStyle", "isUnilateral", "trainingKind", "looksAfter" (a list), "plannedSets": [{"type": "warmup" or "working", "reps", "durationSeconds", "weightKg"}], "restSeconds"}. Always give every set in `plannedSets`. For new numbers on the same exercise keep its name, and copy every number the change does not ask to alter, loads included. Suggested loads are only for exercises you add.
+
+$_exerciseValues
 
 Use an exact library name when one fits; otherwise name it in Title Case. Never add cardio, Zone 2, a cooldown after cardio, or a sauna. Never include what the hard exclusions rule out. A load the person states is used as stated.''';
   }
@@ -128,7 +134,15 @@ Use an exact library name when one fits; otherwise name it in Title Case. Never 
       ],
     ]);
     _appendSection(buffer, 'Hard exclusions', _exclusions(context));
-    _appendSection(buffer, 'Place', _place(context));
+    _appendSection(
+      buffer,
+      'Place',
+      context.location == null
+          ? const [
+              'Unknown. Use only equipment the draft already uses, or none.',
+            ]
+          : _place(context),
+    );
     _appendSection(buffer, 'Suggested loads', _loads(context));
     _appendSection(buffer, 'My exercise library', _library(context));
     return buffer.toString();
