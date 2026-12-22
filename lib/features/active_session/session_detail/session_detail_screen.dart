@@ -41,35 +41,43 @@ class const SessionDetailScreen({required final Session session})
       ),
       body: SafeArea(
         bottom: false,
-        child: ListView(
+        // Not a ListView: under a SelectionArea it keeps a scrolled-away
+        // selection alive with no position on screen, and selecting again then
+        // asserts.
+        child: SingleChildScrollView(
           padding: ELayout.pagePadding.plusBottomInset(context),
-          children: [
-            SessionSummaryCard(
-              session: liveSession,
-              onEditDuration: () => showModalBottomSheet<void>(
-                context: context,
-                builder: (_) => EditSessionDurationSheet(session: liveSession),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SessionSummaryCard(
+                session: liveSession,
+                onEditDuration: () => showModalBottomSheet<void>(
+                  context: context,
+                  builder: (_) =>
+                      EditSessionDurationSheet(session: liveSession),
+                ),
               ),
-            ),
-            ELayout.vSpace.lg,
-            ..._heartRateSlot(
-              liveSession,
-              heartRateSamples ?? const <HeartRateSample>[],
-            ),
-            ..._notesSlot(notes),
-            for (
-              var blockIndex = 0;
-              blockIndex < liveSession.blocks.length;
-              blockIndex++
-            ) ...[
-              SessionDetailBlockCard(
-                block: liveSession.blocks[blockIndex],
-                index: blockIndex,
-                sessionDate: liveSession.completedAt ?? liveSession.startedAt,
+              ELayout.vSpace.lg,
+              ..._heartRateSlot(
+                liveSession,
+                heartRateSamples ?? const <HeartRateSample>[],
               ),
-              if (blockIndex < liveSession.blocks.length - 1) ELayout.vSpace.md,
+              ..._notesSlot(notes),
+              for (
+                var blockIndex = 0;
+                blockIndex < liveSession.blocks.length;
+                blockIndex++
+              ) ...[
+                SessionDetailBlockCard(
+                  block: liveSession.blocks[blockIndex],
+                  index: blockIndex,
+                  sessionDate: liveSession.completedAt ?? liveSession.startedAt,
+                ),
+                if (blockIndex < liveSession.blocks.length - 1)
+                  ELayout.vSpace.md,
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

@@ -5,6 +5,10 @@ import 'package:material_ui/material_ui.dart';
 enum TimerPhase() {
   idle,
   setup,
+
+  /// The setup countdown ran out on a set with no timed work (a barbell lift):
+  /// the user is doing the set now and logs it when done.
+  go,
   work,
   rest,
   complete,

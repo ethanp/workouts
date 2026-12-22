@@ -238,6 +238,9 @@ class LlmService({
     final body = await _feedToLlm(
       systemPrompt: prompt.systemPrompt,
       userPrompt: prompt.userPrompt,
+      // Eight new exercises with cues and benefits overrun the default, and a
+      // truncated reply parses as no suggestions.
+      maxCompletionTokens: 5000,
       failedLabel: 'Replacement suggestions failed',
     );
     return const LlmResponseParser().parseReplacementSuggestionsResponse(

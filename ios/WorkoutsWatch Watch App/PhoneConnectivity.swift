@@ -65,12 +65,13 @@ final class PhoneConnectivity: NSObject, ObservableObject {
         }
     }
     
-    /// Tell the phone that the user stopped the workout from the Watch.
-    func sendWorkoutStopped() {
+    /// Tell the phone what the user just did on the Watch: `workoutStopped`,
+    /// `workoutPaused` or `workoutResumed`.
+    func sendCommandToPhone(_ command: String) {
         let session = WCSession.default
         guard canSendMessages(on: session) else { return }
-        session.sendMessage(["command": "workoutStopped"], replyHandler: nil) { error in
-            print("Failed to send workoutStopped: \(error.localizedDescription)")
+        session.sendMessage(["command": command], replyHandler: nil) { error in
+            print("Failed to send \(command): \(error.localizedDescription)")
         }
     }
 

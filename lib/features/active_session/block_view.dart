@@ -63,17 +63,19 @@ class _BlockViewState() extends ConsumerState<BlockView> {
   }
 
   Widget _stickyHeader(BuildContext context, {required String? roundLabel}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _blockHeader(context),
-        if (roundLabel != null) ...[
-          ELayout.vSpace.xs,
-          _roundBadge(roundLabel),
-          ELayout.vSpace.md,
-        ] else
-          ELayout.vSpace.sm,
-      ],
+    return SelectionArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _blockHeader(context),
+          if (roundLabel != null) ...[
+            ELayout.vSpace.xs,
+            _roundBadge(roundLabel),
+            ELayout.vSpace.md,
+          ] else
+            ELayout.vSpace.sm,
+        ],
+      ),
     );
   }
 

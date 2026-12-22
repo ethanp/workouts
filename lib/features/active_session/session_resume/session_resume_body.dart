@@ -119,12 +119,14 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (!keyboardVisible) ...[
-                  SessionResumeMetricsPanel(
-                    session: session,
-                    heartRateSamples: heartRateSamples,
-                    watchConnected: watchConnected,
-                    onTogglePause: () => _togglePause(session),
-                    onAddNote: () => _showAddNoteSheet(context, session),
+                  SelectionArea(
+                    child: SessionResumeMetricsPanel(
+                      session: session,
+                      heartRateSamples: heartRateSamples,
+                      watchConnected: watchConnected,
+                      onTogglePause: () => _togglePause(session),
+                      onAddNote: () => _showAddNoteSheet(context, session),
+                    ),
                   ),
                   if (session.blocks.isNotEmpty) blockNavigation(session),
                 ],
@@ -177,6 +179,9 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
         : null,
   );
 
+  /// No [SelectionArea] may wrap the pager: a selection keeps a swiped-away
+  /// block alive with no position on screen, and selecting again then asserts.
+  /// Each selectable part of a block brings its own.
   Widget _blockPager(Session session) {
     return Expanded(
       child: PageView.builder(

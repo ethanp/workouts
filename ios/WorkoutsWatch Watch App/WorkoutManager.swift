@@ -21,6 +21,8 @@ final class WorkoutManager: NSObject, ObservableObject {
     @Published private(set) var isPaused = false
     @Published private(set) var elapsedSeconds: Int = 0
     @Published private(set) var totalCalories: Double = 0
+    /// Why heart rate is not arriving, when HealthKit reported a failure.
+    @Published private(set) var healthProblem: String?
     
     private var sessionId: String = ""
     private var sampleBuffer: [[String: Any]] = []
@@ -79,7 +81,11 @@ final class WorkoutManager: NSObject, ObservableObject {
     @objc private func handleStartWorkout(_ notification: Notification) {
         guard let userInfo = notification.userInfo,
               let sessionId = userInfo["sessionId"] as? String else { return }
-        startWorkout(sessionId: sessionId)
+        // A session begun before the Health prompt is answered collects no heart rate.
+        Task { @MainActor in
+            _ = await requestAuthorization()
+            startWorkout(sessionId: sessionId)
+        }
     }
     
     @objc private func handleStopWorkout() {
@@ -118,17 +124,20 @@ final class WorkoutManager: NSObject, ObservableObject {
             let startDate = Date()
             workoutSession?.startActivity(with: startDate)
             workoutBuilder?.beginCollection(withStart: startDate) { [weak self] success, error in
-                if success {
-                    DispatchQueue.main.async {
-                        self?.isActive = true
-                        self?.isPaused = false
-                        self?.elapsedSeconds = 0
-                        self?.startSamplingTimer()
+                DispatchQueue.main.async {
+                    guard success else {
+                        self?.healthProblem = "Heart rate: \(error?.localizedDescription ?? "collection failed")"
+                        return
                     }
+                    self?.isActive = true
+                    self?.isPaused = false
+                    self?.elapsedSeconds = 0
+                    self?.startSamplingTimer()
                 }
             }
         } catch {
             print("Failed to start workout: \(error)")
+            healthProblem = "Workout: \(error.localizedDescription)"
         }
     }
     
@@ -145,21 +154,27 @@ final class WorkoutManager: NSObject, ObservableObject {
                     self?.currentHeartRate = 0
                     self?.flushBuffer()
                     if notifyPhone {
-                        PhoneConnectivity.shared.sendWorkoutStopped()
+                        PhoneConnectivity.shared.sendCommandToPhone("workoutStopped")
                     }
                 }
             }
         }
     }
     
-    func pauseWorkout() {
+    func pauseWorkout(notifyPhone: Bool = false) {
         workoutSession?.pause()
         isPaused = true
+        if notifyPhone {
+            PhoneConnectivity.shared.sendCommandToPhone("workoutPaused")
+        }
     }
-    
-    func resumeWorkout() {
+
+    func resumeWorkout(notifyPhone: Bool = false) {
         workoutSession?.resume()
         isPaused = false
+        if notifyPhone {
+            PhoneConnectivity.shared.sendCommandToPhone("workoutResumed")
+        }
     }
     
     private func startSamplingTimer() {
@@ -240,6 +255,9 @@ extension WorkoutManager: HKWorkoutSessionDelegate {
     
     func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
         print("Workout session failed: \(error)")
+        DispatchQueue.main.async {
+            self.healthProblem = "Workout: \(error.localizedDescription)"
+        }
     }
 }
 

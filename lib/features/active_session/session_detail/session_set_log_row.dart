@@ -2,6 +2,7 @@ import 'package:ethan_ui/ethan_ui.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/models/session.dart';
+import 'package:workouts/models/weight.dart';
 import 'package:workouts/models/workout_exercise.dart';
 
 class const SessionSetLogRow({
@@ -13,19 +14,40 @@ class const SessionSetLogRow({
   @override
   Widget build(BuildContext context) {
     final PlannedSet? plannedSet = exercise.plannedSetForLogIndex(setIndex);
-    final String label = _setLabel(plannedSet);
-    final String details = _details(plannedSet);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: ELayout.spaceXs),
-      child: Row(
-        children: [
-          _statusIcon(),
-          ELayout.hSpace.xs,
-          Expanded(flex: 3, child: _cell(label)),
-          ELayout.hSpace.sm,
-          Expanded(flex: 2, child: _cell(details, align: TextAlign.end)),
-        ],
+      child: SizedBox(
+        width: double.infinity,
+        child: _labelAndValues(plannedSet),
       ),
+    );
+  }
+
+  /// Label and values share a line when both fit at their natural widths;
+  /// otherwise the values move to their own line. Neither truncates.
+  Widget _labelAndValues(PlannedSet? plannedSet) {
+    final String? missedTarget = _missedTarget(plannedSet);
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: ELayout.spaceSm,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _statusIcon(),
+            ELayout.hSpace.xs,
+            Flexible(child: _caption(_setLabel(plannedSet))),
+          ],
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            _caption(_values(plannedSet)),
+            if (missedTarget != null)
+              _caption(missedTarget, color: EColors.textMuted),
+          ],
+        ),
+      ],
     );
   }
 
@@ -45,16 +67,8 @@ class const SessionSetLogRow({
     );
   }
 
-  Widget _cell(String value, {TextAlign? align}) => Tooltip(
-    message: value,
-    child: Text(
-      value,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      textAlign: align,
-      style: EText.caption.copyWith(color: EColors.textSecondary),
-    ),
-  );
+  Widget _caption(String value, {Color color = EColors.textSecondary}) =>
+      Text(value, style: EText.caption.copyWith(color: color));
 
   String _setLabel(PlannedSet? plannedSet) {
     final bool extra = setIndex >= exercise.effectiveTargetSets;
@@ -69,30 +83,53 @@ class const SessionSetLogRow({
     ].join(' · ');
   }
 
-  String _details(PlannedSet? plannedSet) {
+  /// What was logged, or the target while the set is still unlogged.
+  String _values(PlannedSet? plannedSet) {
     final entry = log;
-    final List<String> target = [
-      if (plannedSet?.reps case final int reps) '$reps reps',
-      if (plannedSet?.weight case final weight?) weight.formatFor(exercise),
-      if (plannedSet?.duration case final Duration duration)
-        duration.formattedMinutesOrSeconds,
-    ];
-    if (entry == null) return target.isEmpty ? '—' : target.join(' · ');
-
-    final List<String> recorded = [
-      if (entry.weight case final weight?) weight.formatFor(exercise),
-      if (entry.reps case final int reps) '$reps reps',
-      if (entry.duration case final Duration duration)
-        duration.formattedMinutesOrSeconds,
-      if (entry.unitRemaining case final int remaining)
-        '$remaining left in tank',
-    ];
-    if (target.isNotEmpty &&
-        (entry.reps != plannedSet?.reps ||
-            entry.weight != plannedSet?.weight ||
-            entry.duration != plannedSet?.duration)) {
-      recorded.add('planned ${target.join(' @ ')}');
+    if (entry == null) {
+      return _joinedValues(
+        reps: plannedSet?.reps,
+        weight: plannedSet?.weight,
+        duration: plannedSet?.duration,
+      );
     }
-    return recorded.isEmpty ? '—' : recorded.join(' · ');
+    return _joinedValues(
+      reps: entry.reps,
+      weight: entry.weight,
+      duration: entry.duration,
+      unitRemaining: entry.unitRemaining,
+    );
+  }
+
+  /// The target, only for a logged set that differs from it.
+  String? _missedTarget(PlannedSet? plannedSet) {
+    final entry = log;
+    if (entry == null || plannedSet == null) return null;
+    if (plannedSet.reps == null &&
+        plannedSet.weight == null &&
+        plannedSet.duration == null) {
+      return null;
+    }
+    if (entry.reps == plannedSet.reps &&
+        entry.weight == plannedSet.weight &&
+        entry.duration == plannedSet.duration) {
+      return null;
+    }
+    return 'planned ${_joinedValues(reps: plannedSet.reps, weight: plannedSet.weight, duration: plannedSet.duration)}';
+  }
+
+  String _joinedValues({
+    int? reps,
+    Weight? weight,
+    Duration? duration,
+    int? unitRemaining,
+  }) {
+    final List<String> values = [
+      if (reps != null) '$reps reps',
+      if (weight != null) weight.formatFor(exercise),
+      if (duration != null) duration.formattedMinutesOrSeconds,
+      if (unitRemaining != null) '$unitRemaining left in tank',
+    ];
+    return values.isEmpty ? '—' : values.join(' · ');
   }
 }

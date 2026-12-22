@@ -1,69 +1,74 @@
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/workout_exercise.dart';
 
 import 'replace_exercise_badges.dart';
 
+/// [exercises] grouped by modality, or [emptyState] when there are none.
 class const ReplaceExerciseLibraryList({
-  required final List<WorkoutExercise> libraryExercises,
-  required final Set<String> excludeIds,
-  required final ExerciseModality? selectedModality,
+  required final List<WorkoutExercise> exercises,
+  required final Widget emptyState,
   required final ValueChanged<WorkoutExercise> onExerciseSelected,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final groups = _groupedFilteredLibrary();
-    if (groups.isEmpty) {
-      return Column(
-        children: [
-          const ReplaceExerciseSectionHeader(label: 'LIBRARY'),
-          Padding(
-            padding: const EdgeInsets.all(ELayout.spaceLg),
-            child: Center(
-              child: Text(
-                'No exercises available',
-                style: EText.body.medium.copyWith(color: EColors.textTertiary),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    final modalities = groups.keys.toList().sortedOn(
-      (modality) => modality.name,
-    );
+    final modalities = exercises
+        .map((exercise) => exercise.modality)
+        .toSet()
+        .toList()
+        .sortedOn((modality) => modality.name);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const ReplaceExerciseSectionHeader(label: 'LIBRARY'),
+        if (exercises.isEmpty) emptyState,
         for (final modality in modalities)
           ReplaceExerciseModalitySection(
             modality: modality,
-            exercises: groups[modality]!,
+            exercises: exercises.whereL(
+              (exercise) => exercise.modality == modality,
+            ),
             onExerciseSelected: onExerciseSelected,
           ),
       ],
     );
   }
+}
 
-  List<WorkoutExercise> _filteredLibrary() {
-    final available = libraryExercises.whereL(
-      (exercise) => !excludeIds.contains(exercise.id),
+/// Says why the library list is empty. When the search text does match
+/// exercises outside the selected muscle group, offers to show those.
+class const ReplaceExerciseNoMatches({
+  required final MuscleGroup? selectedMuscleGroup,
+  required final String searchText,
+  required final int matchCountInAllGroups,
+  required final VoidCallback onShowAllGroups,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final String groupWords = selectedMuscleGroup == null
+        ? ''
+        : '${selectedMuscleGroup!.label.toLowerCase()} ';
+    return Padding(
+      padding: const EdgeInsets.all(ELayout.spaceLg),
+      child: Column(
+        children: [
+          Text(
+            searchText.isEmpty
+                ? 'No other ${groupWords}exercises in your library'
+                : 'No ${groupWords}exercises match "$searchText"',
+            textAlign: TextAlign.center,
+            style: EText.body.medium.copyWith(color: EColors.textTertiary),
+          ),
+          if (selectedMuscleGroup != null && matchCountInAllGroups > 0)
+            TextButton(
+              onPressed: onShowAllGroups,
+              child: Text('Show $matchCountInAllGroups in all groups'),
+            ),
+        ],
+      ),
     );
-    if (selectedModality == null) return available;
-    return available.whereL(
-      (exercise) => exercise.modality == selectedModality,
-    );
-  }
-
-  Map<ExerciseModality, List<WorkoutExercise>> _groupedFilteredLibrary() {
-    final grouped = <ExerciseModality, List<WorkoutExercise>>{};
-    for (final exercise in _filteredLibrary()) {
-      grouped.putIfAbsent(exercise.modality, () => []).add(exercise);
-    }
-    return grouped;
   }
 }
 
@@ -147,21 +152,16 @@ class const ReplaceExerciseLibraryRow({
   }
 }
 
-class const ReplaceExerciseModalityFilters({
-  required final List<WorkoutExercise> libraryExercises,
-  required final Set<String> excludeIds,
-  required final ExerciseModality? selectedModality,
-  required final ValueChanged<ExerciseModality?> onModalitySelected,
+/// One chip per muscle group in the library. The replaced exercise's group
+/// comes first, so the default selection is visible without scrolling.
+class const ReplaceExerciseMuscleGroupFilters({
+  required final MuscleGroup originalMuscleGroup,
+  required final Set<MuscleGroup> libraryMuscleGroups,
+  required final MuscleGroup? selectedMuscleGroup,
+  required final ValueChanged<MuscleGroup?> onMuscleGroupSelected,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final modalities = libraryExercises
-        .where((exercise) => !excludeIds.contains(exercise.id))
-        .map((exercise) => exercise.modality)
-        .toSet()
-        .toList()
-        .sortedOn((modality) => modality.name);
-
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(
@@ -170,22 +170,26 @@ class const ReplaceExerciseModalityFilters({
       ),
       child: Row(
         children: [
+          _muscleGroupChip(originalMuscleGroup),
           ReplaceExerciseFilterChip(
             label: 'All',
-            isSelected: selectedModality == null,
-            onActivated: () => onModalitySelected(null),
+            isSelected: selectedMuscleGroup == null,
+            onActivated: () => onMuscleGroupSelected(null),
           ),
-          ...modalities.map(
-            (modality) => ReplaceExerciseFilterChip(
-              label: modality.name.toUpperCase(),
-              isSelected: selectedModality == modality,
-              onActivated: () => onModalitySelected(modality),
-            ),
-          ),
+          ...libraryMuscleGroups
+              .whereL((muscleGroup) => muscleGroup != originalMuscleGroup)
+              .sortedOn((muscleGroup) => muscleGroup.label)
+              .map(_muscleGroupChip),
         ],
       ),
     );
   }
+
+  Widget _muscleGroupChip(MuscleGroup muscleGroup) => ReplaceExerciseFilterChip(
+    label: muscleGroup.label,
+    isSelected: selectedMuscleGroup == muscleGroup,
+    onActivated: () => onMuscleGroupSelected(muscleGroup),
+  );
 }
 
 class const ReplaceExerciseFilterChip({

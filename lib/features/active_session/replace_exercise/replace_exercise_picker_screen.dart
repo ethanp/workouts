@@ -1,9 +1,11 @@
 import 'package:ethan_ui/ethan_ui.dart';
+import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workouts/features/goals/goals_provider.dart';
 import 'package:workouts/features/library/templates_provider.dart';
 import 'package:workouts/models/exercise_replacement_suggestion.dart';
+import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/services/llm/llm_service.dart';
 import 'package:workouts/widgets/connection_gated_widget.dart';
@@ -12,8 +14,8 @@ import 'replace_exercise_library_list.dart';
 import 'replace_exercise_suggestions.dart';
 
 /// Modal selector used during a session to swap an exercise. Surfaces an AI
-/// "Suggest similar exercises" affordance above a modality-filtered library
-/// list. Returns the chosen [WorkoutExercise] via `Navigator.pop`. The caller
+/// "Suggest similar exercises" affordance above the library exercises for the
+/// same muscle group, which typing narrows further. Returns the chosen [WorkoutExercise] via `Navigator.pop`. The caller
 /// cannot tell whether the result came from the library or was an AI-proposed
 /// new movement — that detail belongs to the picker.
 class const ReplaceExercisePickerScreen({
@@ -28,6 +30,9 @@ class const ReplaceExercisePickerScreen({
       backgroundColor: Colors.transparent,
       appBar: _appHeader(context),
       body: exercisesAsync.when(
+        // A reload must not unmount the body: that drops the scroll position
+        // and any loaded suggestions.
+        skipLoadingOnReload: true,
         data: (exercises) => ReplaceExercisePickerBody(
           originalExercise: originalExercise,
           excludeIds: excludeIds,
@@ -69,52 +74,119 @@ class const ReplaceExercisePickerBody({
 
 class _ReplaceExercisePickerBodyState()
     extends ConsumerState<ReplaceExercisePickerBody> {
-  ExerciseModality? _selectedModality;
+  final _searchController = TextEditingController();
+
+  /// Null shows every muscle group.
+  late MuscleGroup? _selectedMuscleGroup = widget.originalExercise.muscleGroup;
   List<ExerciseReplacementSuggestion>? _suggestions;
   bool _isLoadingSuggestions = false;
   Object? _suggestionsError;
 
   @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final List<WorkoutExercise> replacements = widget.libraryExercises.whereL(
+      (exercise) =>
+          exercise.id != widget.originalExercise.id &&
+          !widget.excludeIds.contains(exercise.id),
+    );
     return SafeArea(
       child: Column(
         children: [
-          ReplaceExerciseModalityFilters(
-            libraryExercises: widget.libraryExercises,
-            excludeIds: widget.excludeIds,
-            selectedModality: _selectedModality,
-            onModalitySelected: (modality) {
-              setState(() => _selectedModality = modality);
-            },
+          _searchField(),
+          ReplaceExerciseMuscleGroupFilters(
+            originalMuscleGroup: widget.originalExercise.muscleGroup,
+            libraryMuscleGroups: replacements
+                .map((exercise) => exercise.muscleGroup)
+                .toSet(),
+            selectedMuscleGroup: _selectedMuscleGroup,
+            onMuscleGroupSelected: _showMuscleGroup,
           ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: 32),
-              children: [
-                ConnectionGatedWidget(
-                  child: ReplaceExerciseSuggestions(
-                    suggestions: _suggestions,
-                    isLoading: _isLoadingSuggestions,
-                    error: _suggestionsError,
-                    onLoadSuggestions: _loadSuggestions,
-                    onSuggestionSelected: (suggestion) {
-                      Navigator.of(context).pop(suggestion.exercise);
-                    },
-                  ),
-                ),
-                ReplaceExerciseLibraryList(
-                  libraryExercises: widget.libraryExercises,
-                  excludeIds: widget.excludeIds,
-                  selectedModality: _selectedModality,
-                  onExerciseSelected: (exercise) {
-                    Navigator.of(context).pop(exercise);
-                  },
-                ),
-              ],
-            ),
-          ),
+          Expanded(child: _suggestionsAndLibrary(replacements)),
         ],
       ),
+    );
+  }
+
+  void _showMuscleGroup(MuscleGroup? muscleGroup) =>
+      setState(() => _selectedMuscleGroup = muscleGroup);
+
+  Widget _searchField() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        ELayout.spaceLg,
+        ELayout.spaceMd,
+        ELayout.spaceLg,
+        0,
+      ),
+      child: TextField(
+        controller: _searchController,
+        onChanged: (_) => setState(() {}),
+        autocorrect: false,
+        textInputAction: TextInputAction.search,
+        style: EText.body.medium.copyWith(color: EColors.textPrimary),
+        decoration: InputDecoration(
+          hintText: 'Search exercises',
+          hintStyle: EText.body.medium.copyWith(color: EColors.textMuted),
+          isDense: true,
+          prefixIcon: const Icon(Icons.search, size: 18),
+          suffixIcon: _searchController.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Clear search',
+                  onPressed: () => setState(_searchController.clear),
+                  icon: const Icon(Icons.close, size: 18),
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _suggestionsAndLibrary(List<WorkoutExercise> replacements) {
+    final String searchText = _searchController.text.trim();
+    final List<WorkoutExercise> matchesInAllGroups = replacements.whereL(
+      (exercise) => exercise.matchesSearch(searchText),
+    );
+    return ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.only(bottom: 32),
+      children: [
+        // Someone typing is looking for a known exercise, so the matches take
+        // the space above the keyboard.
+        if (searchText.isEmpty)
+          ConnectionGatedWidget(
+            child: ReplaceExerciseSuggestions(
+              suggestions: _suggestions,
+              isLoading: _isLoadingSuggestions,
+              error: _suggestionsError,
+              onLoadSuggestions: _loadSuggestions,
+              onSuggestionSelected: (suggestion) {
+                Navigator.of(context).pop(suggestion.exercise);
+              },
+            ),
+          ),
+        ReplaceExerciseLibraryList(
+          exercises: matchesInAllGroups.whereL(
+            (exercise) =>
+                _selectedMuscleGroup == null ||
+                exercise.muscleGroup == _selectedMuscleGroup,
+          ),
+          emptyState: ReplaceExerciseNoMatches(
+            selectedMuscleGroup: _selectedMuscleGroup,
+            searchText: searchText,
+            matchCountInAllGroups: matchesInAllGroups.length,
+            onShowAllGroups: () => _showMuscleGroup(null),
+          ),
+          onExerciseSelected: (exercise) {
+            Navigator.of(context).pop(exercise);
+          },
+        ),
+      ],
     );
   }
 

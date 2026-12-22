@@ -91,13 +91,20 @@ class const LlmReplacementPrompt({
 
 The user is in an active session and wants a substitute for one specific exercise — usually because the equipment is taken, an injury flared up, or they want a similar movement with what they have on hand.
 
-Suggest up to 5 alternatives that:
-- Train similar movement patterns and target similar benefits to the original
+First identify the primary muscle group the original exercise trains. Every suggestion must train that same muscle group as its primary mover.
+
+For a strength exercise, suggest up to 8 alternatives that cover the standard variations of the movement, skipping the original:
+- The compound press, pull, squat or hinge with both a barbell and dumbbells, in each common angle
+- The isolation movement for that muscle, on a machine and with dumbbells
+For example, replacing a chest press machine: Barbell Bench Press, Dumbbell Bench Press, Incline Barbell Bench Press, Incline Dumbbell Bench Press, Chest Fly Machine, Dumbbell Chest Fly.
+
+For any other exercise (mobility, stretching, breathing, cardio), suggest up to 5 alternatives that serve the same purpose.
+
+Every suggestion must also:
 - Fit the available equipment when provided
 - Stay aligned with the user's active goals
-- Are reasonable swaps for the same slot in a session (similar effort cost / similar movement category)
 
-Prefer existing library exercises whenever a suitable match exists — reference them by their library id. Only propose a brand-new exercise when nothing in the library is a good fit.
+Use an existing library exercise, referenced by its library id, when it is one of these variations. Otherwise propose it as a new exercise. A missing library entry is never a reason to leave a variation out or to substitute a different muscle group.
 
 Respond with valid JSON only, no markdown. Structure:
 {

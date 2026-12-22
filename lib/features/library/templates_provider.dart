@@ -36,7 +36,7 @@ WorkoutTemplate? templateById(Ref ref, String templateId) {
 
 @riverpod
 Future<List<WorkoutExercise>> allExercises(Ref ref) async {
-  ref.watch(localDataRevisionProvider);
+  ref.watch(localTableRevisionProvider('exercises'));
   final repository = ref.watch(templateRepositoryPowerSyncProvider);
   return repository.fetchExercises();
 }

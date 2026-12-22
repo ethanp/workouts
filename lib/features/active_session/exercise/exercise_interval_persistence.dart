@@ -110,7 +110,7 @@ class ExerciseIntervalPersistence({
       TimerPhase.rest => '$exerciseName: rest is up',
       TimerPhase.work => "$exerciseName: time's up",
       TimerPhase.setup => '$exerciseName: setup complete',
-      TimerPhase.idle || TimerPhase.complete => exerciseName,
+      TimerPhase.idle || TimerPhase.go || TimerPhase.complete => exerciseName,
     };
   }
 

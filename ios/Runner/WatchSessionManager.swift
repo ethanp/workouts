@@ -11,6 +11,13 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
   private let dateFormatter = ISO8601DateFormatter()
   private let log = Logger(subsystem: "me.ethanp.workouts", category: "WatchConnectivity")
 
+  /// The start command of the workout in progress on the phone. The watch app
+  /// may be installed or opened after the workout began, so the command is
+  /// re-sent each time the watch becomes reachable until the workout stops. The
+  /// watch ignores a start for the session it is already recording. Touched on
+  /// the main queue only.
+  private var activeStartWorkoutMessage: [String: Any]?
+
   private override init() {
     super.init()
   }
@@ -33,9 +40,10 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
     publishConnectionState(for: session)
   }
 
+  /// Connected means the watch app can receive a command right now. A paired
+  /// watch whose app is not open is not connected: a start sent to it is lost.
   private func publishConnectionState(for session: WCSession) {
-    let connected = session.isPaired && session.activationState == .activated
-    connectivityHandler?.send(isConnected: connected)
+    connectivityHandler?.send(isConnected: canSendMessages(on: session))
   }
 
   private func canSendMessages(on session: WCSession) -> Bool {
@@ -70,17 +78,35 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
     fields: [String: Any] = [:],
     result: @escaping FlutterResult
   ) {
-    let session = WCSession.default
-    guard canSendMessages(on: session) else {
+    var message = fields
+    message["command"] = command
+    if command == "stopWorkout" {
+      activeStartWorkoutMessage = nil
+    }
+    if command == "startWorkout" {
+      activeStartWorkoutMessage = message
+    }
+    guard canSendMessages(on: WCSession.default) else {
       result(FlutterError(code: "watch_unreachable", message: "Watch is not reachable", details: nil))
       return
     }
-    var message = fields
-    message["command"] = command
-    session.sendMessage(message, replyHandler: nil) { [log] error in
+    deliver(message)
+    result(nil)
+  }
+
+  private func deliver(_ message: [String: Any]) {
+    WCSession.default.sendMessage(message, replyHandler: nil) { [log] error in
       log.error("Watch command failed: \(error.localizedDescription)")
     }
-    result(nil)
+  }
+
+  private func resendActiveStartWorkout(on session: WCSession) {
+    DispatchQueue.main.async { [self] in
+      guard let message = activeStartWorkoutMessage, canSendMessages(on: session) else {
+        return
+      }
+      deliver(message)
+    }
   }
 
   func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
@@ -98,10 +124,14 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
 
   func sessionReachabilityDidChange(_ session: WCSession) {
     publishConnectionState(for: session)
+    resendActiveStartWorkout(on: session)
   }
 
   func session(_ session: WCSession, didReceiveMessage message: [String : Any]) {
     if let command = message["command"] as? String {
+      if command == "workoutStopped" {
+        DispatchQueue.main.async { self.activeStartWorkoutMessage = nil }
+      }
       watchCommandHandler?.send(command: command)
       return
     }

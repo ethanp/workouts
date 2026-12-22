@@ -137,9 +137,13 @@ class _ExerciseIntervalTimerState()
     final didLogSet = newLoggedSetCount > _lastObservedLoggedSetCount;
     _lastObservedLoggedSetCount = newLoggedSetCount;
     if (!didLogSet) return;
-    if (widget.planContext.restDuration <= Duration.zero) return;
-    if (_isLastPlannedSet) return;
-    _scheduleAutoStart(() => _startPhase(TimerPhase.rest));
+    final bool restFollows =
+        widget.planContext.restDuration > Duration.zero && !_isLastPlannedSet;
+    _scheduleAutoStart(() {
+      // The set is logged, so its ready countdown or "Go" is over.
+      if (_phase == TimerPhase.setup || _phase == TimerPhase.go) _resetTimer();
+      if (restFollows) _startPhase(TimerPhase.rest);
+    });
   }
 
   /// Auto-start only when this card *transitions* into being the next
@@ -211,7 +215,7 @@ class _ExerciseIntervalTimerState()
     ref.listen<Object?>(activeExerciseTimerProvider, (previous, next) {
       if (next == null) return;
       if (identical(next, _ownerToken)) return;
-      if (!_isRunningPhase) return;
+      if (!_isRunningPhase && _phase != TimerPhase.go) return;
       _resetTimer();
     });
 
@@ -322,38 +326,33 @@ class _ExerciseIntervalTimerState()
   }
 
   void _advancePhase(TimerPhase phase) {
-    if (phase == TimerPhase.setup &&
-        widget.planContext.workDuration > Duration.zero) {
-      _startPhase(TimerPhase.work);
+    if (phase == TimerPhase.setup) {
+      if (widget.planContext.workDuration > Duration.zero) {
+        _startPhase(TimerPhase.work);
+        return;
+      }
+      _endWithoutLogging(TimerPhase.go);
       return;
     }
     if (phase == TimerPhase.rest) {
-      _endRestPhase();
+      // The set was logged before rest started.
+      _endWithoutLogging(TimerPhase.complete);
       return;
     }
-    _completeTimer();
+    _completeTimedWork();
   }
 
-  void _completeTimer() {
-    _ticker?.cancel();
-    ref.read(activeExerciseTimerProvider.notifier).release(_ownerToken);
-    setState(() {
-      _phase = TimerPhase.complete;
-      _pausedRemaining = null;
-      _endsAt = null;
-    });
-    _persistence.clear();
+  /// Only a timed work phase running out means the set was performed.
+  void _completeTimedWork() {
+    _endWithoutLogging(TimerPhase.complete);
     unawaited(widget.onCompleted());
   }
 
-  /// Ends a rest phase without logging another set. The set was already
-  /// logged before rest started; rest is a recovery interval, not a
-  /// completion event.
-  void _endRestPhase() {
+  void _endWithoutLogging(TimerPhase endedPhase) {
     _ticker?.cancel();
     ref.read(activeExerciseTimerProvider.notifier).release(_ownerToken);
     setState(() {
-      _phase = TimerPhase.complete;
+      _phase = endedPhase;
       _pausedRemaining = null;
       _endsAt = null;
     });
@@ -423,7 +422,7 @@ class _ExerciseIntervalTimerState()
     TimerPhase.setup => widget.planContext.setupDuration,
     TimerPhase.work => widget.planContext.workDuration,
     TimerPhase.rest => widget.planContext.restDuration,
-    TimerPhase.idle || TimerPhase.complete => Duration.zero,
+    TimerPhase.idle || TimerPhase.go || TimerPhase.complete => Duration.zero,
   };
 
   void _schedulePhaseNotification({

@@ -39,12 +39,12 @@ class const Weight.kilograms(final double kilograms) {
 
   String inputKilograms() => _formatNumber(kilograms);
 
+  /// One decimal at most, dropped when it rounds to zero: a pound value that
+  /// drifted through kilogram storage (114.99) reads `115`, not `115.0`.
   static String _formatNumber(double weight) {
-    final roundedWeight = weight.roundToDouble();
-    if ((weight - roundedWeight).abs() < 0.0001) {
-      return roundedWeight.round().toString();
-    }
-    return weight.toStringAsFixed(1);
+    final String oneDecimal = weight.toStringAsFixed(1);
+    if (!oneDecimal.endsWith('.0')) return oneDecimal;
+    return oneDecimal.substring(0, oneDecimal.length - 2);
   }
 
   @override

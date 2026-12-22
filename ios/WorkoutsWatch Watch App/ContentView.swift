@@ -75,6 +75,13 @@ struct WorkoutActiveView: View {
                     .foregroundColor(.secondary)
             }
             
+            if let healthProblem = workoutManager.healthProblem {
+                Text(healthProblem)
+                    .font(.caption2)
+                    .foregroundColor(.red)
+                    .multilineTextAlignment(.center)
+            }
+
             // Calories
             HStack {
                 Image(systemName: "flame.fill")
@@ -91,7 +98,7 @@ struct WorkoutActiveView: View {
             HStack(spacing: 16) {
                 if workoutManager.isPaused {
                     Button {
-                        workoutManager.resumeWorkout()
+                        workoutManager.resumeWorkout(notifyPhone: true)
                     } label: {
                         Image(systemName: "play.fill")
                             .font(.title3)
@@ -100,7 +107,7 @@ struct WorkoutActiveView: View {
                     .tint(.green)
                 } else {
                     Button {
-                        workoutManager.pauseWorkout()
+                        workoutManager.pauseWorkout(notifyPhone: true)
                     } label: {
                         Image(systemName: "pause.fill")
                             .font(.title3)

@@ -53,17 +53,22 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
   }
 
   Widget _body(WorkoutTemplate template) {
-    return ListView(
+    // Not a ListView: under a SelectionArea it keeps a scrolled-away selection
+    // alive with no position on screen, and selecting again then asserts.
+    return SingleChildScrollView(
       padding: EdgeInsets.symmetric(
         horizontal: ELayout.spaceLg,
         vertical: ELayout.spaceMd,
       ).plusBottomInset(context),
-      children: [
-        _templateHeader(template),
-        ELayout.vSpace.lg,
-        _blocksSection(template),
-        const SizedBox(height: 32),
-      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _templateHeader(template),
+          ELayout.vSpace.lg,
+          _blocksSection(template),
+          const SizedBox(height: 32),
+        ],
+      ),
     );
   }
 

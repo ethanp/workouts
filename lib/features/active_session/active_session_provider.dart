@@ -28,8 +28,14 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
   @override
   Future<Session?> build() async {
     ref.listen(watchCommandStreamProvider, (_, next) {
-      if (next.value == 'workoutStopped' && state.value != null) {
-        complete();
+      if (state.value == null) return;
+      switch (next.value) {
+        case 'workoutStopped':
+          complete();
+        case 'workoutPaused':
+          _recordPause();
+        case 'workoutResumed':
+          _recordResume();
       }
     });
     _followActiveSession();
@@ -43,6 +49,9 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
       final resumableSession = await repository.fetchResumableSession();
       if (resumableSession != null) {
         _log.log('Restored in-progress session ${resumableSession.id}.');
+        _sendWatchCommand(
+          () => _watchBridge.startWatchWorkout(sessionId: resumableSession.id),
+        );
       }
       return resumableSession;
     } catch (error) {
@@ -198,31 +207,49 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
   }
 
   Future<void> pause() async {
+    if (await _recordPause()) {
+      _sendWatchCommand(_watchBridge.pauseWatchWorkout);
+    }
+  }
+
+  Future<void> resume() async {
+    if (await _recordResume()) {
+      _sendWatchCommand(_watchBridge.resumeWatchWorkout);
+    }
+  }
+
+  /// Marks the active session paused in the database, which every device
+  /// follows. Returns false when it was already paused or finished. The Watch
+  /// is not told, so a pause that began on the Watch is not sent back to it.
+  Future<bool> _recordPause() async {
     final activeSession = state.value;
     if (activeSession == null ||
         activeSession.isPaused ||
         activeSession.isComplete) {
-      return;
+      return false;
     }
     final repository = ref.read(sessionRepositoryPowerSyncProvider);
     await repository.pauseSession(activeSession);
-    final updatedSession = await repository.fetchSessionById(activeSession.id);
-    state = AsyncValue.data(updatedSession);
-    _sendWatchCommand(_watchBridge.pauseWatchWorkout);
+    state = AsyncValue.data(
+      await repository.fetchSessionById(activeSession.id),
+    );
+    return true;
   }
 
-  Future<void> resume() async {
+  /// Counterpart of [_recordPause].
+  Future<bool> _recordResume() async {
     final activeSession = state.value;
     if (activeSession == null ||
         !activeSession.isPaused ||
         activeSession.isComplete) {
-      return;
+      return false;
     }
     final repository = ref.read(sessionRepositoryPowerSyncProvider);
     await repository.resumeSession(activeSession);
-    final updatedSession = await repository.fetchSessionById(activeSession.id);
-    state = AsyncValue.data(updatedSession);
-    _sendWatchCommand(_watchBridge.resumeWatchWorkout);
+    state = AsyncValue.data(
+      await repository.fetchSessionById(activeSession.id),
+    );
+    return true;
   }
 
   Future<void> discard() async {

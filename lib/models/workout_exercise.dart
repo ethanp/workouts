@@ -7,6 +7,7 @@ import 'package:workouts/models/exercise_benefit.dart';
 import 'package:workouts/models/exercise_set_metrics.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:uuid/uuid.dart';
+import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/weight.dart';
 
 part 'workout_exercise.freezed.dart';
@@ -245,6 +246,18 @@ abstract class WorkoutExercise with _$WorkoutExercise {
   }
 
   ExerciseSetMetrics get setMetrics => ExerciseSetMetrics(setMetricsStyle);
+
+  MuscleGroup get muscleGroup => MuscleGroup.ofExerciseNamed(name);
+
+  /// Whether every word of [searchText] appears in the name or equipment, in
+  /// any order. Blank text matches.
+  bool matchesSearch(String searchText) {
+    final String searchable = '$name ${equipment ?? ''}'.toLowerCase();
+    return searchText
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .every(searchable.contains);
+  }
 
   bool get supportsAddedWeight => setMetrics.supportsAddedWeight;
 
