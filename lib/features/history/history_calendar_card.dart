@@ -20,7 +20,10 @@ class const HistoryCalendarCard() extends ConsumerWidget {
               onDateSelected: (date) => _showDayDetail(context, date),
               today: ref.watch(currentTimeProvider)(),
               daysMissingHeartRate:
-                  ref.watch(cardioWorkoutsProvider).value?.daysMissingHeartRate ??
+                  ref
+                      .watch(cardioWorkoutsProvider)
+                      .value
+                      ?.daysMissingHeartRate ??
                   const {},
             ),
           ),

@@ -10,6 +10,7 @@ import 'package:workouts/models/cardio_route_point.dart';
 import 'package:workouts/models/cardio_workout.dart';
 import 'package:workouts/models/cardio_workout_event.dart';
 import 'package:workouts/models/cardio_workout_series.dart';
+import 'package:workouts/models/heart_rate_unreadable.dart';
 import 'package:workouts/providers/health_kit_provider.dart';
 import 'package:workouts/services/backend/service_urls.dart';
 import 'package:workouts/services/repositories/cardio_metrics_store.dart';
@@ -30,6 +31,8 @@ Stream<T> _watchRepo<T>(
   }
   return watchFn(CardioRepositoryPowerSync(powerSyncDatabase));
 }
+
+Duration? _neverRetry(int retryCount, Object error) => null;
 
 @riverpod
 Stream<List<CardioWorkout>> cardioWorkouts(Ref ref) => _watchRepo(
@@ -53,6 +56,7 @@ Future<CardioWorkoutSeries> cardioWorkoutSeries(
   if (workout == null || workout.externalWorkoutId.isEmpty) {
     return CardioWorkoutSeries.empty;
   }
+  await ref.watch(healthKitPermissionProvider.future);
   final healthKitSeries = await ref
       .read(healthKitBridgeProvider)
       .fetchCardioWorkoutSeries(
@@ -93,7 +97,13 @@ Future<List<CardioRoutePoint>> cardioRoutePoints(
     (await ref.watch(cardioWorkoutSeriesProvider(workoutId).future))
         .routePoints;
 
-@riverpod
+/// Read from Apple Health on this device each time; only the zone minutes are
+/// stored and synced. Reads again whenever Health access has been asked for.
+///
+/// Throws [HeartRateUnreadable] when Apple Health cannot be asked. Never
+/// retried by itself: Riverpod's default would show a spinner for the 38
+/// seconds of its ten retries before the reason.
+@Riverpod(retry: _neverRetry)
 Future<List<CardioHeartRateSample>> cardioHeartRateSamples(
   Ref ref,
   String workoutId,
@@ -103,6 +113,7 @@ Future<List<CardioHeartRateSample>> cardioHeartRateSamples(
   final workout = await CardioRepositoryPowerSync(powerSyncDatabase)
       .getWorkout(workoutId);
   if (workout == null || workout.externalWorkoutId.isEmpty) return const [];
+  await ref.watch(healthKitPermissionProvider.future);
   final expandedHeartRate = await ref
       .read(healthKitBridgeProvider)
       .fetchCardioHeartRateForZones(

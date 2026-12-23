@@ -35,7 +35,7 @@ class _BestSetChartState() extends State<BestSetChart> {
         Text(
           '${shown.performedAt.monthDayCaption} · '
           '${shown.bestSet.label(widget.move.unit)}',
-          style: EText.caption,
+          style: EText.caption.inChartFont,
         ),
         SizedBox(height: BestSetChart._height, child: _chart()),
       ],

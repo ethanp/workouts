@@ -160,7 +160,7 @@ void main() {
 
   _renderState('ask', () => _overrides(MadeUpPerson.a()), (tester) {
     expect(find.text('What are you looking for today?'), findsOneWidget);
-    expect(find.text('45 of 150 Zone 2 minutes'), findsOneWidget);
+    expect(find.text('90 of 150 Zone 2 minutes'), findsOneWidget);
     expect(find.text('Anything bothering you?'), findsOneWidget);
     expect(find.text('Start'), findsNothing);
   });

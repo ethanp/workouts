@@ -101,6 +101,48 @@ void main() {
     expect(await setCount(), 2);
   });
 
+  test('Finish tapped late ends the session at its last set', () async {
+    await openSession('late', startedAt: hoursAgo(6), loggedSets: 1);
+    Future<DateTime> endWithLastSetAt(num hours) async {
+      await database.execute('UPDATE session_set_logs SET logged_at = ?', [
+        hoursAgo(hours).toIso8601String(),
+      ]);
+      return LeftOpenSessions(database)
+          .endWhenFinishedAt(now, sessionId: 'late');
+    }
+
+    expect(await endWithLastSetAt(5), hoursAgo(5));
+    expect(await endWithLastSetAt(1), now);
+    expect(await endWithLastSetAt(0.1), now);
+  });
+
+  test('Finish ends the session now when no set has a time', () async {
+    await openSession('untimed', startedAt: hoursAgo(6), loggedSets: 1);
+
+    expect(
+      await LeftOpenSessions(database)
+          .endWhenFinishedAt(now, sessionId: 'untimed'),
+      now,
+    );
+  });
+
+  test('a pause after the last set does not shorten the session', () async {
+    await openSession(
+      'paused later',
+      startedAt: hoursAgo(30),
+      lastChangedAt: hoursAgo(20),
+      pausedSeconds: 5 * 60 * 60,
+      loggedSets: 1,
+    );
+    await database.execute('UPDATE session_set_logs SET logged_at = ?', [
+      hoursAgo(29).toIso8601String(),
+    ]);
+
+    await settle();
+
+    expect((await session('paused later'))!['duration_seconds'], 60 * 60);
+  });
+
   test('the last set ends the session, however late it was changed', () async {
     await openSession(
       'closed later',

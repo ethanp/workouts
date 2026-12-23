@@ -190,8 +190,8 @@ class _EditSessionDurationSheetState()
       final repository = ref.read(sessionRepositoryPowerSyncProvider);
       await repository.updateSessionDuration(widget.session.id, _duration);
       if (navigator.canPop()) navigator.pop();
-    } catch (error) {
-      errorBus.add('Update session duration: $error');
+    } catch (error, stackTrace) {
+      errorBus.add(AppError('Update session duration', error, stackTrace));
       if (mounted) setState(() => _saving = false);
     }
   }

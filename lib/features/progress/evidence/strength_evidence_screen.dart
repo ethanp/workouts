@@ -81,7 +81,10 @@ class const StrengthEvidenceScreen() extends StatelessWidget {
           Wrap(
             spacing: ELayout.spaceXl,
             children: [
-              _bestSet('Best, 4 weeks before', best(move.bestInFourWeeksBefore)),
+              _bestSet(
+                'Best, 4 weeks before',
+                best(move.bestInFourWeeksBefore),
+              ),
               _bestSet('Best, last 4 weeks', best(move.bestInLastFourWeeks)),
             ],
           ),

@@ -9,6 +9,7 @@ class const SessionSummaryCard({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final finishedAt = session.completedAt ?? session.startedAt;
     return Container(
       padding: const EdgeInsets.all(ELayout.spaceLg),
       decoration: BoxDecoration(
@@ -32,7 +33,9 @@ class const SessionSummaryCard({
           _summaryRow(
             icon: Icons.calendar_today,
             label: 'Completed',
-            value: (session.completedAt ?? session.startedAt).dateAtTime,
+            value:
+                '${finishedAt.relativeDayOrDate} at '
+                '${finishedAt.clockTime()}',
           ),
           if (session.feeling?.isNotEmpty ?? false) ...[
             ELayout.vSpace.sm,
@@ -65,7 +68,12 @@ class const SessionSummaryCard({
           'Duration: ',
           style: EText.body.medium.copyWith(color: EColors.textTertiary),
         ),
-        Text(_durationText(session.duration), style: EText.body.medium),
+        Flexible(
+          child: Text(
+            _durationText(session.duration),
+            style: EText.body.medium,
+          ),
+        ),
         if (onEditDuration != null) ...[
           ELayout.hSpace.md,
           TextButton.icon(
@@ -95,14 +103,20 @@ class const SessionSummaryCard({
     required String value,
   }) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 20, color: EColors.textTertiary),
+        // One text line tall, so the icon centers on the first line when the
+        // value wraps.
+        SizedBox(
+          height: EText.body.medium.fontSize! * EText.body.medium.height!,
+          child: Icon(icon, size: 20, color: EColors.textTertiary),
+        ),
         ELayout.hSpace.sm,
         Text(
           '$label: ',
           style: EText.body.medium.copyWith(color: EColors.textTertiary),
         ),
-        Text(value, style: EText.body.medium),
+        Expanded(child: Text(value, style: EText.body.medium)),
       ],
     );
   }

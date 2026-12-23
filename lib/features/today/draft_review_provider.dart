@@ -3,9 +3,11 @@ import 'package:ethan_utils/ethan_utils.dart';
 import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:workouts/features/active_session/active_session_provider.dart';
+import 'package:workouts/features/today/draft_update.dart';
 import 'package:workouts/features/today/session_draft.dart';
 import 'package:workouts/features/workout_generation/chosen_place_store.dart';
 import 'package:workouts/features/workout_generation/workout_generation_provider.dart';
+import 'package:workouts/providers/exercise_cues_provider.dart';
 import 'package:workouts/models/llm_workout_option.dart';
 import 'package:workouts/models/today_workout_reference.dart';
 import 'package:workouts/models/weight.dart';
@@ -13,6 +15,7 @@ import 'package:workouts/models/workout_block.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/models/workout_template.dart';
 import 'package:workouts/services/context_builder.dart';
+import 'package:workouts/services/llm/llm_errors.dart';
 import 'package:workouts/services/llm/llm_service.dart';
 import 'package:workouts/services/repositories/templates/template_repository_powersync.dart';
 
@@ -27,10 +30,42 @@ class const DraftReview({
   final Map<DraftPosition, DraftMark> marks = const {},
   final List<String> removed = const [],
   final bool canUndo = false,
-  final bool isUpdating = false,
 
-  /// One line on why the last update in words failed.
-  final String? failure,
+  /// The coach's new sentence on why the plan fits, when the last change
+  /// brought one.
+  final String? reason,
+
+  /// The last change as it was saved, for showing it until today's plan has
+  /// been read back from the database.
+  final SavedChange? justSaved,
+
+  /// The change in words under way; null when there is none.
+  final DraftUpdate? update,
+
+  /// The last change in words, when it was not made and not dismissed.
+  final DraftUpdateFailure? failure,
+}) {
+  bool get isUpdating => update != null;
+
+  /// The same review of the same plan, with an update under way, one that
+  /// failed, or neither.
+  DraftReview _with({DraftUpdate? update, DraftUpdateFailure? failure}) =>
+      DraftReview(
+        templateId: templateId,
+        marks: marks,
+        removed: removed,
+        canUndo: canUndo,
+        reason: reason,
+        justSaved: justSaved,
+        update: update,
+        failure: failure,
+      );
+}
+
+/// Today's plan just before and just after a change.
+class const SavedChange({
+  required final WorkoutTemplate before,
+  required final WorkoutTemplate after,
 });
 
 /// Today's stored draft and the request behind it.
@@ -43,6 +78,7 @@ class const _StoredDraft(
 class const _Earlier(
   final String changedTemplateId,
   final WorkoutTemplate template,
+  final String reason,
 );
 
 /// Changes today's draft, by hand or in words, and remembers how to undo it.
@@ -83,10 +119,16 @@ class DraftReviewNotifier() extends _$DraftReviewNotifier {
         expecting: exerciseName,
       );
 
-  Future<void> add(int blockIndex, WorkoutExercise picked) => _editByHand(
-    (draft, context) =>
-        draft.withAdded(blockIndex, picked, _startingLoad(context, picked)),
-  );
+  /// Adds [picked] planned as it was last time, at today's starting load.
+  Future<void> add(int blockIndex, WorkoutExercise picked) async {
+    final planned =
+        await ref.read(libraryExerciseStoreProvider)?.withUsualSets(picked) ??
+        picked;
+    await _editByHand(
+      (draft, context) =>
+          draft.withAdded(blockIndex, planned, _startingLoad(context, picked)),
+    );
+  }
 
   Future<void> swap(
     DraftPosition position,
@@ -111,13 +153,15 @@ class DraftReviewNotifier() extends _$DraftReviewNotifier {
     final repository = ref.read(templateRepositoryPowerSyncProvider);
     final before = earlier!.template;
     if (before.isFromRequest) {
-      if (!await repository.saveTodaysDraft(before)) return;
+      if (!await repository.saveTodaysDraft(before, reason: earlier.reason)) {
+        return;
+      }
     } else {
       // Pointing today back at the library template drops the copy.
       await repository.chooseTodaysWorkout(
         before.id,
         request: stored.reference.request,
-        reason: stored.reference.reason,
+        reason: earlier.reason,
       );
     }
     _earlier.removeLast();
@@ -138,8 +182,10 @@ class DraftReviewNotifier() extends _$DraftReviewNotifier {
   void cancelUpdate() {
     _activeClient?.close();
     _activeClient = null;
-    state = DraftReview(templateId: state.templateId, canUndo: state.canUndo);
+    state = state._with();
   }
+
+  void dismissFailure() => state = state._with(update: state.update);
 
   /// Called when the session starts: nothing is left to review.
   void finishReview() {
@@ -152,11 +198,8 @@ class DraftReviewNotifier() extends _$DraftReviewNotifier {
     if (words.trim().isEmpty || state.isUpdating) return false;
     final client = http.Client();
     _activeClient = client;
-    state = DraftReview(
-      templateId: state.templateId,
-      canUndo: state.canUndo,
-      isUpdating: true,
-    );
+    var update = DraftUpdate(words: words.trim(), startedAt: DateTime.now());
+    state = state._with(update: update);
     try {
       await _queue;
       final stored = await _todaysDraft();
@@ -168,16 +211,79 @@ class DraftReviewNotifier() extends _$DraftReviewNotifier {
         throw StateError('That exercise is no longer in the draft.');
       }
       if (!identical(_activeClient, client)) return false;
-      var changes = await ref
-          .read(llmServiceProvider)
-          .reviseSession(
-            context: single == null ? context : context.about(single.name),
-            draft: single == null
-                ? stored.template
-                : _onlyExercise(stored.template, only!),
-            httpClient: client,
+      if (single != null) {
+        update = DraftUpdate(
+          words: '${single.name}: ${update.words}',
+          startedAt: update.startedAt,
+        );
+        state = state._with(update: update);
+      }
+      final about = single == null ? context : context.about(single.name);
+
+      Future<SessionDraft> coachsChange({String? rejection}) async {
+        final replies = ref
+            .read(llmServiceProvider)
+            .reviseSession(
+              context: about,
+              draft: single == null
+                  ? stored.template
+                  : _onlyExercise(stored.template, only!),
+              httpClient: client,
+              rejection: rejection,
+            );
+        SessionDraft? preview;
+        await for (final reply in replies) {
+          if (!identical(_activeClient, client)) {
+            throw StateError('The change was cancelled.');
+          }
+          final changes = only == null
+              ? reply.changes
+              : _aimedAt(draft.rowOf(only), reply.changes);
+          final int? row = only == null || reply.rowUnderway == null
+              ? reply.rowUnderway
+              : draft.rowOf(only);
+          try {
+            preview = draft.revised(changes, context: about);
+          } on LlmException {
+            // Half an answer may not stand on its own yet; a whole one must.
+            if (reply.isComplete) rethrow;
+          }
+          state = state._with(
+            update: DraftUpdate(
+              words: update.words,
+              startedAt: update.startedAt,
+              isSecondTry: rejection != null,
+              step: reply.isComplete
+                  ? DraftUpdateStep.checking
+                  : DraftUpdateStep.changing,
+              preview: preview,
+              positionUnderway: row == null
+                  ? null
+                  : (preview ?? draft).positionOfRow(row),
+            ),
           );
-      if (only != null) changes = _aimedAt(draft.rowOf(only), changes);
+          if (reply.isComplete) return preview!;
+        }
+        throw LlmException('The reply ended early.');
+      }
+
+      SessionDraft changed;
+      try {
+        changed = await coachsChange();
+      } on LlmException catch (unusable) {
+        if (unusable is LlmRequestException) rethrow;
+        if (!identical(_activeClient, client)) return false;
+        // Told what was wrong, the coach nearly always gets it right.
+        _log.warn('Asking for the change again: $unusable');
+        state = state._with(
+          update: DraftUpdate(
+            words: update.words,
+            startedAt: update.startedAt,
+            isSecondTry: true,
+          ),
+        );
+        changed = await coachsChange(rejection: unusable.message);
+      }
       await _enqueued(() async {
         if (!identical(_activeClient, client)) return;
         final current = await _todaysDraft();
@@ -185,24 +291,21 @@ class DraftReviewNotifier() extends _$DraftReviewNotifier {
           throw StateError('The draft changed while updating.');
         }
         // Persisting ends the update.
-        final saved = await _persist(
-          current!,
-          SessionDraft(current.template).revised(
-            changes,
-            context: single == null ? context : context.about(single.name),
-          ),
-        );
+        final saved = await _persist(current!, changed);
         if (!saved) throw StateError('The draft can no longer be changed.');
       });
     } catch (error, stackTrace) {
       // Cancelling closes the client, which surfaces here as an error.
       if (!identical(_activeClient, client)) return false;
       _log.error('Draft change failed: $error', null, stackTrace);
-      state = DraftReview(
-        templateId: state.templateId,
-        canUndo: state.canUndo,
-        failure: error.asPlainLine('The coach could not make that change.'),
+      state = state._with(
+        failure: DraftUpdateFailure(
+          words: update.words,
+          message: error.asPlainLine('The coach could not make that change.'),
+        ),
       );
+    } finally {
+      client.close();
     }
     if (!identical(_activeClient, client)) return false;
     _activeClient = null;
@@ -215,6 +318,7 @@ class DraftReviewNotifier() extends _$DraftReviewNotifier {
     for (final change in changes)
       ?switch (change) {
         ReplaceRow(row: 1, :final exercise) => ReplaceRow(row, exercise),
+        AdjustRow(row: 1, :final patch) => AdjustRow(row, patch),
         RemoveRow(row: 1) => RemoveRow(row),
         AddRow(:final exercise) => AddRow(row, exercise),
         _ => null,
@@ -255,31 +359,35 @@ class DraftReviewNotifier() extends _$DraftReviewNotifier {
     // A started session is no longer a draft.
     if (ref.read(activeSessionProvider).value != null) return false;
     final repository = ref.read(templateRepositoryPowerSyncProvider);
-    final String savedId;
+    final reason = changed.reason ?? stored.reference.reason;
+    final WorkoutTemplate saved;
     if (stored.template.isFromRequest) {
-      if (!await repository.saveTodaysDraft(changed.template)) return false;
-      savedId = changed.template.id;
+      if (!await repository.saveTodaysDraft(changed.template, reason: reason)) {
+        return false;
+      }
+      saved = changed.template;
     } else {
-      final copy = await repository.createTodaysWorkout(
+      saved = await repository.createTodaysWorkout(
         template: changed.copyForToday(),
         request: stored.reference.request,
-        reason: stored.reference.reason,
+        reason: reason,
       );
-      savedId = copy.id;
     }
     if (_earlier.lastOrNull?.changedTemplateId != stored.template.id) {
       _earlier.clear();
     }
-    _earlier.add(_Earlier(savedId, stored.template));
+    _earlier.add(_Earlier(saved.id, stored.template, stored.reference.reason));
     // Undo entries follow the plan into its copy.
     for (final (index, earlier) in _earlier.indexed) {
-      _earlier[index] = _Earlier(savedId, earlier.template);
+      _earlier[index] = _Earlier(saved.id, earlier.template, earlier.reason);
     }
     state = DraftReview(
-      templateId: savedId,
+      templateId: saved.id,
       marks: changed.marks,
       removed: changed.removed,
       canUndo: true,
+      reason: changed.reason,
+      justSaved: SavedChange(before: stored.template, after: saved),
     );
     return true;
   }

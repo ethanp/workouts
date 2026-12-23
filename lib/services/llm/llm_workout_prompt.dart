@@ -32,6 +32,8 @@ For main lifts that have a suggested load, use it for the working sets, or go li
 
 If the person is coming back after time away, make it a gentle restart with less volume and load. Do not mention missing, failing, falling behind or starting over.
 
+The aim is to keep healthy movement and a positive attitude, not to follow rules. Easy and hard work both count. Never call an exercise, effort, heart-rate zone or day good or bad, and never scold.
+
 `title` names the session after its main work only, never after something that is just in the warm-up, the cooldown or one small accessory.
 
 `reason` is one sentence, the way a friend would say it: what they asked, then how this plan fits it, at most about 20 words. No general health talk. No names of categories or kinds of training, and never "due for attention".
@@ -104,33 +106,51 @@ $_exerciseValues
   String _midSentence(TrainingKind kind) => 'y${kind.dueSentence.substring(1)}';
 
   String buildRevisionSystemPrompt() {
-    return '''You change a draft workout exactly as the person asks, and change nothing else.
+    return '''Change a draft workout exactly as asked, and nothing else. Reply in JSON: {"edits": [ ... ]}. Rows and their numbers are those of the draft shown. Give edits only for rows that change; a row you leave out stays as it is.
 
-Reply in JSON: {"edits": [ ... ]}. List only what the change asks for; every row you do not list stays as it is. Row numbers are those of the draft as shown. The edits are:
-- {"action": "replace", "row": 3, "exercise": {...}} for new numbers or a different exercise in that row
-- {"action": "remove", "row": 2}
+A change can be about one number or about the whole session. When it asks for a different focus ("less strength, more balance"), change as many rows as it takes for the session to clearly have that focus, across everything it names, and keep about the same total minutes unless it says otherwise. Give each new exercise its own `plannedSets` and `restSeconds`. When it states a length, make the blocks add up to it: each block's minutes are shown, a set takes its seconds or 4 seconds a rep plus its rest, each-side sets count double, and every exercise needs 30 seconds to set up. To get much shorter, remove rows, keeping what the session is mainly for. Never claim a length in the title or reason. What the person first asked for, soreness included, still holds unless the change says otherwise.
+
+- {"action": "adjust", "row": 3, "changes": {...}} for new numbers on the same exercise. Put in `changes` ONLY what the change asks to alter: sets, reps, durationSeconds, weightKg, restSeconds, eachSide. Warm-up sets are left alone. To alter one working set: {"action": "adjust", "row": 3, "set": "last", "changes": {"reps": 8}} ("set" may also be its number). Only for ramps or warm-ups, give every set as `plannedSets` instead.
+- {"action": "replace", "row": 3, "exercise": {...}} only for a DIFFERENT exercise. Leave out `plannedSets` and `restSeconds` to keep the row's.
 - {"action": "add", "afterRow": 4, "exercise": {...}} (0 puts it first)
+- {"action": "remove", "row": 2}
 - {"action": "move", "row": 5, "afterRow": 1}
 - {"action": "rounds", "row": 3, "rounds": 2} repeats that row's whole block
+- {"action": "blockTitle", "row": 3, "title": "Balance practice"} renames that row's block. Give it whenever the edits leave a block title that no longer describes its exercises.
+- {"action": "session", "title": "...", "reason": "..."} only when the edits leave the session's title or reason untrue. `title` names the main work. `reason` is one friendly sentence of at most about 20 words: what they asked, then how the plan fits it.
 
-An exercise is {"name", "prescription", "modality", "setMetricsStyle", "isUnilateral", "trainingKind", "looksAfter" (a list), "plannedSets": [{"type": "warmup" or "working", "reps", "durationSeconds", "weightKg"}], "restSeconds"}. Always give every set in `plannedSets`. For new numbers on the same exercise keep its name, and copy every number the change does not ask to alter, loads included. Suggested loads are only for exercises you add.
+An exercise is {"name", "modality", "setMetricsStyle", "isUnilateral", "trainingKind", "looksAfter" (a list), "plannedSets": [{"type": "warmup" or "working", "reps", "durationSeconds", "weightKg"}], "restSeconds"}. Use an exact library name when one fits, else Title Case.
 
 $_exerciseValues
 
-Use an exact library name when one fits; otherwise name it in Title Case. Never add cardio, Zone 2, a cooldown after cardio, or a sauna. Never include what the hard exclusions rule out. A load the person states is used as stated.''';
+Never add cardio, Zone 2, a cooldown after cardio, or a sauna, nor anything the hard exclusions rule out. A load the person states is used as stated.''';
   }
 
-  String buildRevisionPrompt(WorkoutContext context, WorkoutTemplate draft) {
+  /// [rejection] says why the reply before this one could not be used.
+  String buildRevisionPrompt(
+    WorkoutContext context,
+    WorkoutTemplate draft, {
+    String? rejection,
+  }) {
     final buffer = StringBuffer();
     _appendSection(buffer, 'Change to make', [context.request.words.trim()]);
+    _appendSection(buffer, 'Session', [
+      '${draft.name}, about ${draft.minutes} minutes',
+      if (draft.request case final request?) 'First asked for: $request',
+    ]);
     var row = 0;
+    final rowCount = [for (final block in draft.blocks) ...block.exercises]
+        .length;
     _appendSection(buffer, 'Draft', [
+      'Rows 1 to $rowCount. These numbers never shift while you edit; anything '
+          'beyond them is an `add`.',
       for (final block in draft.blocks) ...[
-        '### ${block.title}${block.rounds > 1 ? ', ${block.rounds} rounds' : ''}',
+        '### ${block.title}, ${block.targetDuration.inMinutes} min${block.rounds > 1 ? ', ${block.rounds} rounds' : ''}',
         for (final exercise in block.exercises)
           '${++row}. ${exercise.name}: '
               '${jsonEncode([for (final set in exercise.plannedSets) set.toJson()])}'
-              '${exercise.restDuration == null ? '' : ', rest ${exercise.restDuration!.inSeconds} s'}',
+              '${exercise.restDuration == null ? '' : ', rest ${exercise.restDuration!.inSeconds} s'}'
+              '${exercise.isUnilateral ? ', each side' : ''}',
       ],
     ]);
     _appendSection(buffer, 'Hard exclusions', _exclusions(context));
@@ -145,6 +165,12 @@ Use an exact library name when one fits; otherwise name it in Title Case. Never 
     );
     _appendSection(buffer, 'Suggested loads', _loads(context));
     _appendSection(buffer, 'My exercise library', _library(context));
+    if (rejection != null) {
+      _appendSection(buffer, 'Your last reply could not be used', [
+        rejection,
+        'Reply again with the whole list of edits, without that problem.',
+      ]);
+    }
     return buffer.toString();
   }
 

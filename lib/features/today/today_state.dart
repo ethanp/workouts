@@ -131,6 +131,16 @@ class const TodayReady(
     );
   }
 
+  /// The same day with [template] as its plan. [reason] null keeps this one's.
+  /// Lifts new to [template] have no history line.
+  TodayReady showing(WorkoutTemplate template, {String? reason}) => TodayReady(
+    history,
+    template: template,
+    request: request,
+    reason: reason ?? this.reason,
+    mainLifts: mainLifts,
+  );
+
   static MainLift? _mainLift(
     WorkoutContext context,
     WorkoutExercise exercise, {

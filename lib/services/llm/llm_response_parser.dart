@@ -67,15 +67,13 @@ class const LlmResponseParser() {
     return session.copyWith(blocks: blocks);
   }
 
+  /// The changes in [reply], the coach's own words `{"edits": [ ... ]}`.
   /// Cardio and sauna work are left out.
   ///
   /// Throws [LlmException] when no change is left, or when any cannot be
   /// read: part of what was asked must not pass for all of it.
-  List<DraftChange> parseDraftChanges(String body) {
-    final parsed = _jsonObjectFromText(
-      _messageContent(body),
-      'LLM draft changes',
-    );
+  List<DraftChange> parseDraftChanges(String reply) {
+    final parsed = _jsonObjectFromText(reply, 'LLM draft changes');
     final changes = [
       for (final edit in parsed['edits'] as List<dynamic>? ?? const [])
         if (jsonMapFromObject(edit) case final fields?) ?_draftChange(fields),
@@ -88,14 +86,25 @@ class const LlmResponseParser() {
     final row = (fields['row'] as num?)?.toInt();
     final afterRow = (fields['afterRow'] as num?)?.toInt();
     final LlmExercise? exercise;
+    final ExercisePatch? patch;
     try {
       final proposed = jsonMapFromObject(fields['exercise']);
-      exercise = proposed == null ? null : LlmExercise.fromJson(proposed);
+      // A replacement may leave out what the row keeps.
+      exercise = proposed == null
+          ? null
+          : LlmExercise.fromJson({'prescription': '', ...proposed});
+      patch = fields['action'] == 'adjust'
+          ? ExercisePatch.fromJson(
+              jsonMapFromObject(fields['changes']),
+              set: fields['set'],
+            )
+          : null;
     } catch (error) {
-      throw LlmException('Could not read a changed exercise: $error');
+      throw LlmException('Could not read a change: $error');
     }
     if (exercise?.isCardioOrSauna ?? false) return null;
     return switch (fields['action']) {
+      'adjust' when row != null && patch != null => AdjustRow(row, patch),
       'replace' when row != null && exercise != null => ReplaceRow(
         row,
         exercise,
@@ -105,6 +114,12 @@ class const LlmResponseParser() {
         afterRow,
         exercise,
       ),
+      'blockTitle' when row != null && _words(fields['title']) != null =>
+        RenameBlock(row, _words(fields['title'])!),
+      'session' => DescribeSession(
+        title: _words(fields['title']),
+        reason: _words(fields['reason']),
+      ),
       'move' when row != null && afterRow != null => MoveRow(row, afterRow),
       'rounds' when row != null && fields['rounds'] is num => RepeatBlock(
         row,
@@ -113,6 +128,10 @@ class const LlmResponseParser() {
       _ => throw LlmException('Could not read a change: $fields'),
     };
   }
+
+  /// Null for anything but text that says something.
+  String? _words(Object? given) =>
+      given is String && given.trim().isNotEmpty ? given.trim() : null;
 
   TrainingInfluence parseInfluenceResponse(
     String body, {

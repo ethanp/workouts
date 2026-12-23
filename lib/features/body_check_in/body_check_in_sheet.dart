@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/body_check_in.dart';
+import 'package:workouts/providers/current_time_provider.dart';
 import 'package:workouts/services/repositories/body_check_ins_repository.dart';
 
 const _uuid = Uuid();
@@ -228,15 +229,15 @@ class _BodyCheckInQuestionState() extends ConsumerState<BodyCheckInQuestion> {
   Future<void> _save(List<BodyComplaint> complaints) async {
     final checkIn = BodyCheckIn(
       id: _checkInId,
-      recordedAt: DateTime.now(),
+      recordedAt: ref.read(currentTimeProvider)(),
       sessionId: widget.sessionId,
       complaints: complaints,
     );
     setState(() => _isSaving = true);
     try {
       await ref.read(bodyCheckInsRepositoryProvider).save(checkIn);
-    } catch (error) {
-      errorBus.add('Save check-in: $error');
+    } catch (error, stackTrace) {
+      errorBus.add(AppError('Save check-in', error, stackTrace));
       if (mounted) setState(() => _isSaving = false);
       return;
     }

@@ -18,8 +18,6 @@ const _kFullGoalSeconds = 150 * 60;
 /// Stacked weekly bar chart showing time in each of the 5 HR zones.
 ///
 /// Bar height encodes total zone volume; color segments encode zone split.
-/// Both are simultaneously visible, so a polarized week (lots of blue/green
-/// and red, little amber) is visually distinct from a gray-zone-heavy week.
 ///
 /// Expand Inspect to pin a week — the latest visible week starts selected —
 /// then tap or drag the bars to move it.
@@ -328,7 +326,7 @@ class _PolarizationChartState() extends State<PolarizationChart> {
           // Backed, so a bar behind a goal does not strike its name through.
           ColoredBox(
             color: EColors.backgroundLift.withValues(alpha: 0.9),
-            child: Text(label, style: EText.body.tiny.copyWith(color: color)),
+            child: Text(label, style: EText.body.tiny.inChartFont.copyWith(color: color)),
           ),
           Container(height: 1, color: color.withValues(alpha: 0.35)),
         ],
@@ -417,10 +415,8 @@ class _PolarizationChartState() extends State<PolarizationChart> {
     );
   }
 
-  Widget _unknownMark() => Text(
-    '?',
-    style: EText.caption.copyWith(color: EColors.textTertiary),
-  );
+  Widget _unknownMark() =>
+      Text('?', style: EText.caption.inChartFont.copyWith(color: EColors.textTertiary));
 
   Widget _zoneSegment(
     int seconds,
@@ -532,7 +528,7 @@ class _PolarizationChartState() extends State<PolarizationChart> {
   }
 
   TextStyle _weekLabelStyle(WeekZoneData week) {
-    return EText.body.tiny.copyWith(
+    return EText.body.tiny.inChartFont.copyWith(
       color: week.isCurrent ? EColors.accent : EColors.textMuted,
       fontWeight: week.isCurrent ? FontWeight.w600 : FontWeight.normal,
     );

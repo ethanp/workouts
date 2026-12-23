@@ -19,7 +19,7 @@ class const PolarizationScrubDetailPanel({required final WeekZoneData? week})
       children: [
         Text(
           'Week of ${week.label}',
-          style: EText.caption.copyWith(
+          style: EText.caption.inChartFont.copyWith(
             color: EColors.textTertiary,
             fontWeight: FontWeight.w600,
           ),
@@ -62,7 +62,7 @@ class const PolarizationScrubDetailPanel({required final WeekZoneData? week})
       children: [
         Text(
           'Week of ${week.label}',
-          style: EText.caption.copyWith(
+          style: EText.caption.inChartFont.copyWith(
             color: EColors.textTertiary,
             fontWeight: FontWeight.w600,
           ),
@@ -71,7 +71,7 @@ class const PolarizationScrubDetailPanel({required final WeekZoneData? week})
         Text(
           '· Total zone time: ${week.lacksHeartRate ? 'at least ' : ''}'
           '${formatPolarizationMinutes(totalMinutes)}',
-          style: EText.caption.copyWith(color: EColors.textMuted),
+          style: EText.caption.inChartFont.copyWith(color: EColors.textMuted),
         ),
       ],
     );
@@ -107,11 +107,11 @@ class const PolarizationScrubDetailPanel({required final WeekZoneData? week})
         children: [
           Text(
             label,
-            style: EText.caption.copyWith(color: EColors.textTertiary),
+            style: EText.caption.inChartFont.copyWith(color: EColors.textTertiary),
           ),
           Text(
             range,
-            style: EText.body.tiny.copyWith(color: EColors.textMuted),
+            style: EText.body.tiny.inChartFont.copyWith(color: EColors.textMuted),
           ),
         ],
       ),
@@ -148,7 +148,7 @@ class const PolarizationScrubDetailPanel({required final WeekZoneData? week})
       child: Text(
         '$percent%',
         textAlign: TextAlign.right,
-        style: EText.caption.copyWith(color: EColors.textTertiary),
+        style: EText.caption.inChartFont.copyWith(color: EColors.textTertiary),
       ),
     );
   }
@@ -159,7 +159,7 @@ class const PolarizationScrubDetailPanel({required final WeekZoneData? week})
       child: Text(
         formatPolarizationMinutes(minutes),
         textAlign: TextAlign.right,
-        style: EText.caption.copyWith(color: EColors.textMuted),
+        style: EText.caption.inChartFont.copyWith(color: EColors.textMuted),
       ),
     );
   }

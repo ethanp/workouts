@@ -61,8 +61,7 @@ class _ExerciseEditSheetState() extends State<ExerciseEditSheet> {
           top: Radius.circular(ELayout.radiusXl),
         ),
       ),
-      child: SingleChildScrollView(
-        padding: ELayout.pagePadding.plusBottomInset(context),
+      child: EPageScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

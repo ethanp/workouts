@@ -118,7 +118,7 @@ class const BackgroundNoteRow({
         note.category.displayName,
         style: EText.body.tiny.copyWith(
           color: categoryColor,
-          fontWeight: FontWeight.w500,
+          fontWeight: EText.emphasisWeight,
         ),
       ),
     );

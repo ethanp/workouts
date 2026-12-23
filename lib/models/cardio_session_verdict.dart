@@ -4,9 +4,9 @@ import 'package:workouts/models/distance_bucket.dart';
 import 'package:workouts/models/hr_zone_time.dart';
 
 enum CardioAerobicJob({required this.label}) {
-  easyAerobic(label: 'Easy aerobic'),
-  steadyAerobic(label: 'Steady aerobic'),
-  hardAerobic(label: 'Hard aerobic'),
+  easyAerobic(label: 'Easy cardio'),
+  steadyAerobic(label: 'Steady cardio'),
+  hardAerobic(label: 'Hard cardio'),
   unknown(label: 'Cardio');
 
   final String label;

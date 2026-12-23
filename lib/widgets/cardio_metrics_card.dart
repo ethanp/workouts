@@ -67,7 +67,7 @@ class const CardioMetricsHeader({
       ELayout.hSpace.xs,
       Text(
         '${showLatest ? '${bpmValues.last} bpm · ' : ''}Avg $avg · Max $max',
-        style: EText.caption.copyWith(color: EColors.textTertiary),
+        style: EText.caption.inChartFont.copyWith(color: EColors.textTertiary),
       ),
     ];
   }
@@ -94,7 +94,7 @@ class const CardioMetricsHeader({
         ELayout.hSpace.xs,
         Text(
           'Avg ${_mphCaption(avgKmh)} · Max ${_mphCaption(maxKmh)}',
-          style: EText.caption.copyWith(color: EColors.textTertiary),
+          style: EText.caption.inChartFont.copyWith(color: EColors.textTertiary),
         ),
       ],
     );

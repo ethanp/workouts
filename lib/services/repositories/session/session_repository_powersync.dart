@@ -78,12 +78,14 @@ class SessionRepositoryPowerSync(
   Future<List<Session>> getSessionsForDate(DateTime localDate) =>
       _sessionHydrator.getSessionsForDate(localDate);
 
+  /// Ends the session as of [LeftOpenSessions.endWhenFinishedAt].
   Future<void> completeSession(
     Session session, {
     String? notes,
     String? feeling,
   }) async {
-    final completedAt = DateTime.now();
+    final completedAt = await LeftOpenSessions(_powerSync)
+        .endWhenFinishedAt(DateTime.now(), sessionId: session.id);
     await _writeCompletion(
       _powerSync,
       sessionId: session.id,
@@ -106,7 +108,9 @@ class SessionRepositoryPowerSync(
     required DateTime? pausedAt,
     required Duration totalPaused,
   }) {
-    var activeDuration = endedAt.difference(startedAt) - totalPaused;
+    var activeDuration = endedAt.difference(startedAt);
+    // Pauses longer than the session itself came after [endedAt].
+    if (totalPaused <= activeDuration) activeDuration -= totalPaused;
     if (pausedAt != null && pausedAt.isBefore(endedAt)) {
       activeDuration -= endedAt.difference(pausedAt);
     }
@@ -316,6 +320,35 @@ class SessionRepositoryPowerSync(
 class LeftOpenSessions(final SqliteConnection _powerSync) {
   /// A session changed within this long may still be running somewhere.
   static const resumableWindow = Duration(hours: 12);
+
+  /// Finished within this long of its last set, a session was still going: a
+  /// stretch, or a block whose sets are not logged.
+  static const longestUnloggedEnding = Duration(hours: 1);
+
+  /// When a session really ended if Finish is tapped at [finishedAt]: then, or
+  /// at its last logged set when that is more than [longestUnloggedEnding]
+  /// earlier, because the hours since were not training.
+  Future<DateTime> endWhenFinishedAt(
+    DateTime finishedAt, {
+    required String sessionId,
+  }) async {
+    final lastTimedSet = await _powerSync.getOptional(
+      '''
+      SELECT session_set_logs.logged_at FROM session_blocks
+      JOIN session_set_logs ON session_set_logs.block_id = session_blocks.id
+      WHERE session_blocks.session_id = ?
+        AND session_set_logs.logged_at IS NOT NULL
+      ORDER BY julianday(session_set_logs.logged_at) DESC
+      LIMIT 1
+      ''',
+      [sessionId],
+    );
+    if (lastTimedSet == null) return finishedAt;
+    final lastSetAt = DateTime.parse(lastTimedSet['logged_at']! as String);
+    return finishedAt.difference(lastSetAt) > longestUnloggedEnding
+        ? lastSetAt
+        : finishedAt;
+  }
 
   /// Inside [resumableWindow], offers the latest-started session and leaves any
   /// others alone. Past it, a session with a logged set is completed as of its

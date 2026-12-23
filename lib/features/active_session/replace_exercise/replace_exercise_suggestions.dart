@@ -71,7 +71,7 @@ class const ReplaceExerciseSuggestPrompt({
                 'Suggest similar exercises',
                 style: EText.body.medium.copyWith(
                   color: EColors.warning,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: EText.emphasisWeight,
                 ),
               ),
             ],

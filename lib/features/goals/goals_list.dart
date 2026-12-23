@@ -15,11 +15,11 @@ class const GoalsList({
   required final VoidCallback onAddGoal,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) => EPageList(
     padding: EdgeInsets.symmetric(
       horizontal: ELayout.spaceLg,
       vertical: ELayout.spaceMd,
-    ).plusBottomInset(context),
+    ),
     children: [
       ..._activeGoalsSection(),
       ..._emptySection(),
@@ -30,10 +30,7 @@ class const GoalsList({
 
   List<Widget> _activeGoalsSection() {
     if (activeGoals.isEmpty) return [];
-    return [
-      ..._activeGoalPrioritySections(),
-      ELayout.vSpace.xl,
-    ];
+    return [..._activeGoalPrioritySections(), ELayout.vSpace.xl];
   }
 
   List<Widget> _activeGoalPrioritySections() {

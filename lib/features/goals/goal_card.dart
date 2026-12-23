@@ -247,7 +247,7 @@ class const _CategoryPill({
         label,
         style: EText.label.small.copyWith(
           color: effectiveColor,
-          fontWeight: FontWeight.w500,
+          fontWeight: EText.emphasisWeight,
         ),
       ),
     );

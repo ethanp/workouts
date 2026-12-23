@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:workouts/models/heart_rate_sample.dart';
 import 'package:workouts/models/hr_zone_time.dart';
-import 'package:workouts/models/polarization_week.dart';
 import 'package:workouts/models/timestamped_heart_rate.dart';
 
 class const ZoneDistributionSection({
@@ -30,7 +29,7 @@ class ZoneDistributionSectionState() extends State<ZoneDistributionSection> {
                 'Zone Distribution',
                 style: EText.caption.copyWith(
                   color: EColors.textTertiary,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: EText.emphasisWeight,
                 ),
               ),
               ELayout.hSpace.xs,
@@ -53,16 +52,16 @@ class ZoneDistributionSectionState() extends State<ZoneDistributionSection> {
 
 class const ZoneBreakdown({required final List<HeartRateSample> samples})
     extends StatelessWidget {
-  static const _aerobicColor = Color(0xFF3FB37F);
-  static const _grayZoneColor = Color(0xFFF0B347);
-  static const _vo2maxColor = Color(0xFFE15A64);
+  static const _easyColor = Color(0xFF3FB37F);
+  static const _steadyColor = Color(0xFFF0B347);
+  static const _hardColor = Color(0xFFE15A64);
 
   @override
   Widget build(BuildContext context) {
-    final polarization = _compute();
-    if (!polarization.hasData) {
+    final zoneTime = _zoneTime();
+    if (zoneTime.total == 0) {
       return Text(
-        'Not enough HR data to compute zones.',
+        'Not enough heart rate recorded to show effort.',
         style: EText.caption.copyWith(color: EColors.textMuted),
       );
     }
@@ -70,31 +69,26 @@ class const ZoneBreakdown({required final List<HeartRateSample> samples})
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Shown as Aerobic Base · Gray Zone · VO₂max — metabolic context only.',
-          style: EText.label.small.copyWith(color: EColors.textMuted),
-        ),
-        ELayout.vSpace.sm,
         ClipRRect(
           borderRadius: BorderRadius.circular(3),
           child: SizedBox(
             height: 8,
             child: Row(
               children: [
-                if (polarization.aerobicBaseSeconds > 0)
+                if (zoneTime.easyAerobicSeconds > 0)
                   Flexible(
-                    flex: polarization.aerobicBaseSeconds,
-                    child: Container(color: _aerobicColor),
+                    flex: zoneTime.easyAerobicSeconds,
+                    child: Container(color: _easyColor),
                   ),
-                if (polarization.grayZoneSeconds > 0)
+                if (zoneTime.zone3 > 0)
                   Flexible(
-                    flex: polarization.grayZoneSeconds,
-                    child: Container(color: _grayZoneColor),
+                    flex: zoneTime.zone3,
+                    child: Container(color: _steadyColor),
                   ),
-                if (polarization.vo2maxSeconds > 0)
+                if (zoneTime.hardAerobicSeconds > 0)
                   Flexible(
-                    flex: polarization.vo2maxSeconds,
-                    child: Container(color: _vo2maxColor),
+                    flex: zoneTime.hardAerobicSeconds,
+                    child: Container(color: _hardColor),
                   ),
               ],
             ),
@@ -103,11 +97,11 @@ class const ZoneBreakdown({required final List<HeartRateSample> samples})
         ELayout.vSpace.xs,
         Row(
           children: [
-            _pill('${polarization.aerobicBaseMinutes}m Base', _aerobicColor),
+            _pill('${zoneTime.easyAerobicSeconds ~/ 60}m easy', _easyColor),
             ELayout.hSpace.xs,
-            _pill('${polarization.grayZoneMinutes}m Gray', _grayZoneColor),
+            _pill('${zoneTime.zone3Minutes}m steady', _steadyColor),
             ELayout.hSpace.xs,
-            _pill('${polarization.vo2maxMinutes}m VO₂max', _vo2maxColor),
+            _pill('${zoneTime.hardAerobicSeconds ~/ 60}m hard', _hardColor),
           ],
         ),
       ],
@@ -124,18 +118,18 @@ class const ZoneBreakdown({required final List<HeartRateSample> samples})
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(ELayout.radiusSm),
       ),
-      child: Text(label, style: EText.label.small.copyWith(color: color)),
+      child: Text(label, style: EText.label.small.inChartFont.copyWith(color: color)),
     );
   }
 
-  PolarizationWeek _compute() {
+  HrZoneTime _zoneTime() {
     final timestamped =
         samples.map((sample) => sample.asTimestampedHeartRate).toList()..sort(
           (firstSample, secondSample) =>
               firstSample.timestamp.compareTo(secondSample.timestamp),
         );
 
-    return PolarizationWeek.fromHrZoneTime(HrZoneTime.fromSamples(timestamped));
+    return HrZoneTime.fromSamples(timestamped);
   }
 }
 

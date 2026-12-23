@@ -26,8 +26,7 @@ class const ProgramScreen() extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: LayoutBuilder(
-          builder: (context, constraints) => ListView(
-            padding: ELayout.pagePadding.plusBottomInset(context),
+          builder: (context, constraints) => EPageList(
             children: [
               _programColumns(
                 context,

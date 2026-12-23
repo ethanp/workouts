@@ -15,6 +15,7 @@ import 'package:workouts/models/training_influence.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/models/workout_template.dart';
 import 'package:workouts/services/context_builder.dart';
+import 'package:workouts/services/llm/draft_reply_reader.dart';
 import 'package:workouts/services/llm/llm_errors.dart';
 import 'package:workouts/services/backend/service_urls.dart';
 import 'package:workouts/services/llm/llm_form_cue_prompt.dart';
@@ -29,6 +30,9 @@ part 'llm_service.g.dart';
 const _log = ELogger('LlmService');
 const _model = 'gpt-6-luna';
 const _workoutCompletionTokenLimit = 6000;
+
+/// How long a streamed reply may go without another word.
+const _longestSilence = Duration(seconds: 60);
 
 class LlmService({
   required final String proxyUrl,
@@ -63,23 +67,40 @@ class LlmService({
     return const LlmResponseParser().parseWorkoutResponse(body);
   }
 
-  /// The changes [context]'s words ask of [draft]. Closing [httpClient]
+  /// The changes [context]'s words ask of [draft], given as they are written.
+  /// The last reply is the complete one, or the stream fails. [rejection] says
+  /// why the reply before this one could not be used. Closing [httpClient]
   /// abandons it.
-  Future<List<DraftChange>> reviseSession({
+  Stream<DraftReply> reviseSession({
     required WorkoutContext context,
     required WorkoutTemplate draft,
     required http.Client httpClient,
-  }) async {
+    String? rejection,
+  }) async* {
     _log.log('Changing the draft...');
     const prompt = LlmWorkoutPromptBuilder();
-    final body = await _feedToLlm(
-      systemPrompt: prompt.buildRevisionSystemPrompt(),
-      userPrompt: prompt.buildRevisionPrompt(context, draft),
+    final reader = DraftReplyReader();
+    final pieces = _streamFromLlm(
+      messages: [
+        {'role': 'system', 'content': prompt.buildRevisionSystemPrompt()},
+        {
+          'role': 'user',
+          'content': prompt.buildRevisionPrompt(
+            context,
+            draft,
+            rejection: rejection,
+          ),
+        },
+      ],
       httpClient: httpClient,
-      maxCompletionTokens: _workoutCompletionTokenLimit,
+      maxTokens: _workoutCompletionTokenLimit,
+      repliesInJson: true,
       failedLabel: 'Draft change failed',
     );
-    return const LlmResponseParser().parseDraftChanges(body);
+    await for (final piece in pieces.timeout(_longestSilence)) {
+      if (reader.add(piece)) yield reader.soFar;
+    }
+    yield reader.complete();
   }
 
   Stream<String> streamChat({
@@ -243,6 +264,7 @@ class LlmService({
     required http.Client httpClient,
     required int maxTokens,
     required String failedLabel,
+    bool repliesInJson = false,
   }) {
     final request =
         http.Request('POST', Uri.parse('$proxyUrl/v1/chat/completions'))
@@ -252,6 +274,7 @@ class LlmService({
             'reasoning_effort': 'none',
             'messages': messages,
             'max_completion_tokens': maxTokens,
+            if (repliesInJson) 'response_format': {'type': 'json_object'},
             'stream': true,
           });
 
@@ -273,10 +296,10 @@ class LlmService({
     );
     throw switch (statusCode) {
       429 => RateLimitedException(),
-      401 => LlmException(
+      401 => LlmRequestException(
         body.isEmpty ? 'Authentication failed' : 'Authentication failed $body',
       ),
-      _ => LlmException(
+      _ => LlmRequestException(
         body.isEmpty
             ? '$failedLabel: $statusCode'
             : '$failedLabel: $statusCode $body',

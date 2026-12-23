@@ -42,7 +42,7 @@ class const SessionResumeActionRow({
       'Paused',
       style: EText.caption.copyWith(
         color: EColors.warning,
-        fontWeight: FontWeight.w500,
+        fontWeight: EText.emphasisWeight,
       ),
     ),
   );

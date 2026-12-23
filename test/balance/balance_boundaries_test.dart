@@ -28,7 +28,7 @@ void main() {
     expect(history.mix.mostDueFirst, hasLength(TrainingKind.values.length));
     expect(history.mix.mostDue(), TrainingKind.gymStrength);
     expect(history.mix.mostDue(canBeDone: (kind) => false), isNull);
-    expect(history.zoneTwoThisWeek.minutes, 0);
+    expect(history.zoneTwoPastSevenDays.minutes, 0);
     expect(history.stamina.weeks, isEmpty);
     expect(history.hasSoreAnkle, isFalse);
   });
@@ -288,8 +288,20 @@ void main() {
       cardioWorkouts: [MadeUpPerson.cardio(daysAgo: 1, zoneTwoMinutes: null)],
     ).history;
 
-    expect(history.zoneTwoThisWeek.minutes, isNull);
-    expect(history.zoneTwoThisWeek.workoutsMissingHeartRate, 1);
+    expect(history.zoneTwoPastSevenDays.minutes, isNull);
+    expect(history.zoneTwoPastSevenDays.workoutsMissingHeartRate, 1);
+  });
+
+  test('the past 7 days are today and the 6 before it', () {
+    final history = MadeUpPerson(
+      cardioWorkouts: [
+        MadeUpPerson.cardio(daysAgo: 0, zoneTwoMinutes: 10),
+        MadeUpPerson.cardio(daysAgo: 6, zoneTwoMinutes: 20),
+        MadeUpPerson.cardio(daysAgo: 7, zoneTwoMinutes: 40),
+      ],
+    ).history;
+
+    expect(history.zoneTwoPastSevenDays.minutes, 30);
   });
 
   test('missing heart rate cannot make Stamina read worse', () {

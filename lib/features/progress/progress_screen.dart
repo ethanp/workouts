@@ -36,8 +36,7 @@ class const ProgressScreen() extends ConsumerWidget {
           children: [
             const AppleHealthImportStatus(),
             Expanded(
-              child: ListView(
-                padding: ELayout.pagePadding.plusBottomInset(context),
+              child: EPageList(
                 children: [
                   _answers(ref),
                   ELayout.vSpace.xl,
@@ -65,10 +64,8 @@ class const ProgressScreen() extends ConsumerWidget {
             ],
           ),
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => Text(
-            'Unable to read your progress: $error',
-            style: EText.error,
-          ),
+          error: (error, _) =>
+              Text('Unable to read your progress: $error', style: EText.error),
         );
   }
 

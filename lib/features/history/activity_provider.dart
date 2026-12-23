@@ -1,4 +1,5 @@
 import 'package:workouts/providers/current_time_provider.dart';
+
 import 'dart:async';
 
 import 'package:ethan_utils/ethan_utils.dart';

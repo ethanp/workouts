@@ -37,7 +37,7 @@ class const ReplaceExerciseModalityBadge({
         style: EText.body.tiny.copyWith(
           color: EColors.textTertiary,
 
-          fontWeight: FontWeight.w500,
+          fontWeight: EText.emphasisWeight,
         ),
       ),
     );

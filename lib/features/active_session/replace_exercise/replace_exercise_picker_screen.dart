@@ -154,7 +154,7 @@ class _ReplaceExercisePickerBodyState()
     final List<WorkoutExercise> matchesInAllGroups = replacements.whereL(
       (exercise) => exercise.matchesSearch(searchText),
     );
-    return ListView(
+    return EPageList(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.only(bottom: 32),
       children: [

@@ -2,11 +2,14 @@
 
 ## Why
 
-I want to live long in a body that is comfortable and capable, and have the
-peace of mind that I am taking care of it: good posture, a healthy spine, no
-achiness, a strong core, balance and agility, and still running fairly easily
-when I am old. No single kind of training covers that, and working out the
-right mix is the app's job, not mine.
+To keep moving in healthy ways and stay positive about it, for a long life in
+a body that is comfortable and capable: good posture, a healthy spine, a strong
+core, balance, agility, and running fairly easily when I am old. Working out
+the right mix is the app's job, so I can enjoy the movement.
+
+Nothing here is dogma. Easy and hard efforts both do some good, no heart-rate
+zone is the good or the bad one, and a day off is a day off. The app says what
+was done and what it gives, never what was missed.
 
 So the app should always answer two things without my thinking about the plan:
 what to do next, and whether it is working. It hides the balancing, starts
@@ -27,7 +30,7 @@ Settings is the gear in each of their headers.
   its sets, reps or time, weight and rest. Change one directly, or say what to
   change in words; only that part changes, it is marked, and it can be undone.
 - **Progress**: is it working? Comfort, Strength, Stamina and Movement each
-  read better, steady, worse or not enough yet, followed by the charts,
+  read better, steady, down or not enough yet, followed by the charts,
   calendar and history behind them.
 - **Program**: how does the plan work? The mix of training kinds, what each
   looks after, then goals, templates, exercises (each with why you do it), and
@@ -78,7 +81,7 @@ stored.
   otherwise it repeats. Three weeks or more away lowers it, more for longer
   gaps. Kettlebells and clubs step between weights the place has. A first time
   starts at the empty bar or the lightest bell or club.
-- **Better, steady or worse** compares the last 4 weeks with the 4 before.
+- **Better, steady or down** compares the last 4 weeks with the 4 before.
   Fewer than 3 data points in either reads "Not enough yet".
 
 The made-up people in `test/support/made_up_people.dart` hold this to account.

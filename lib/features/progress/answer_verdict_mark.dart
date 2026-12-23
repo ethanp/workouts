@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:workouts/balance/progress_answer.dart';
 
 /// A verdict in words, with a shape of its own so it reads without color.
-/// "Not enough yet" is quiet: it is not a warning.
+/// "Down" and "Not enough yet" are quiet: neither is a warning.
 class const AnswerVerdictMark(final AnswerVerdict verdict)
     extends StatelessWidget {
   IconData get _icon => switch (verdict) {
@@ -15,8 +15,7 @@ class const AnswerVerdictMark(final AnswerVerdict verdict)
 
   Color get _color => switch (verdict) {
     AnswerVerdict.better => EColors.success,
-    AnswerVerdict.steady => EColors.textSecondary,
-    AnswerVerdict.worse => EColors.warning,
+    AnswerVerdict.steady || AnswerVerdict.worse => EColors.textSecondary,
     AnswerVerdict.notEnoughYet => EColors.textMuted,
   };
 

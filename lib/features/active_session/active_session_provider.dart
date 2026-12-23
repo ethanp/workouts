@@ -88,9 +88,16 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
   Future<void> _sendWatchCommand(Future<void> Function() command) async {
     try {
       await command();
-    } on PlatformException catch (platformException) {
+    } on PlatformException catch (platformException, stackTrace) {
       if (_isExpectedWatchOfflineException(platformException)) return;
-      errorBus.add('Watch: ${platformException.message}');
+      errorBus.add(
+        AppError(
+          'Watch',
+          platformException,
+          stackTrace,
+          summary: platformException.message,
+        ),
+      );
     }
   }
 

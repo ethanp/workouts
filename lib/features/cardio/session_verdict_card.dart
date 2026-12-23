@@ -29,7 +29,7 @@ class const SessionVerdictCard({required final CardioWorkout workout})
                 ),
               ),
               Text(
-                workout.startedAt.fullDate,
+                workout.startedAt.relativeDayOrDate,
                 style: EText.caption.copyWith(color: EColors.textTertiary),
               ),
             ],

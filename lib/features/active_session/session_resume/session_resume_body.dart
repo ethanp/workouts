@@ -282,8 +282,8 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
       case SessionFinishAction.save:
         try {
           await activeSessionNotifier.complete();
-        } catch (error) {
-          errorBus.add('Save session: $error');
+        } catch (error, stackTrace) {
+          errorBus.add(AppError('Save session', error, stackTrace));
           return;
         }
         if (!navigator.mounted) return;

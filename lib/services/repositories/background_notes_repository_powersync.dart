@@ -1,6 +1,6 @@
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
-import 'package:powersync/powersync.dart';
+import 'package:powersync/sqlite_async.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/background_note.dart';
@@ -9,7 +9,7 @@ part 'background_notes_repository_powersync.g.dart';
 
 const _uuid = Uuid();
 
-class BackgroundNotesRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
+class BackgroundNotesRepositoryPowerSync(final SqliteConnection _powerSync) {
   Future<List<BackgroundNote>> fetchNotes() async {
     final noteRows = await _powerSync.getAll(
       'SELECT * FROM background_notes ORDER BY created_at DESC',

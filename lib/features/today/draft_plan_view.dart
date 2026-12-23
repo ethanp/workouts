@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:workouts/features/today/draft_update.dart';
 import 'package:workouts/features/today/session_draft.dart';
 import 'package:workouts/features/today/today_state.dart';
 import 'package:workouts/models/workout_block.dart';
@@ -11,9 +12,11 @@ class const DraftPlanView({
   required final TodayReady today,
   required final Map<DraftPosition, DraftMark> marks,
 
-  /// Null while the plan cannot be changed.
-  final ValueChanged<DraftPosition>? onExerciseSelected,
-  final ValueChanged<int>? onExerciseAdded,
+  /// The change in words under way. Until it ends nothing can be tapped, and
+  /// rows it has not reached are dimmed.
+  final DraftUpdate? update,
+  required final ValueChanged<DraftPosition> onExerciseSelected,
+  required final ValueChanged<int> onExerciseAdded,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -64,9 +67,9 @@ class const DraftPlanView({
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
-                onPressed: onExerciseAdded == null
-                    ? null
-                    : () => onExerciseAdded!(blockIndex),
+                onPressed: update == null
+                    ? () => onExerciseAdded(blockIndex)
+                    : null,
                 style: TextButton.styleFrom(
                   padding: EdgeInsets.zero,
                   visualDensity: VisualDensity.compact,
@@ -85,10 +88,9 @@ class const DraftPlanView({
     MainLift? lift,
   ) {
     final mark = marks[position];
+    final isUnderway = update?.positionUnderway == position;
     return InkWell(
-      onTap: onExerciseSelected == null
-          ? null
-          : () => onExerciseSelected!(position),
+      onTap: update == null ? () => onExerciseSelected(position) : null,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: ELayout.spaceXs),
         decoration: BoxDecoration(
@@ -103,30 +105,53 @@ class const DraftPlanView({
           children: [
             ELayout.hSpace.sm,
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(exercise.name, style: EText.label.medium),
-                  Text(exercise.plan, style: EText.body.small.secondary),
-                  if (lift != null)
-                    Text(
-                      [lift.comparison, ?lift.why].join(' '),
-                      style: EText.caption,
-                    ),
-                ],
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 200),
+                opacity: update == null || mark != null || isUnderway
+                    ? 1
+                    : 0.45,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(exercise.name, style: EText.label.medium),
+                    Text(exercise.plan, style: EText.body.small.secondary),
+                    if (lift != null)
+                      Text(
+                        [lift.comparison, ?lift.why].join(' '),
+                        style: EText.caption,
+                      ),
+                  ],
+                ),
               ),
             ),
-            if (mark != null) ...[
+            if (isUnderway)
+              ..._changing()
+            else if (mark != null) ...[
               ELayout.hSpace.sm,
               Text(
                 mark == DraftMark.added ? 'New' : 'Changed',
                 style: EText.caption.copyWith(color: EColors.accentGlow),
               ),
             ],
-            const Icon(Icons.chevron_right, size: 18, color: EColors.textMuted),
+            if (update == null)
+              const Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: EColors.textMuted,
+              ),
           ],
         ),
       ),
     );
   }
+
+  List<Widget> _changing() => [
+    ELayout.hSpace.sm,
+    Text('Changing', style: EText.caption),
+    ELayout.hSpace.sm,
+    const SizedBox.square(
+      dimension: 12,
+      child: CircularProgressIndicator(strokeWidth: 2),
+    ),
+  ];
 }

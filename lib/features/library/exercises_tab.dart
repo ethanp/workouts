@@ -31,13 +31,11 @@ class const _ExercisesBody({required final List<WorkoutExercise> exercises})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return CustomScrollView(
+    return EPageSliverScrollView(
       slivers: [
         _exerciseCountHeader(),
         if (exercises.isEmpty) _emptyLibrary() else _exerciseRows(exercises),
-        SliverToBoxAdapter(
-          child: SizedBox(height: 32 + MediaQuery.paddingOf(context).bottom),
-        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 32)),
       ],
     );
   }
@@ -229,7 +227,7 @@ class const _SetMetricsPill({required final String label})
         label,
         style: EText.body.tiny.copyWith(
           color: EColors.accent,
-          fontWeight: FontWeight.w500,
+          fontWeight: EText.emphasisWeight,
         ),
       ),
     );
@@ -274,7 +272,7 @@ class const _ModalityPill({required final ExerciseModality modality})
         modality.name,
         style: EText.body.tiny.copyWith(
           color: EColors.textTertiary,
-          fontWeight: FontWeight.w500,
+          fontWeight: EText.emphasisWeight,
         ),
       ),
     );

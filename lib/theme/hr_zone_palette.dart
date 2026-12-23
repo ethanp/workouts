@@ -10,11 +10,11 @@ class const HrZonePalette._() {
 
   static const zoneColors = [zone1, zone2, zone3, zone4, zone5];
   static const zoneShortNames = [
-    'Recovery',
-    'Aerobic',
-    'Tempo',
-    'Threshold',
-    'VO₂max',
+    'Gentle',
+    'Easy',
+    'Steady',
+    'Hard',
+    'Very hard',
   ];
   static final zoneNames = zoneShortNames.mapLWithIndex(
     (shortName, zoneIndex) => 'Z${zoneIndex + 1} $shortName',

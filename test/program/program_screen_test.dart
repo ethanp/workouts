@@ -35,11 +35,6 @@ const _listedOnlyInSection = {
   ProgramSection.locations: 'Barbell, rack, cables',
 };
 
-class _IdleHostHealth() extends HostHealthController {
-  @override
-  Future<HostHealthState> probe() async => state;
-}
-
 class _NoSync() extends Fake implements SyncEnsure {
   @override
   Future<void> ensureConnected() async {}
@@ -68,7 +63,6 @@ final _settingsRecords = [
   powerSyncDatabaseManagerProvider.overrideWith(
     (ref) => Completer<PowerSyncDatabaseManager>().future,
   ),
-  hostHealthProvider.overrideWith(_IdleHostHealth.new),
   syncEnsureProvider.overrideWithValue(_NoSync()),
   pendingUploadCountProvider.overrideWith((ref) => Stream.value(0)),
   healthKitBridgeProvider.overrideWithValue(FakeHealthKitBridge()),

@@ -276,25 +276,27 @@ class TemplateRepositoryPowerSync(
   /// Saves an edit to today's request-built draft. Library exercises keep
   /// their stored details. Writes nothing and returns false when [draft] is no
   /// longer today's, is a library template, or has been started.
-  Future<bool> saveTodaysDraft(WorkoutTemplate draft) =>
-      _powerSync.writeTransaction((transaction) async {
-        final reference = await _readTodaysWorkout(transaction);
-        final editable = await transaction.getOptional(
-          '''
+  Future<bool> saveTodaysDraft(
+    WorkoutTemplate draft, {
+    required String reason,
+  }) => _powerSync.writeTransaction((transaction) async {
+    final reference = await _readTodaysWorkout(transaction);
+    final editable = await transaction.getOptional(
+      '''
           SELECT id FROM workout_templates
           WHERE id = ? AND request IS NOT NULL
             AND NOT EXISTS (SELECT 1 FROM sessions WHERE template_id = ?)
           ''',
-          [draft.id, draft.id],
-        );
-        if (reference?.templateId != draft.id || editable == null) return false;
-        await _saveInTransaction(
-          transaction,
-          draft,
-          keepLibraryExercises: true,
-        );
-        return true;
-      });
+      [draft.id, draft.id],
+    );
+    if (reference?.templateId != draft.id || editable == null) return false;
+    await _saveInTransaction(transaction, draft, keepLibraryExercises: true);
+    await transaction.execute(
+      'UPDATE todays_workout SET reason = ? WHERE id = ?',
+      [reason, TodayWorkoutReference.rowId],
+    );
+    return true;
+  });
 
   /// Makes the stored template [templateId] today's workout, replacing any
   /// earlier choice the same way [createTodaysWorkout] does.

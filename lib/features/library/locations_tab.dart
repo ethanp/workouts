@@ -70,8 +70,7 @@ class const _LocationsList({required final List<TrainingLocation> locations})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: ELayout.pagePadding.plusBottomInset(context),
+    return EPageList(
       children: [
         _explanationBanner(),
         ...locations.map((location) => _LocationCard(location: location)),
@@ -186,7 +185,7 @@ class const _LocationCard({required final TrainingLocation location})
           location.name,
           style: EText.body.medium.copyWith(
             color: EColors.textPrimary,
-            fontWeight: FontWeight.w500,
+            fontWeight: EText.emphasisWeight,
           ),
         ),
         if (location.equipment.isNotEmpty) ...[
@@ -304,7 +303,7 @@ class _LocationFormSheetState() extends ConsumerState<LocationFormSheet> {
           'Name',
           style: EText.caption.copyWith(
             color: EColors.textTertiary,
-            fontWeight: FontWeight.w500,
+            fontWeight: EText.emphasisWeight,
           ),
         ),
         ELayout.vSpace.sm,
@@ -328,7 +327,7 @@ class _LocationFormSheetState() extends ConsumerState<LocationFormSheet> {
           'Equipment',
           style: EText.caption.copyWith(
             color: EColors.textTertiary,
-            fontWeight: FontWeight.w500,
+            fontWeight: EText.emphasisWeight,
           ),
         ),
         ELayout.vSpace.sm,
@@ -456,8 +455,8 @@ class _LocationFormSheetState() extends ConsumerState<LocationFormSheet> {
         await repository.addLocation(location);
       }
       if (navigator.canPop()) navigator.pop();
-    } catch (error) {
-      errorBus.add('Save location: $error');
+    } catch (error, stackTrace) {
+      errorBus.add(AppError('Save location', error, stackTrace));
     }
   }
 }

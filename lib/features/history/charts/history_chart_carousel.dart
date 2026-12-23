@@ -108,9 +108,13 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
           _pageChips(shownPages, isZoomed: zoomRange != null),
           ELayout.vSpace.sm,
           _cards(
-            _pages(days, workouts, bestEfforts, visibleRange, fullRange)
-                .take(shownPages.length)
-                .toList(),
+            _pages(
+              days,
+              workouts,
+              bestEfforts,
+              visibleRange,
+              fullRange,
+            ).take(shownPages.length).toList(),
             fullRange,
           ),
         ],

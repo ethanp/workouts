@@ -46,8 +46,7 @@ class const InfluencesList({required final List<TrainingInfluence> influences})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: ELayout.pagePadding.plusBottomInset(context),
+    return EPageList(
       children: [
         _explanationBanner(),
         ...influences.map((influence) => InfluenceCard(influence: influence)),

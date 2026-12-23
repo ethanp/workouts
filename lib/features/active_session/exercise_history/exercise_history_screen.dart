@@ -54,7 +54,7 @@ class const ExerciseHistoryScreen({required final WorkoutExercise exercise})
   );
 
   Widget _historyList(List<ExerciseHistoryEntry> entries) {
-    return ListView.separated(
+    return EPageList.separated(
       padding: const EdgeInsets.symmetric(
         horizontal: ELayout.spaceMd,
         vertical: ELayout.spaceMd,
@@ -115,7 +115,7 @@ class _SessionSectionState() extends ConsumerState<_SessionSection> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.entry.completedAt.todayYesterdayOrDate,
+                    widget.entry.completedAt.relativeDayOrDate,
                     style: EText.cardTitle,
                   ),
                   ELayout.vSpace.xs,

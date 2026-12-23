@@ -18,11 +18,14 @@ class SessionExerciseStore(
     _powerSync,
   );
 
+  /// Adds [picked] to every round of the block, planned as
+  /// [LibraryExerciseStore.withUsualSets] says when it brings no sets.
   Future<Session> addExercise(
     Session session,
     String blockId,
-    WorkoutExercise exercise,
+    WorkoutExercise picked,
   ) async {
+    final exercise = await _libraryExerciseStore.withUsualSets(picked);
     final newIndex = await _nextExerciseIndexIn(blockId);
     await _propagateAcrossRoundsOf(
       session,

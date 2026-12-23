@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:workouts/features/today/today_state.dart';
 
 /// Name, length, and how the plan fits what was asked.
-class const ReadySessionSummary(final TodayReady today)
-    extends StatelessWidget {
+class const ReadySessionSummary(
+  final TodayReady today, {
+  required final bool showsReason,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -19,7 +21,7 @@ class const ReadySessionSummary(final TodayReady today)
             Text('${today.template.minutes} min', style: EText.label.medium),
           ],
         ),
-        if (today.reason.isNotEmpty) ...[
+        if (showsReason && today.reason.isNotEmpty) ...[
           ELayout.vSpace.xs,
           Text(today.reason, style: EText.body.small.secondary),
         ],

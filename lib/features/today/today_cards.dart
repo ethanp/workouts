@@ -32,7 +32,7 @@ class const ZoneTwoCard(final ZoneTwoWeek week) extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('This week', style: EText.caption),
+          Text('Past 7 days', style: EText.caption),
           Text(week.label, style: EText.label.medium),
           if (week.minutes case final minutes?) ...[
             ELayout.vSpace.sm,

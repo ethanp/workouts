@@ -44,8 +44,7 @@ class const SessionDetailScreen({required final Session session})
         // Not a ListView: under a SelectionArea it keeps a scrolled-away
         // selection alive with no position on screen, and selecting again then
         // asserts.
-        child: SingleChildScrollView(
-          padding: ELayout.pagePadding.plusBottomInset(context),
+        child: EPageScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

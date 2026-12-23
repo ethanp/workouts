@@ -71,7 +71,7 @@ class const CardioWorkoutListTile({required final CardioWorkout workout})
         ),
       ),
       Text(
-        '  ·  ${workout.startedAt.monthDayCaption}',
+        '  ·  ${workout.startedAt.toLocal().monthDayCaption}',
         style: EText.caption.copyWith(color: EColors.textTertiary),
       ),
     ],

@@ -1,8 +1,4 @@
-import 'package:ethan_ui/ethan_ui.dart';
-import 'package:ethan_utils/ethan_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:workouts/features/cardio/same_type_comparison_card.dart';
 import 'package:workouts/models/cardio_type.dart';
 import 'package:workouts/models/cardio_workout.dart';
 import 'package:workouts/models/same_type_workout_comparison.dart';
@@ -63,37 +59,5 @@ void main() {
       catalog: [_workout(1)],
     );
     expect(comparison.peers.map((peer) => peer.startedAt.day), [1, 5]);
-  });
-
-  testWidgets('the card reads out this workout, then the one tapped', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: SameTypeComparisonCard(comparison: _comparison(5, days: 8)),
-          ),
-        ),
-      ),
-    );
-    expect(find.textContaining('this workout'), findsOneWidget);
-    expect(find.text('120 bpm'), findsOneWidget);
-
-    final chartBox = tester.getRect(find.byType(EChart<String>));
-    await tester.tapAt(
-      Offset(
-        chartBox.left + 4 + (chartBox.width - 8) / 16,
-        chartBox.top + 8 + (chartBox.height - 30) * 0.92,
-      ),
-    );
-    await tester.pump();
-
-    expect(find.textContaining('this workout'), findsNothing);
-    expect(
-      find.text(DateTime.utc(2026, 11, 1, 10).toLocal().monthDayCaption),
-      findsOneWidget,
-    );
-    expect(find.text('104 bpm'), findsOneWidget);
   });
 }

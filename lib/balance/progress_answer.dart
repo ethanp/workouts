@@ -1,9 +1,10 @@
 import 'package:ethan_utils/ethan_utils.dart';
 
+/// [worse] reads "Down": where things are now, not a judgement.
 enum AnswerVerdict({final String? _sentenceLabel}) {
   better(),
   steady(),
-  worse(),
+  worse(sentenceLabel: 'Down'),
   notEnoughYet(sentenceLabel: 'Not enough yet');
 
   String get label => _sentenceLabel ?? nameAsCapitalizedWords;

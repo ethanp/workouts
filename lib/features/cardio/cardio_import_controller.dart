@@ -341,7 +341,7 @@ class CardioImportController() extends _$CardioImportController {
 
   void _reportImportFailure(Object error, StackTrace stackTrace) {
     _log.error('importRecentWorkouts failed', error, stackTrace);
-    errorBus.add('Apple Health import: $error');
+    errorBus.add(AppError('Apple Health import', error, stackTrace));
     if (!ref.mounted) return;
     state = AsyncValue.error(error, stackTrace);
   }

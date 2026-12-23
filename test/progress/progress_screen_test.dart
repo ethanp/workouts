@@ -4,11 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/features/progress/answer_card.dart';
 import 'package:workouts/features/progress/answer_trends.dart';
+import 'package:workouts/models/body_check_in.dart';
 import 'package:workouts/models/cardio_type.dart';
 import 'package:workouts/models/movement_self_check.dart';
 import 'package:workouts/models/training_kind.dart';
 import 'package:workouts/models/training_location.dart';
 import 'package:workouts/models/weight.dart';
+import 'package:workouts/services/repositories/body_check_ins_repository.dart';
 import 'package:workouts/services/repositories/movement_self_checks_repository.dart';
 
 import '../support/made_up_people.dart';
@@ -26,11 +28,17 @@ Future<void> _showProgress(
   MadeUpPerson person,
   Future<void> Function(RenderedScreen rendered) body, {
   MovementSelfChecksRepository? selfChecks,
+  BodyCheckInsRepository? checkIns,
   List<TrainingLocation> locations = const [],
 }) => RenderedScreen.show(
   tester,
   home: progressInTabs(),
-  overrides: recordsOf(person, selfChecks: selfChecks, locations: locations),
+  overrides: recordsOf(
+    person,
+    selfChecks: selfChecks,
+    checkIns: checkIns,
+    locations: locations,
+  ),
   body: (rendered) async {
     await openProgressTab(rendered, tester);
     await body(rendered);
@@ -107,6 +115,29 @@ void main() {
       expect(find.byType(AnswerTrend), findsNothing);
       await _scrollTo(tester, find.text('No activity yet'));
       expect(find.text('Cardio'), findsNothing);
+    });
+  });
+
+  testWidgets('the first check-in can be made from the Comfort card', (
+    tester,
+  ) async {
+    final checkIns = _CheckInsInMemory();
+    addTearDown(checkIns.close);
+    await _showProgress(tester, MadeUpPerson(), checkIns: checkIns, (
+      rendered,
+    ) async {
+      await rendered.capture('comfort_card_no_check_ins');
+      await tester.tap(_card('Comfort'));
+      await rendered.settle();
+      await rendered.capture('comfort_no_check_ins');
+      await tester.tap(find.text('All good'));
+      await rendered.settle();
+
+      expect(checkIns.stored.single.isAllGood, isTrue);
+      expect(find.text('All good.'), findsOneWidget);
+      expect(find.text('Bothering you, by week'), findsOneWidget);
+      expect(find.textContaining('1 check-in so far'), findsOneWidget);
+      await rendered.capture('comfort_first_check_in');
     });
   });
 
@@ -199,6 +230,25 @@ void main() {
       expect(find.text('10 s → 25 s'), findsOneWidget);
     });
   });
+}
+
+class _CheckInsInMemory() extends Fake implements BodyCheckInsRepository {
+  final List<BodyCheckIn> stored = [];
+  final _changes = StreamController<List<BodyCheckIn>>.broadcast();
+
+  @override
+  Stream<List<BodyCheckIn>> watchAll() async* {
+    yield [...stored];
+    yield* _changes.stream;
+  }
+
+  @override
+  Future<void> save(BodyCheckIn checkIn) async {
+    stored.insert(0, checkIn);
+    _changes.add([...stored]);
+  }
+
+  Future<void> close() => _changes.close();
 }
 
 class _SelfChecksInMemory(final List<MovementSelfCheck> _stored)

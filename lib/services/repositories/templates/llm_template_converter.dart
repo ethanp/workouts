@@ -13,6 +13,10 @@ import 'package:workouts/models/workout_template.dart';
 class const LlmTemplateConverter(final List<WorkoutExercise> library) {
   static const _uuid = Uuid();
 
+  /// Whether two names mean one exercise.
+  static bool isSameName(String one, String other) =>
+      _loosely(one) == _loosely(other);
+
   static final _softeners = RegExp(r'\b(gentle|easy|slow|controlled)\b');
 
   /// The library exercise [name] means: the same name, else the same once

@@ -1,4 +1,5 @@
 import 'package:ethan_utils/ethan_utils.dart';
+
 import 'dart:math' as math;
 
 import 'package:ethan_ui/ethan_ui.dart';
@@ -44,7 +45,10 @@ class ChartTooltip({
         .toDouble();
 
     final lines = <_TooltipLine>[
-      _TooltipLine(text: hoverDate.monthDayCaption, color: EColors.textTertiary),
+      _TooltipLine(
+        text: hoverDate.monthDayCaption,
+        color: EColors.textTertiary,
+      ),
     ];
 
     for (final metricTrend in visibleTrends) {
@@ -74,7 +78,7 @@ class ChartTooltip({
       return TextPainter(
         text: TextSpan(
           text: line.text,
-          style: TextStyle(color: line.color, fontSize: _fontSize),
+          style: TextStyle(color: line.color, fontSize: _fontSize).inChartFont,
         ),
         textDirection: TextDirection.ltr,
       )..layout();

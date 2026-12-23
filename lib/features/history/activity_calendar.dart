@@ -33,7 +33,7 @@ class const ActivityCalendar({
           Text(
             '${AerobicLoadCalendar.strengthMark} strength session · '
             '? cardio without heart rate, minutes unknown',
-            style: EText.caption.copyWith(color: EColors.textMuted),
+            style: EText.caption.inChartFont.copyWith(color: EColors.textMuted),
           ),
           ELayout.vSpace.md,
           _weeks(),

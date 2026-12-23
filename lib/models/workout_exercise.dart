@@ -217,6 +217,23 @@ abstract class WorkoutExercise with _$WorkoutExercise {
   factory WorkoutExercise.fromJson(Map<String, dynamic> json) =>
       _$WorkoutExerciseFromJson(json);
 
+  /// Two easy sets with a minute's rest, for an exercise never planned before.
+  WorkoutExercise withFirstSets() {
+    final isTimed = setMetricsStyle == ExerciseSetMetricsStyle.durationOnly;
+    return copyWith(
+      plannedSets: List.filled(
+        2,
+        PlannedSet(
+          reps: isTimed ? null : 8,
+          duration: isTimed ? const Duration(seconds: 30) : null,
+        ),
+      ),
+      targetSets: 2,
+      restDuration: restDuration ?? const Duration(seconds: 60),
+      prescription: '2 sets',
+    );
+  }
+
   /// The id a new library exercise called [name] is stored under. Library
   /// exercises are unique by name, so the name alone decides the id: two
   /// different names can never collide, and the same name always lands on

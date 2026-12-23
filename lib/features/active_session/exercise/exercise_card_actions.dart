@@ -65,7 +65,7 @@ class const ExerciseCardActions({
               'Warmup',
               style: EText.caption.copyWith(
                 color: EColors.textSecondary,
-                fontWeight: FontWeight.w500,
+                fontWeight: EText.emphasisWeight,
               ),
             ),
           ),

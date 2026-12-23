@@ -123,7 +123,7 @@ class _RollingDailyChartState() extends State<RollingDailyChart> {
         '${inspectedPoint.date.monthDayCaption} · '
         'last 7 days ${_sevenDayTotal(inspectedPoint)} · '
         'smoothed ${widget.formatValue(inspectedPoint.smoothedValue)}',
-        style: EText.caption.copyWith(color: EColors.textTertiary),
+        style: EText.caption.inChartFont.copyWith(color: EColors.textTertiary),
       ),
     ];
   }

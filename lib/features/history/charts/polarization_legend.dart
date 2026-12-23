@@ -58,7 +58,7 @@ class const PolarizationLegend() extends StatelessWidget {
                 const SizedBox(width: 3),
                 Text(
                   'Z${zone.index + 1}',
-                  style: EText.body.tiny.copyWith(
+                  style: EText.body.tiny.inChartFont.copyWith(
                     fontWeight: FontWeight.w500,
                     color: EColors.textTertiary,
                     height: 1.1,
@@ -68,7 +68,7 @@ class const PolarizationLegend() extends StatelessWidget {
             ),
             Text(
               '${zone.lowerBpm}–${zone.upperBpm}',
-              style: EText.body.tiny.copyWith(
+              style: EText.body.tiny.inChartFont.copyWith(
                 color: EColors.textTertiary,
                 height: 1.1,
               ),

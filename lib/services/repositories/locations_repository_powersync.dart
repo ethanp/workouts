@@ -1,12 +1,12 @@
 import 'package:ethan_utils/ethan_utils.dart';
-import 'package:powersync/powersync.dart';
+import 'package:powersync/sqlite_async.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:workouts/models/training_location.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 
 part 'locations_repository_powersync.g.dart';
 
-class LocationsRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
+class LocationsRepositoryPowerSync(final SqliteConnection _powerSync) {
   Future<List<TrainingLocation>> fetchLocations() async {
     final locationRows = await _powerSync.getAll(
       'SELECT * FROM training_locations ORDER BY name ASC',

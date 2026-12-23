@@ -82,7 +82,7 @@ class const ImportProgressBanner({
         '${importProgress.processedWorkouts}/${importProgress.totalWorkouts}',
         style: EText.caption.copyWith(
           color: EColors.textSecondary,
-          fontWeight: FontWeight.w500,
+          fontWeight: EText.emphasisWeight,
         ),
       ),
       ELayout.vSpace.xs,

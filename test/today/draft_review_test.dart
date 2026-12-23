@@ -144,21 +144,12 @@ void main() {
   test('a word change leaves every other exercise exactly as it was', () async {
     await requestBuilt();
     final before = await rows();
-    // The model also rewrites a row it was not asked about, unchanged.
     coach.edits = [
       _replace(2, 'Thoracic Rotation'),
       {
-        'action': 'replace',
+        'action': 'adjust',
         'row': 1,
-        'exercise': {
-          'name': 'gentle chin retraction',
-          'prescription': 'two sets of eight, slowly',
-          'plannedSets': [
-            {'type': 'working', 'reps': 8},
-            {'type': 'working', 'reps': 8},
-          ],
-          'restSeconds': 30,
-        },
+        'changes': {'reps': 8},
       },
     ];
     expect(await review().rewrite('thoracic rotation for circles'), isTrue);
@@ -281,6 +272,85 @@ void main() {
     ]);
   });
 
+  test(
+    'changes show as they arrive, and nothing is saved until all have',
+    () async {
+      await requestBuilt();
+      coach
+        ..holdAfterFirstEdit = Completer<void>()
+        ..edits = [
+          {'action': 'remove', 'row': 1},
+          _replace(3, 'Thoracic Rotation'),
+        ];
+      final captions = <String>[];
+      container.listen(draftReviewProvider, (_, review) {
+        if (review.update case final update?
+            when captions.lastOrNull != update.caption) {
+          captions.add(update.caption);
+        }
+      });
+      final change = review().rewrite('no chin retractions');
+      while (state().update?.preview == null) {
+        await pumpEventQueue();
+      }
+      final SessionDraft preview = state().update!.preview!;
+      expect(
+        preview.template.blocks.single.exercises.map(
+          (exercise) => exercise.name,
+        ),
+        ['Shoulder Circles', 'Box Breathing'],
+      );
+      expect(await names(), hasLength(3));
+
+      coach.holdAfterFirstEdit!.complete();
+      expect(await change, isTrue);
+      expect(await names(), ['Shoulder Circles', 'Thoracic Rotation']);
+      expect(captions, [
+        'Reading your request',
+        '1 change so far',
+        '2 changes so far',
+        'Checking the new plan',
+      ]);
+    },
+  );
+
+  test('cancelling halfway keeps the plan and the marks it had', () async {
+    await requestBuilt();
+    coach.edits = [_replace(2, 'Thoracic Rotation')];
+    await review().rewrite('swap the circles');
+    final Map<DraftPosition, DraftMark> marks = state().marks;
+    final before = await stored();
+
+    coach
+      ..holdAfterFirstEdit = Completer<void>()
+      ..edits = [
+        {'action': 'remove', 'row': 1},
+        {'action': 'remove', 'row': 2},
+      ];
+    final change = review().rewrite('much shorter');
+    while (state().update?.preview == null) {
+      await pumpEventQueue();
+    }
+    review().cancelUpdate();
+    coach.holdAfterFirstEdit!.complete();
+
+    expect(await change, isFalse);
+    expect(state().isUpdating, isFalse);
+    expect(state().failure, isNull);
+    expect(state().marks, marks);
+    expect(state().canUndo, isTrue);
+    expect(await stored(), before);
+  });
+
+  test('a failed change to one exercise names it for another try', () async {
+    await requestBuilt();
+    coach.failure = const SocketException('offline');
+    await review().rewriteExercise(const DraftPosition(0, 1), 'make it easier');
+    expect(state().failure?.words, 'Shoulder Circles: make it easier');
+    review().dismissFailure();
+    expect(state().failure, isNull);
+  });
+
   test('a change to one exercise cannot reach another', () async {
     await requestBuilt();
     coach.edits = [
@@ -359,19 +429,65 @@ void main() {
     },
   );
 
+  test('a reply that cannot be used is asked for once more', () async {
+    await requestBuilt();
+    coach.edits = [
+      {'action': 'remove', 'row': 9},
+    ];
+    coach.editsOnceTold = [_replace(2, 'Thoracic Rotation')];
+    expect(await review().rewrite('less of the circles'), isTrue);
+
+    expect(await names(), contains('Thoracic Rotation'));
+    expect(coach.rejections, [null, 'The draft has no row 9.']);
+  });
+
+  test('a new focus brings its own title and reason, undone with it', () async {
+    await requestBuilt();
+    coach.edits = [
+      _replace(2, 'Cloud Hands'),
+      {'action': 'blockTitle', 'row': 2, 'title': 'Balance'},
+      {
+        'action': 'session',
+        'title': 'Easy balance',
+        'reason': 'You asked for more balance.',
+      },
+    ];
+    expect(await review().rewrite('more balance'), isTrue);
+
+    final after = await stored();
+    expect(after.name, 'Easy balance');
+    expect(after.blocks.single.title, 'Balance');
+    expect(
+      (await repository.fetchTodaysWorkout())!.reason,
+      'You asked for more balance.',
+    );
+
+    await review().undo();
+    expect((await stored()).name, 'Neck mobility');
+    expect(
+      (await repository.fetchTodaysWorkout())!.reason,
+      'You asked for neck work.',
+    );
+  });
+
   test('a change that fails or cannot all be read keeps the draft', () async {
     await requestBuilt();
     final before = await stored();
     coach.edits = [
       {'action': 'remove', 'row': 1},
-      {'action': 'replace', 'row': 2, 'exercise': 'Dead Bug'},
+      {
+        'action': 'adjust',
+        'row': 2,
+        'changes': {'tempo': 3},
+      },
     ];
     expect(await review().rewrite('two changes'), isFalse);
     expect(await stored(), before);
 
     coach.failure = const SocketException('offline');
     expect(await review().rewrite('make it shorter'), isFalse);
-    expect(state().failure, startsWith('Could not reach the server.'));
+    expect(state().failure?.message, startsWith('Could not reach the server.'));
+    expect(state().failure?.words, 'make it shorter');
     expect(state().isUpdating, isFalse);
     expect(await stored(), before);
   });

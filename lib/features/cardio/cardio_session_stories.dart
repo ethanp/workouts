@@ -20,6 +20,7 @@ class const OutdoorWalkStory({
   Widget build(BuildContext context) {
     return Column(
       children: [
+        ELayout.vSpace.md,
         routePointsAsync.when(
           data: (routePoints) => CardioRouteCard(routePoints: routePoints),
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -30,6 +31,7 @@ class const OutdoorWalkStory({
         ),
         CardioElevationCaption(workout: workout, indoorIncline: false),
         CardioHeartRateAndZones(
+          workout: workout,
           heartRateSamplesAsync: heartRateSamplesAsync,
           routePoints: routePointsAsync.asData?.value ?? const [],
         ),
@@ -49,6 +51,7 @@ class const MachineCardioStory({
     return Column(
       children: [
         CardioHeartRateAndZones(
+          workout: workout,
           heartRateSamplesAsync: heartRateSamplesAsync,
           routePoints: const [],
         ),
@@ -68,6 +71,7 @@ class const StairClimbStory({
     return Column(
       children: [
         CardioHeartRateAndZones(
+          workout: workout,
           heartRateSamplesAsync: heartRateSamplesAsync,
           routePoints: const [],
         ),

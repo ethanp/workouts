@@ -4,12 +4,14 @@ import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/balance/comfort_answer.dart';
 import 'package:workouts/balance/training_history.dart';
+import 'package:workouts/features/body_check_in/body_check_in_sheet.dart';
 import 'package:workouts/features/progress/evidence/evidence_screen.dart';
 import 'package:workouts/features/progress/evidence/evidence_section.dart';
+import 'package:workouts/features/progress/progress_panel.dart';
 import 'package:workouts/models/body_check_in.dart';
 
-/// Complaint burden by week with the training of the same weeks beside it,
-/// and each ankle spot on its own.
+/// A check-in to answer now, then complaint burden by week with the training of
+/// the same weeks beside it, and each ankle spot on its own.
 class const ComfortEvidenceScreen() extends StatelessWidget {
   static const _chartHeight = 130.0;
 
@@ -26,9 +28,10 @@ class const ComfortEvidenceScreen() extends StatelessWidget {
     return EvidenceScreen<ComfortAnswer>(
       answerOf: (history) => history.comfort,
       evidenceOf: (history, comfort) => [
-        if (comfort.weeks.isEmpty)
-          _noCheckIns()
-        else ...[
+        // Always first, so the first answer stays in view while the charts
+        // appear below it.
+        const ProgressPanel(child: BodyCheckInQuestion()),
+        if (comfort.weeks.isNotEmpty) ...[
           _burdenByWeek(comfort.weeks),
           _trainingByWeek(history, comfort.weeks),
           _ankleSpots(comfort.ankleSpots),
@@ -36,15 +39,6 @@ class const ComfortEvidenceScreen() extends StatelessWidget {
       ],
     );
   }
-
-  Widget _noCheckIns() => EvidenceSection(
-    title: 'No check-ins yet',
-    child: Text(
-      'Answer "Anything bothering you?" after a session or on Today, and '
-      'it shows here week by week.',
-      style: EText.body.small,
-    ),
-  );
 
   String _weekLabel(DateTime weekStart) =>
       '${weekStart.month}/${weekStart.day}';
@@ -222,11 +216,8 @@ class const ComfortEvidenceScreen() extends StatelessWidget {
     style: EText.label.small.copyWith(color: EColors.textMuted),
   );
 
-  Widget _count(int count) => Text(
-    '$count',
-    textAlign: TextAlign.end,
-    style: EText.label.large,
-  );
+  Widget _count(int count) =>
+      Text('$count', textAlign: TextAlign.end, style: EText.label.large);
 
   Widget _spotName(AnkleSpot spot) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,

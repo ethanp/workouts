@@ -50,22 +50,27 @@ Future<void> openProgressTab(
 class _OpenDatabase() extends Fake implements PowerSyncDatabase;
 
 /// Every stream Progress reads, fed from [person] instead of a database. Pass
-/// [selfChecks] to keep the self-checks in a real repository instead.
+/// [selfChecks] or [checkIns] to keep those in a repository instead.
 List<Override> recordsOf(
   MadeUpPerson person, {
   MovementSelfChecksRepository? selfChecks,
+  BodyCheckInsRepository? checkIns,
   List<TrainingLocation> locations = const [],
+  DateTime? now,
 }) => [
   locationsProvider.overrideWith((ref) => Stream.value(locations)),
   powerSyncDatabaseProvider.overrideWithValue(AsyncValue.data(_OpenDatabase())),
-  currentTimeProvider.overrideWithValue(() => MadeUpPerson.now),
+  currentTimeProvider.overrideWithValue(() => now ?? MadeUpPerson.now),
   sessionHistoryProvider.overrideWith((ref) => Stream.value(person.sessions)),
   cardioWorkoutsProvider.overrideWith(
     (ref) => Stream.value(person.cardioWorkouts),
   ),
-  bodyCheckInsProvider.overrideWith(
-    (ref) => Stream.value(person.checkIns.reversed.toList()),
-  ),
+  if (checkIns == null)
+    bodyCheckInsProvider.overrideWith(
+      (ref) => Stream.value(person.checkIns.reversed.toList()),
+    )
+  else
+    bodyCheckInsRepositoryProvider.overrideWithValue(checkIns),
   if (selfChecks == null)
     movementSelfChecksProvider.overrideWith(
       (ref) => Stream<List<MovementSelfCheck>>.value(

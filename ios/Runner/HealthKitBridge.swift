@@ -7,6 +7,15 @@ enum HeartRateZoneFetchError: LocalizedError {
   var errorDescription: String? {
     "Apple Health isn't available on this device."
   }
+
+  /// `HealthKitBridge.fetchCardioHeartRateForZones` in Dart reads these codes.
+  static func channelCode(for error: Error) -> String {
+    if error is HeartRateZoneFetchError { return "health_data_unavailable" }
+    if (error as? HKError)?.code == .errorAuthorizationNotDetermined {
+      return "health_access_not_asked"
+    }
+    return "fetch_zones_hr_failed"
+  }
 }
 
 final class HealthKitBridge {

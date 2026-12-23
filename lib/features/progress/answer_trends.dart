@@ -21,7 +21,7 @@ class const AnswerTrend({
       children: [
         sparkline,
         ELayout.vSpace.xs,
-        Text(caption, style: EText.caption.copyWith(color: EColors.textMuted)),
+        Text(caption, style: EText.caption.inChartFont.copyWith(color: EColors.textMuted)),
       ],
     );
   }
@@ -121,10 +121,7 @@ class const AnswerTrends(final TrainingHistory _history) {
       sparkline: AnswerSparkline.line(
         [
           for (final (index, value) in seconds.indexed)
-            SparklinePoint(
-              across: index / (seconds.length - 1),
-              value: value,
-            ),
+            SparklinePoint(across: index / (seconds.length - 1), value: value),
         ],
         bottom: 0,
         top: seconds.max,

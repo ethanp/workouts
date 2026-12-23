@@ -123,7 +123,7 @@ class RollingDailyPainter({
     final textPainter = TextPainter(
       text: TextSpan(
         text: goal.label,
-        style: EText.body.tiny.copyWith(
+        style: EText.body.tiny.inChartFont.copyWith(
           color: goal.color.withValues(alpha: 0.7),
 
           fontWeight: FontWeight.w600,
@@ -132,10 +132,7 @@ class RollingDailyPainter({
       textDirection: TextDirection.ltr,
     )..layout();
 
-    final Offset topLeft = Offset(
-      position.dx - textPainter.width,
-      position.dy,
-    );
+    final Offset topLeft = Offset(position.dx - textPainter.width, position.dy);
     canvas.drawRect(
       topLeft & textPainter.size,
       Paint()..color = EColors.backgroundLift.withValues(alpha: 0.9),
@@ -152,10 +149,8 @@ class RollingDailyPainter({
   ) {
     final measured = Path();
     final incomplete = Path();
-    Offset offsetOf(RollingDailyPoint point) => Offset(
-      plot.xForDate(point.date),
-      plot.yForValue(point.smoothedValue),
-    );
+    Offset offsetOf(RollingDailyPoint point) =>
+        Offset(plot.xForDate(point.date), plot.yForValue(point.smoothedValue));
     for (var index = 1; index < visiblePoints.length; index++) {
       final from = offsetOf(visiblePoints[index - 1]);
       final to = offsetOf(visiblePoints[index]);

@@ -125,7 +125,7 @@ class _InfluenceFormSheetState() extends ConsumerState<InfluenceFormSheet> {
           'Name',
           style: EText.caption.copyWith(
             color: EColors.textTertiary,
-            fontWeight: FontWeight.w500,
+            fontWeight: EText.emphasisWeight,
           ),
         ),
         ELayout.vSpace.sm,
@@ -149,7 +149,7 @@ class _InfluenceFormSheetState() extends ConsumerState<InfluenceFormSheet> {
           'Description',
           style: EText.caption.copyWith(
             color: EColors.textTertiary,
-            fontWeight: FontWeight.w500,
+            fontWeight: EText.emphasisWeight,
           ),
         ),
         ELayout.vSpace.sm,
@@ -175,7 +175,7 @@ class _InfluenceFormSheetState() extends ConsumerState<InfluenceFormSheet> {
               'Key Principles',
               style: EText.caption.copyWith(
                 color: EColors.textTertiary,
-                fontWeight: FontWeight.w500,
+                fontWeight: EText.emphasisWeight,
               ),
             ),
             const Spacer(),
@@ -373,8 +373,8 @@ class _InfluenceFormSheetState() extends ConsumerState<InfluenceFormSheet> {
         await repository.addInfluence(influence);
       }
       if (navigator.canPop()) navigator.pop();
-    } catch (error) {
-      errorBus.add('Save influence: $error');
+    } catch (error, stackTrace) {
+      errorBus.add(AppError('Save influence', error, stackTrace));
     }
   }
 }

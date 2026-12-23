@@ -80,11 +80,11 @@ class const BackgroundNotesList({
   required final VoidCallback onToggleArchived,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) => EPageList(
     padding: EdgeInsets.symmetric(
       horizontal: ELayout.spaceLg,
       vertical: ELayout.spaceMd,
-    ).plusBottomInset(context),
+    ),
     children: [
       if (activeNotes.isNotEmpty) ...[
         ...activeNotes.map(

@@ -123,8 +123,8 @@ class TrainingHistory({
 
   List<ProgressAnswer> get answers => [comfort, strength, stamina, movement];
 
-  ZoneTwoWeek get zoneTwoThisWeek =>
-      ZoneTwoWeek.fromHistory(this, weekStartOf(now));
+  /// Today and the 6 days before it, so a new week never starts at zero.
+  ZoneTwoWeek get zoneTwoPastSevenDays => ZoneTwoWeek.endingOn(this, now);
 
   /// One line for each exercise of [finished] that beat its previous time.
   /// Empty when none did.

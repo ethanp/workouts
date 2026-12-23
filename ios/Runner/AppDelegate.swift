@@ -160,11 +160,8 @@ import UserNotifications
       ) { payload, error in
         DispatchQueue.main.async {
           if let error {
-            let code = error is HeartRateZoneFetchError
-              ? "health_data_unavailable"
-              : "fetch_zones_hr_failed"
             result(FlutterError(
-              code: code,
+              code: HeartRateZoneFetchError.channelCode(for: error),
               message: error.localizedDescription,
               details: nil
             ))

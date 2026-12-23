@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:uuid/uuid.dart';
+import 'package:workouts/models/exercise_set_metrics.dart';
 import 'package:workouts/models/llm_workout_option.dart';
 import 'package:workouts/models/weight.dart';
 import 'package:workouts/models/workout_block.dart';
@@ -135,6 +136,13 @@ class SessionDraft(
 
   /// Names of the exercises the last change took out.
   final List<String> removed = const [],
+
+  /// A new sentence on why the plan fits; null when the last change gave none.
+  final String? reason,
+
+  /// Where the rows of the draft before the coach's change sit now, by their
+  /// number then. Null for a draft the coach did not change.
+  final Map<int, DraftPosition>? _positionsByFormerRow,
 }) {
   static const _secondsPerRep = 4;
   static const _setupSeconds = 30;
@@ -155,6 +163,19 @@ class SessionDraft(
           .sum +
       position.exercise +
       1;
+
+  /// Where the row numbered [row] is now; null once it is gone. After a
+  /// coach's change, [row] counts as in the draft the coach was shown.
+  DraftPosition? positionOfRow(int row) {
+    if (_positionsByFormerRow case final positions?) return positions[row];
+    var number = 0;
+    for (final (blockIndex, block) in template.blocks.indexed) {
+      for (var index = 0; index < block.exercises.length; index++) {
+        if (++number == row) return DraftPosition(blockIndex, index);
+      }
+    }
+    return null;
+  }
 
   SessionDraft withNumbers(DraftPosition position, ExerciseNumbers numbers) =>
       _replaced(position, numbers.appliedTo);
@@ -226,6 +247,9 @@ class SessionDraft(
         ],
     ];
     final rounds = [for (final block in template.blocks) block.rounds];
+    final titles = [for (final block in template.blocks) block.title];
+    var newName = template.name;
+    String? newReason;
     final touched = <int>{};
     final removedNames = <String>[];
     final namesAnExercise = template.blocks.any(
@@ -247,81 +271,151 @@ class SessionDraft(
         blocks.indexWhere((rows) => rows.any((held) => held.number == number));
 
     /// The block and index that come after row [number]; 0 is the start.
-    DraftPosition? after(int number) {
+    DraftPosition after(int number) {
       if (number == 0) return const DraftPosition(0, 0);
       final block = blockHolding(number);
-      if (block < 0) return null;
       final index = blocks[block].indexWhere((held) => held.number == number);
       return DraftPosition(block, index + 1);
     }
 
+    /// The row numbered [number]. A change that names none cannot be read.
+    _Row held(int number) => blocks
+        .expand((rows) => rows)
+        .firstWhere(
+          (row) => row.number == number,
+          orElse: () => throw LlmException('The draft has no row $number.'),
+        );
+
     for (final change in changes) {
       switch (change) {
-        case ReplaceRow(:final row, :final exercise):
-          final block = blockHolding(row);
-          if (block < 0 || !context.allowsExercise(exercise.name)) continue;
-          final held = blocks[block].firstWhere((held) => held.number == row);
-          final next = _changedTo(
-            held.exercise,
-            exercise,
-            context: contextFor(held.exercise.name),
-            converter: converter,
+        case AdjustRow(:final row, :final patch):
+          final target = held(row);
+          final next = _adjusted(
+            target.exercise,
+            patch,
+            context: contextFor(target.exercise.name),
           );
-          if (next == held.exercise ||
-              next.name != held.exercise.name &&
-                  !context.hasGearFor(exercise)) {
-            continue;
-          }
-          held.exercise = next;
-          touched.add(block);
-        case RemoveRow(:final row):
-          final block = blockHolding(row);
-          if (block < 0) continue;
-          final held = blocks[block].firstWhere((held) => held.number == row);
-          held.isRemoved = true;
-          removedNames.add(held.exercise.name);
-          touched.add(block);
-        case AddRow(:final afterRow, :final exercise):
-          final place = after(afterRow);
-          if (place == null ||
+          if (next == target.exercise) continue;
+          target.exercise = next;
+          touched.add(blockHolding(row));
+        // Asked for a new focus, the coach writes out a longer session and
+        // replaces rows past the last one: those are additions.
+        case ReplaceRow(:final row, :final exercise) when row > exerciseCount:
+          final name =
+              converter.libraryEntryFor(exercise.name)?.name ?? exercise.name;
+          final isAlreadyIn = blocks
+              .expand((rows) => rows)
+              .any(
+                (held) =>
+                    !held.isRemoved &&
+                    LlmTemplateConverter.isSameName(name, held.exercise.name),
+              );
+          if (isAlreadyIn ||
               !context.allowsExercise(exercise.name) ||
               !context.hasGearFor(exercise)) {
             continue;
           }
+          blocks.last.add(
+            _Row(
+              -1,
+              _newExercise(
+                exercise,
+                like: null,
+                context: contextFor(exercise.name),
+                converter: converter,
+              ),
+              null,
+            ),
+          );
+          touched.add(blocks.length - 1);
+        case ReplaceRow(:final row, :final exercise):
+          final target = held(row);
+          final name =
+              converter.libraryEntryFor(exercise.name)?.name ?? exercise.name;
+          if (LlmTemplateConverter.isSameName(name, target.exercise.name)) {
+            // The coach restates a row it means to keep, or only gives it new
+            // numbers.
+            final next = _adjusted(
+              target.exercise,
+              ExercisePatch.restating(exercise, target.exercise),
+              context: contextFor(name),
+            );
+            if (next == target.exercise) continue;
+            target.exercise = next;
+            touched.add(blockHolding(row));
+            continue;
+          }
+          if (!context.allowsExercise(exercise.name) ||
+              !context.hasGearFor(exercise)) {
+            continue;
+          }
+          target.exercise = _newExercise(
+            exercise,
+            like: target.exercise,
+            context: contextFor(exercise.name),
+            converter: converter,
+          );
+          touched.add(blockHolding(row));
+        case RemoveRow(:final row):
+          final target = held(row);
+          target.isRemoved = true;
+          removedNames.add(target.exercise.name);
+          touched.add(blockHolding(row));
+        case AddRow(:final afterRow, :final exercise):
+          if (afterRow != 0) held(afterRow);
+          if (!context.allowsExercise(exercise.name) ||
+              !context.hasGearFor(exercise)) {
+            continue;
+          }
+          final place = after(afterRow);
           blocks[place.block].insert(
             place.exercise,
             _Row(
               -1,
-              converter.exercise(
-                contextFor(exercise.name).withLimitedLoads(exercise),
+              _newExercise(
+                exercise,
+                like: null,
+                context: contextFor(exercise.name),
+                converter: converter,
               ),
               null,
             ),
           );
           touched.add(place.block);
         case MoveRow(:final row, :final afterRow):
+          final target = held(row);
+          if (afterRow != 0) held(afterRow);
+          if (row == afterRow) continue;
           final from = blockHolding(row);
-          if (from < 0 || row == afterRow) continue;
-          final held = blocks[from].firstWhere((held) => held.number == row);
-          final index = blocks[from].indexOf(held);
-          blocks[from].removeAt(index);
+          blocks[from].remove(target);
           final place = after(afterRow);
-          if (place == null) {
-            blocks[from].insert(index, held);
-            continue;
-          }
-          blocks[place.block].insert(place.exercise, held);
-          held.moved = true;
+          blocks[place.block].insert(place.exercise, target);
+          target.moved = true;
           touched.addAll([from, place.block]);
         case RepeatBlock(:final row, rounds: final times):
+          held(row);
           final block = blockHolding(row);
-          if (block < 0 || times < 1 || times == rounds[block]) continue;
+          if (times < 1 || times == rounds[block]) continue;
           rounds[block] = times;
           touched.add(block);
+        case RenameBlock(:final row, :final title):
+          if (row > exerciseCount) continue;
+          held(row);
+          titles[blockHolding(row)] = title;
+        case DescribeSession(:final title, :final reason):
+          newName = title ?? newName;
+          newReason = reason ?? newReason;
       }
     }
 
-    if (touched.isEmpty) throw LlmException('The change altered nothing.');
+    final isRenamed =
+        newName != template.name ||
+        template.blocks.indexed.any(
+          (entry) => entry.$2.title != titles[entry.$1],
+        );
+    if (touched.isEmpty && !isRenamed) {
+      throw LlmException('The change altered nothing.');
+    }
     // Removed rows stayed until now: later changes may be placed by them.
     for (final rows in blocks) {
       rows.removeWhere((held) => held.isRemoved);
@@ -331,12 +425,17 @@ class SessionDraft(
     }
 
     final marks = <DraftPosition, DraftMark>{};
+    final positionsByFormerRow = <int, DraftPosition>{};
     var blockIndex = 0;
     for (final (source, rows) in blocks.indexed) {
       if (rows.isEmpty) continue;
       final isRepeatedDifferently =
           rounds[source] != template.blocks[source].rounds;
       for (final (index, held) in rows.indexed) {
+        final position = DraftPosition(blockIndex, index);
+        if (held.original != null) {
+          positionsByFormerRow[held.number] = position;
+        }
         final mark = held.original == null
             ? DraftMark.added
             : isRepeatedDifferently ||
@@ -344,7 +443,7 @@ class SessionDraft(
                   held.exercise != held.original
             ? DraftMark.changed
             : null;
-        if (mark != null) marks[DraftPosition(blockIndex, index)] = mark;
+        if (mark != null) marks[position] = mark;
       }
       blockIndex++;
     }
@@ -354,8 +453,12 @@ class SessionDraft(
       ],
       touched: touched,
       rounds: rounds,
+      titles: titles,
+      name: newName,
       marks: marks,
       removed: removedNames,
+      reason: newReason,
+      positionsByFormerRow: positionsByFormerRow,
     );
   }
 
@@ -369,103 +472,121 @@ class SessionDraft(
     ],
   );
 
-  WorkoutExercise _changedTo(
+  /// [current] with [patch] applied. Sets it makes heavier are held to the
+  /// load limit; what was already in the draft was accepted.
+  WorkoutExercise _adjusted(
     WorkoutExercise current,
-    LlmExercise proposed, {
+    ExercisePatch patch, {
     required WorkoutContext context,
-    required LlmTemplateConverter converter,
   }) {
-    final isSameExercise =
-        (converter.libraryEntryFor(proposed.name)?.name ?? proposed.name)
-            .trim()
-            .toLowerCase() ==
-        current.name.toLowerCase();
-    if (!isSameExercise) {
-      return converter.exercise(context.withLimitedLoads(proposed));
+    final WorkoutExercise next;
+    try {
+      next = patch.appliedTo(current);
+    } on FormatException catch (error) {
+      throw LlmException(error.message);
+    }
+    if (identical(next, current)) return current;
+    final before = current.plannedSets;
+
+    PlannedSet limited(int index, PlannedSet set) {
+      final held = before.isEmpty
+          ? 0.0
+          : before[index < before.length ? index : before.length - 1]
+                    .weight
+                    ?.kilograms ??
+                0;
+      if ((set.weight?.kilograms ?? 0) <= held + 0.25) return set;
+      final sets = context
+          .withLimitedLoads(
+            LlmExercise(
+              name: current.name,
+              prescription: '',
+              trainingKind: current.trainingKind,
+              plannedSets: [set],
+            ),
+          )
+          .plannedSets;
+      return sets.isEmpty ? set : sets.single;
     }
 
-    double heaviest(List<PlannedSet> sets) =>
-        sets.map((set) => set.weight?.kilograms ?? 0).maxOrNull ?? 0;
-    final asked = _keepingUnaskedLoads(
-      current,
-      proposed,
-      context.request.words,
-    );
-    // A load already in the draft was accepted; only heavier work is limited.
-    final isHeavier =
-        heaviest(asked.plannedSets) > heaviest(current.plannedSets) + 0.25;
-    final sets = asked.plannedSets.isEmpty
-        ? current.plannedSets
-        : isHeavier
-        ? context.withLimitedLoads(asked).plannedSets
-        : asked.plannedSets;
-    final rest = proposed.restSeconds == null
-        ? current.restDuration
-        : Duration(seconds: proposed.restSeconds!);
-    if (const ListEquality<PlannedSet>().equals(sets, current.plannedSets) &&
-        rest == current.restDuration) {
-      return current;
-    }
-    return current.copyWith(
-      plannedSets: sets,
-      targetSets: sets.isEmpty ? current.targetSets : sets.length,
-      restDuration: rest,
-      prescription: proposed.prescription,
-    );
-  }
-
-  static final _speaksOfLoad = RegExp(
-    r'\d\s*(kg|lbs?|pounds?)\b|'
-    r'\b(kg|lbs?|pounds?|weights?|load|heav\w*|light\w*|eas\w*|hard\w*)\b',
-    caseSensitive: false,
-  );
-
-  /// The coach sometimes rewrites a load nobody mentioned, say to the one it
-  /// would have suggested. Unless [words] speak of load or give the number,
-  /// each set keeps its own.
-  LlmExercise _keepingUnaskedLoads(
-    WorkoutExercise current,
-    LlmExercise proposed,
-    String words,
-  ) {
-    final sets = current.plannedSets;
-    if (sets.isEmpty || _speaksOfLoad.hasMatch(words)) return proposed;
-    bool isGiven(Weight weight) => [
-      for (final unit in WeightUnit.values) weight.inputValue(unit),
-    ].any((number) => RegExp('\\b${RegExp.escape(number)}\\b').hasMatch(words));
-    return proposed.copyWith(
+    return next.copyWith(
       plannedSets: [
-        for (final (index, set) in proposed.plannedSets.indexed)
-          set.weight != null && isGiven(set.weight!)
-              ? set
-              : set.copyWith(
-                  weight: sets[index < sets.length ? index : sets.length - 1]
-                      .weight,
-                ),
+        for (final (index, set) in next.plannedSets.indexed)
+          limited(index, set),
       ],
     );
   }
 
-  /// [picked] with working sets like those of [like], or two easy ones, in the
-  /// measure it is done in.
+  /// An exercise the coach brings in: its loads limited, and whatever sets and
+  /// rest it leaves out taken from the row it replaces.
+  WorkoutExercise _newExercise(
+    LlmExercise proposed, {
+    required WorkoutExercise? like,
+    required WorkoutContext context,
+    required LlmTemplateConverter converter,
+  }) {
+    final rest = proposed.restSeconds == null
+        ? null
+        : Duration(seconds: proposed.restSeconds!);
+    var brought = proposed;
+    if (brought.plannedSets.isEmpty && like != null) {
+      final load = context.startingLoadFor(proposed);
+      brought = brought.copyWith(
+        prescription: '${like.plannedSets.length} sets',
+        plannedSets: [
+          for (final set in like.plannedSets)
+            set.copyWith(weight: set.isWarmup ? null : load),
+        ],
+      );
+    }
+    if (brought.plannedSets.isEmpty) {
+      final prescribed = _prescribed(
+        converter.exercise(brought),
+        like: like,
+        load: context.startingLoadFor(brought),
+      );
+      return prescribed.copyWith(restDuration: rest ?? prescribed.restDuration);
+    }
+    final exercise = converter.exercise(context.withLimitedLoads(brought));
+    return exercise.copyWith(
+      restDuration: rest ?? like?.restDuration ?? exercise.restDuration,
+    );
+  }
+
+  /// [picked] with working sets like those of [like], in the measure [picked]
+  /// is done in. Without [like], its own sets, or two easy ones. A null [load]
+  /// keeps the weight of its own sets.
   WorkoutExercise _prescribed(
     WorkoutExercise picked, {
     required WorkoutExercise? like,
     required Weight? load,
   }) {
-    final numbers = like == null ? null : ExerciseNumbers.of(like);
-    final isTimed = picked.setMetricsStyle.name == 'durationOnly';
-    final sets = numbers?.sets ?? 2;
-    final planned = PlannedSet(
-      reps: isTimed ? null : numbers?.reps ?? 8,
-      duration: isTimed ? Duration(seconds: numbers?.seconds ?? 30) : null,
-      weight: load,
-    );
+    if (like == null) {
+      final planned = picked.plannedSets.isEmpty
+          ? picked.withFirstSets()
+          : picked;
+      return planned.copyWith(
+        plannedSets: [
+          for (final set in planned.plannedSets)
+            set.isWarmup || load == null ? set : set.copyWith(weight: load),
+        ],
+      );
+    }
+    final numbers = ExerciseNumbers.of(like);
+    final isTimed =
+        picked.setMetricsStyle == ExerciseSetMetricsStyle.durationOnly;
     return picked.copyWith(
-      plannedSets: List.filled(sets, planned),
-      targetSets: sets,
-      restDuration: like?.restDuration ?? const Duration(seconds: 60),
-      prescription: '$sets sets',
+      plannedSets: List.filled(
+        numbers.sets,
+        PlannedSet(
+          reps: isTimed ? null : numbers.reps ?? 8,
+          duration: isTimed ? Duration(seconds: numbers.seconds ?? 30) : null,
+          weight: load,
+        ),
+      ),
+      targetSets: numbers.sets,
+      restDuration: like.restDuration ?? const Duration(seconds: 60),
+      prescription: '${numbers.sets} sets',
     );
   }
 
@@ -490,12 +611,17 @@ class SessionDraft(
     List<List<WorkoutExercise>> lists, {
     required Set<int> touched,
     List<int>? rounds,
+    List<String>? titles,
+    String? name,
     Map<DraftPosition, DraftMark> marks = const {},
     List<String> removed = const [],
+    String? reason,
+    Map<int, DraftPosition>? positionsByFormerRow,
   }) {
     final blocks = <WorkoutBlock>[];
-    for (final (index, block) in template.blocks.indexed) {
+    for (final (index, before) in template.blocks.indexed) {
       if (lists[index].isEmpty) continue;
+      final block = before.copyWith(title: titles?[index] ?? before.title);
       if (!touched.contains(index)) {
         blocks.add(block);
         continue;
@@ -510,9 +636,11 @@ class SessionDraft(
       );
     }
     return SessionDraft(
-      template.copyWith(blocks: blocks),
+      template.copyWith(name: name ?? template.name, blocks: blocks),
       marks: marks,
       removed: removed,
+      reason: reason,
+      positionsByFormerRow: positionsByFormerRow,
     );
   }
 

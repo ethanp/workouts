@@ -59,7 +59,10 @@ class const MovementEvidenceScreen() extends StatelessWidget {
           _row('Right leg balance', '${selfCheck.rightLegBalanceSeconds} s'),
           _row('Deep squat', selfCheck.deepSquat.label),
           _row('Left shoulder rotation', selfCheck.leftShoulderRotation.label),
-          _row('Right shoulder rotation', selfCheck.rightShoulderRotation.label),
+          _row(
+            'Right shoulder rotation',
+            selfCheck.rightShoulderRotation.label,
+          ),
         ],
       ),
     );

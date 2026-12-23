@@ -155,8 +155,8 @@ class _ExercisePickerBodyState() extends State<_ExercisePickerBody> {
       (exerciseModality) => exerciseModality.name,
     );
 
-    return ListView.builder(
-      padding: EdgeInsets.only(bottom: 32).plusBottomInset(context),
+    return EPageList.builder(
+      padding: EdgeInsets.only(bottom: 32),
       itemCount: modalities.length,
       itemBuilder: (context, index) {
         final modality = modalities[index];

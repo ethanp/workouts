@@ -17,8 +17,9 @@ class const AnswerCard({
   @override
   Widget build(BuildContext context) {
     return ProgressPanel(
-      onActivated: () => Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => evidence)),
+      onActivated: () =>
+          Navigator.of(context)
+              .push(MaterialPageRoute<void>(builder: (_) => evidence)),
       // In a row of the grid, the cards' trends line up along the bottom.
       child: Column(
         mainAxisSize: MainAxisSize.min,

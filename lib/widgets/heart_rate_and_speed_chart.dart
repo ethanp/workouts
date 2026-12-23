@@ -245,7 +245,7 @@ class _HeartRateAndSpeedPainter({
         style: TextStyle(
           color: EColors.textMuted,
           fontSize: _axisLabelFontSize,
-        ),
+        ).inChartFont,
       ),
       textAlign: textAlign,
       textDirection: TextDirection.ltr,

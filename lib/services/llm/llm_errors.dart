@@ -10,3 +10,6 @@ class LlmException(final String message) implements Exception {
   @override
   String toString() => message;
 }
+
+/// The coach never answered: the server refused or failed the request.
+class LlmRequestException(super.message) extends LlmException;

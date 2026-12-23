@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workouts/features/cardio/cardio_browse_providers.dart';
 
 import 'cardio_session_stories.dart';
-import 'same_type_comparison_card.dart';
 import 'session_verdict_card.dart';
+import 'stamina_contribution_card.dart';
 
 import 'package:workouts/models/cardio_heart_rate_sample.dart';
 import 'package:workouts/models/cardio_route_point.dart';
@@ -38,15 +38,11 @@ class const CardioDetailScreen({required final CardioWorkout workout})
       appBar: EAppHeader(title: latestWorkout.activityType.displayName),
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          padding: ELayout.pagePadding.plusBottomInset(context),
+        child: EPageList(
           children: [
             SessionVerdictCard(workout: latestWorkout),
-            if (comparison.hasPeers) ...[
-              ELayout.vSpace.md,
-              SameTypeComparisonCard(comparison: comparison),
-            ],
             ELayout.vSpace.md,
+            StaminaContributionCard(comparison: comparison),
             _sessionStory(
               latestWorkout,
               routePointsAsync,

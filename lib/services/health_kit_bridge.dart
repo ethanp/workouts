@@ -14,6 +14,7 @@ import 'package:workouts/models/cardio_workout_series.dart';
 import 'package:workouts/models/cardio_workout_fingerprint.dart';
 import 'package:workouts/models/health_data_inventory.dart';
 import 'package:workouts/models/health_permission_status.dart';
+import 'package:workouts/models/heart_rate_unreadable.dart';
 import 'package:workouts/models/heart_rate_sample.dart';
 
 class HealthKitBridge() {
@@ -118,14 +119,28 @@ class HealthKitBridge() {
     }
   }
 
+  /// Throws [HeartRateUnreadable] when Apple Health cannot be asked at all.
+  /// Empty when it answers with nothing, which is also all iOS says when the
+  /// person has turned heart rate off for this app.
   Future<List<CardioHeartRateSample>> fetchCardioHeartRateForZones({
     required String workoutId,
     required String externalWorkoutId,
   }) async {
-    final payload = await _methodChannel.invokeMethod<Map<Object?, Object?>>(
-      'fetchCardioHeartRateForZones',
-      {'externalWorkoutId': externalWorkoutId},
-    );
+    final Map<Object?, Object?>? payload;
+    try {
+      payload = await _methodChannel.invokeMethod<Map<Object?, Object?>>(
+        'fetchCardioHeartRateForZones',
+        {'externalWorkoutId': externalWorkoutId},
+      );
+    } on MissingPluginException {
+      throw HeartRateUnreadable.notOnThisDevice;
+    } on PlatformException catch (error) {
+      throw switch (error.code) {
+        'health_access_not_asked' => HeartRateUnreadable.accessNotAsked,
+        'health_data_unavailable' => HeartRateUnreadable.notOnThisDevice,
+        _ => error,
+      };
+    }
     if (payload == null) {
       throw StateError('Apple Health returned no heart-rate series');
     }

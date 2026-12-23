@@ -34,7 +34,7 @@ class const _TemplateList({required final List<WorkoutTemplate> templates})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return ListView.separated(
+    return EPageList.separated(
       padding: const EdgeInsets.symmetric(
         horizontal: ELayout.spaceLg,
         vertical: ELayout.spaceMd,
@@ -130,7 +130,7 @@ class const _TemplateCard({required final WorkoutTemplate template})
           template.name,
           style: EText.body.medium.copyWith(
             color: EColors.textPrimary,
-            fontWeight: FontWeight.w500,
+            fontWeight: EText.emphasisWeight,
           ),
         ),
         if (template.goal.isNotEmpty) ...[

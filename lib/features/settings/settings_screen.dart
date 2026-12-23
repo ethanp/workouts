@@ -14,8 +14,7 @@ class const SettingsScreen() extends ConsumerWidget {
       appBar: const EAppHeader(title: 'Settings'),
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          padding: ELayout.pagePadding.plusBottomInset(context),
+        child: EPageList(
           children: [
             ESettingsSection(title: 'Connection', children: [ConnectionTile()]),
             ELayout.vSpace.xl,

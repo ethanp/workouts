@@ -29,7 +29,8 @@ class const ExerciseChatPromptBuilder() {
             '${[for (final area in exercise.looksAfter) area.label].join(', ')}',
       '',
       'Answer concisely (a few short paragraphs at most). Prefer specific, '
-          'actionable cues over generic theory.',
+          'actionable cues over generic theory. Be encouraging and never '
+          'dogmatic: say what helps, not what is wrong or bad.',
       'If the user reports pain that is severe, persistent, sharp, '
           'accompanied by swelling, numbness, or radiates, recommend they '
           'consult a clinician before continuing. Otherwise give practical '

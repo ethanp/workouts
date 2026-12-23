@@ -23,7 +23,7 @@ class const DayDetailSheet({required final DateTime date})
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(date.fullDateOmittingCurrentYear, style: EText.sectionTitle),
+            Text(date.relativeDayOrDate, style: EText.sectionTitle),
             ELayout.vSpace.md,
             itemsAsync.when(
               data: (items) => items.isEmpty

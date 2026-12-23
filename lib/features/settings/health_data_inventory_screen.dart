@@ -51,8 +51,7 @@ class const HealthDataInventoryScreen() extends ConsumerWidget {
       appBar: const EAppHeader(title: 'Health data inventory'),
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          padding: ELayout.pagePadding.plusBottomInset(context),
+        child: EPageList(
           children: [
             _introCard(context, ref, inventoryState),
             if (inventoryState.errorMessage != null) ...[
@@ -318,7 +317,9 @@ class const HealthDataInventoryScreen() extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${workout.activityType.displayName} · ${workout.startedAt.dateAtTime}',
+            '${workout.activityType.displayName} · '
+            '${workout.startedAt.relativeDayOrDate} at '
+            '${workout.startedAt.clockTime()}',
             style: EText.body.medium,
           ),
           ELayout.vSpace.xs,

@@ -180,8 +180,14 @@ class _InfluenceCardState() extends ConsumerState<InfluenceCard> {
       await ref
           .read(influencesRepositoryPowerSyncProvider)
           .toggleInfluence(widget.influence.id, isActive);
-    } catch (error) {
-      errorBus.add('Toggle influence ${widget.influence.name}: $error');
+    } catch (error, stackTrace) {
+      errorBus.add(
+        AppError(
+          'Toggle influence ${widget.influence.name}',
+          error,
+          stackTrace,
+        ),
+      );
     }
   }
 }

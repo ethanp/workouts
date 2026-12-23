@@ -126,7 +126,7 @@ class _NewTemplateSheetState() extends ConsumerState<NewTemplateSheet> {
           label,
           style: EText.caption.copyWith(
             color: EColors.textTertiary,
-            fontWeight: FontWeight.w500,
+            fontWeight: EText.emphasisWeight,
           ),
         ),
         ELayout.vSpace.sm,

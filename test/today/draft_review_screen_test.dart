@@ -9,6 +9,7 @@ import 'package:workouts/features/library/locations_provider.dart';
 import 'package:workouts/features/library/templates_provider.dart';
 import 'package:workouts/features/library/today_workout_provider.dart';
 import 'package:workouts/features/today/draft_review_provider.dart';
+import 'package:workouts/features/today/draft_update.dart';
 import 'package:workouts/features/today/session_draft.dart';
 import 'package:workouts/features/today/today_screen.dart';
 import 'package:workouts/models/llm_workout_option.dart';
@@ -158,6 +159,30 @@ class _Recording() extends DraftReviewNotifier {
       additions.add('$blockIndex ${picked.name}');
 }
 
+/// Fails every change in words until told not to.
+class _FailingOnce() extends DraftReviewNotifier {
+  final List<String> asked = [];
+
+  @override
+  DraftReview build() => const DraftReview();
+
+  @override
+  Future<bool> rewrite(String words) async {
+    asked.add(words);
+    if (asked.length > 1) {
+      state = const DraftReview();
+      return true;
+    }
+    state = DraftReview(
+      failure: DraftUpdateFailure(
+        words: words,
+        message: 'The coach could not make that change.',
+      ),
+    );
+    return false;
+  }
+}
+
 class _Reviewed(final DraftReview review) extends DraftReviewNotifier {
   @override
   DraftReview build() => review;
@@ -169,7 +194,7 @@ void _renderDraft(
   WorkoutTemplate template, {
   DraftReview Function()? review,
   required String reason,
-  String? typed,
+  bool isUpdating = false,
   required Future<void> Function(WidgetTester tester, RenderedScreen rendered)
   expectations,
 }) {
@@ -185,14 +210,12 @@ void _renderDraft(
         overrides: _overrides(template, reason: reason, review: review?.call()),
         home: const EScaffoldShell(body: TodayScreen()),
         body: (rendered) async {
-          if (typed != null) {
-            await tester.enterText(find.byType(TextField), typed);
-            FocusManager.instance.primaryFocus?.unfocus();
-            await tester.pump();
-          }
           // Start is on screen without scrolling. The phone pins it under the
           // plan; the Mac keeps it beside the plan.
-          final start = tester.getRect(find.byIcon(Icons.play_arrow));
+          // While a change is under way its progress takes that place.
+          final start = tester.getRect(
+            find.text(isUpdating ? 'Cancel' : 'Start'),
+          );
           final window =
               tester.view.physicalSize / tester.view.devicePixelRatio;
           expect(start.bottom, lessThanOrEqualTo(window.height));
@@ -245,8 +268,8 @@ void main() {
     _neck,
     reason: 'You asked for ten minutes on your neck, so it stays there.',
     expectations: (tester, rendered) async {
-      // The only box on screen is the one that changes this draft.
-      expect(find.byType(TextField), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.byTooltip('Start over'), findsOneWidget);
       expect(find.text('45 of 150 Zone 2 minutes'), findsNothing);
       expect(find.text('2 x 6 each side · rest 30 s'), findsOneWidget);
       expect(find.text('1 x 120 s'), findsOneWidget);
@@ -272,17 +295,10 @@ void main() {
   );
 
   final changed = SessionDraft(_neck).revised(
-    const [
-      ReplaceRow(
-        2,
-        LlmExercise(
-          name: 'Cervical Rotations',
-          prescription: '2 x 8',
-          plannedSets: [PlannedSet(reps: 8), PlannedSet(reps: 8)],
-        ),
-      ),
-      RemoveRow(3),
-      AddRow(
+    [
+      AdjustRow(2, ExercisePatch.fromJson({'reps': 8})),
+      const RemoveRow(3),
+      const AddRow(
         4,
         LlmExercise(
           name: 'thoracic rotation',
@@ -319,14 +335,61 @@ void main() {
   );
 
   _renderDraft(
-    'updating',
-    _neck,
-    reason: 'You asked for ten minutes on your neck, so it stays there.',
-    review: () => const DraftReview(isUpdating: true),
+    'answered',
+    changed.template,
+    reason: 'More room for your shoulders, still ten easy minutes.',
+    review: () => DraftReview(
+      templateId: 'neck',
+      marks: changed.marks,
+      removed: changed.removed,
+      canUndo: true,
+      reason: 'More room for your shoulders, still ten easy minutes.',
+    ),
     expectations: (tester, rendered) async {
-      expect(find.text('Updating draft…'), findsOneWidget);
-      expect(find.text('Cancel'), findsOneWidget);
-      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+      // Said once, beside Undo.
+      expect(find.textContaining('More room'), findsOneWidget);
+    },
+  );
+
+  const words =
+      "I'd like to focus less on strength and more on mobility, "
+      'coordination, and balance.';
+  _renderDraft(
+    'changing',
+    _neck,
+    isUpdating: true,
+    reason: 'You asked for ten minutes on your neck, so it stays there.',
+    review: () => DraftReview(
+      templateId: 'neck',
+      update: DraftUpdate(
+        words: words,
+        startedAt: DateTime.now().subtract(const Duration(seconds: 6)),
+        step: DraftUpdateStep.changing,
+        preview: changed,
+        positionUnderway: const DraftPosition(0, 0),
+      ),
+    ),
+    expectations: (tester, rendered) async {
+      expect(find.text('3 changes so far'), findsOneWidget);
+      expect(find.text('Changing'), findsOneWidget);
+      expect(find.text('Thoracic Rotation'), findsOneWidget);
+      await tester.tap(find.text('Box Breathing'), warnIfMissed: false);
+      await rendered.settle();
+      expect(find.text('Swap'), findsNothing);
+    },
+  );
+
+  _renderDraft(
+    'reading',
+    _neck,
+    isUpdating: true,
+    reason: 'You asked for ten minutes on your neck, so it stays there.',
+    review: () => DraftReview(
+      update: DraftUpdate(words: words, startedAt: DateTime.now()),
+    ),
+    expectations: (tester, rendered) async {
+      expect(find.text('Reading your request'), findsOneWidget);
+      expect(find.text('Change'), findsNothing);
     },
   );
 
@@ -335,12 +398,13 @@ void main() {
     _neck,
     reason: 'You asked for ten minutes on your neck, so it stays there.',
     review: () => const DraftReview(
-      failure: 'Could not reach the server. You may be offline.',
+      failure: DraftUpdateFailure(
+        words: 'make the breathing 3 minutes',
+        message: 'Could not reach the server. You may be offline.',
+      ),
     ),
-    typed: 'make the breathing 3 minutes',
     expectations: (tester, rendered) async {
-      expect(find.text('make the breathing 3 minutes'), findsOneWidget);
-      expect(find.text('Try again'), findsOneWidget);
+      expect(find.textContaining('Could not reach'), findsOneWidget);
     },
   );
 
@@ -360,6 +424,68 @@ void main() {
     },
   );
 
+  testWidgets('a change is sent from the sheet, and a failure reopens it', (
+    tester,
+  ) async {
+    final review = _FailingOnce();
+    await RenderedScreen.show(
+      tester,
+      overrides: [
+        ..._overrides(_neck),
+        draftReviewProvider.overrideWith(() => review),
+      ],
+      home: const EScaffoldShell(body: TodayScreen()),
+      body: (rendered) async {
+        await tester.tap(find.text('Change'));
+        await rendered.settle();
+        final update = find.widgetWithText(FilledButton, 'Update plan');
+        expect(tester.widget<FilledButton>(update).onPressed, isNull);
+        // An empty box sends nothing, by keyboard either.
+        await tester.testTextInput.receiveAction(TextInputAction.send);
+        await rendered.settle();
+        expect(update, findsOneWidget);
+
+        await tester.enterText(find.byType(TextField), 'more balance');
+        // The keyboard covers the lower part of a phone.
+        tester.view.viewInsets = FakeViewPadding(
+          bottom: 336 * tester.view.devicePixelRatio,
+        );
+        await rendered.settle();
+        await rendered.capture('draft_change_typing_phone');
+        expect(
+          tester.getRect(update).bottom,
+          lessThanOrEqualTo(
+            tester.view.physicalSize.height / tester.view.devicePixelRatio -
+                336,
+          ),
+        );
+        // Closing keeps the words.
+        await tester.tap(find.text('Close'));
+        tester.view.resetViewInsets();
+        await rendered.settle();
+        expect(review.asked, isEmpty);
+        await tester.tap(find.text('Change'));
+        await rendered.settle();
+        expect(find.text('more balance'), findsOneWidget);
+
+        await tester.testTextInput.receiveAction(TextInputAction.send);
+        await rendered.settle();
+        expect(review.asked, ['more balance']);
+        expect(find.text('Change this plan'), findsOneWidget);
+        expect(find.text('more balance'), findsOneWidget);
+        await rendered.capture('draft_change_failed_phone');
+
+        await tester.tap(find.text('Try again'));
+        await rendered.settle();
+        expect(review.asked, ['more balance', 'more balance']);
+        expect(find.text('Change this plan'), findsNothing);
+        await tester.tap(find.text('Change'));
+        await rendered.settle();
+        expect(find.text('more balance'), findsNothing);
+      },
+    );
+  });
+
   testWidgets('start over opens the original request and only that', (
     tester,
   ) async {
@@ -368,19 +494,15 @@ void main() {
       overrides: _overrides(_neck),
       home: const EScaffoldShell(body: TodayScreen()),
       body: (rendered) async {
-        await tester.scrollUntilVisible(
-          find.text('Start over'),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.tap(find.text('Start over'));
+        await tester.tap(find.byTooltip('Start over'));
         await rendered.settle();
         expect(find.text('10 mins neck mobility'), findsOneWidget);
         expect(find.byType(TextField), findsOneWidget);
         expect(find.text('Home'), findsOneWidget);
         expect(find.text('Start'), findsNothing);
+        expect(find.byTooltip('Start over'), findsNothing);
         await rendered.capture('draft_start_over_phone');
-        await tester.tap(find.text('Back to draft'));
+        await tester.tap(find.text('Back to plan'));
         await rendered.settle();
         expect(find.text('Start'), findsOneWidget);
       },

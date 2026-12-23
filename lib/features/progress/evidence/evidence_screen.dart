@@ -32,8 +32,7 @@ class const EvidenceScreen<A extends ProgressAnswer>({
                       )
                     : const CircularProgressIndicator(),
               )
-            : SingleChildScrollView(
-                padding: ELayout.pagePadding.plusBottomInset(context),
+            : EPageScrollView(
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(

@@ -52,6 +52,9 @@ List<String> _names(SessionDraft draft) => [
     block.exercises.map((exercise) => exercise.name).join(', '),
 ];
 
+AdjustRow _adjust(int row, Map<String, Object?> changes, {Object? set}) =>
+    AdjustRow(row, ExercisePatch.fromJson(changes, set: set));
+
 LlmExercise _proposed(String name, {int seconds = 60}) => LlmExercise(
   name: name,
   prescription: '2 sets',
@@ -133,17 +136,22 @@ void main() {
   test('a change in words touches only the rows it names', () {
     final before = _draft();
     final after = before.revised([
-      ReplaceRow(2, _proposed('thoracic rotation')),
-      ReplaceRow(4, _proposed('Box Breathing', seconds: 180)),
+      // A replacement that gives no numbers keeps the row's.
+      const ReplaceRow(
+        2,
+        LlmExercise(name: 'thoracic rotation', prescription: ''),
+      ),
+      _adjust(4, {'durationSeconds': 180}),
       const RemoveRow(3),
-      // Says nothing new, so it must not count as a change.
-      ReplaceRow(1, _proposed('Chin Retractions')),
+      // Says what is already so, which is not a change.
+      _adjust(1, {'sets': 2, 'durationSeconds': 60, 'restSeconds': 30}),
     ], context: _says('thoracic rotation for circles, longer breathing'));
 
     expect(_names(after), [
       'Chin Retractions, Thoracic Rotation',
       'Box Breathing',
     ]);
+    expect(after.at(const DraftPosition(0, 1))!.plan, '2 x 60 s · rest 30 s');
     expect(
       after.at(const DraftPosition(0, 0)),
       same(before.at(const DraftPosition(0, 0))),
@@ -153,6 +161,30 @@ void main() {
       const DraftPosition(1, 0): DraftMark.changed,
     });
     expect(after.removed, ['Chin Retractions']);
+  });
+
+  test('a row restated as itself does not spoil the other changes', () {
+    final before = _draft();
+    final after = before.revised([
+      ReplaceRow(1, _proposed('chin retractions')),
+      ReplaceRow(2, _proposed('Cloud Hands')),
+      ReplaceRow(4, _proposed('Box Breathing', seconds: 90)),
+    ], context: _says('less strength, more balance'));
+
+    expect(_names(after), [
+      'Chin Retractions, Cloud Hands',
+      'Chin Retractions, Box Breathing',
+    ]);
+    expect(
+      after.at(const DraftPosition(0, 0)),
+      same(before.at(const DraftPosition(0, 0))),
+    );
+    // Restated with other numbers, it takes the numbers.
+    expect(after.at(const DraftPosition(1, 1))!.plan, '2 x 90 s · rest 30 s');
+    expect(after.marks.keys, [
+      const DraftPosition(0, 1),
+      const DraftPosition(1, 1),
+    ]);
   });
 
   test('added and moved rows are marked', () {
@@ -190,43 +222,90 @@ void main() {
     );
   });
 
-  test('a load nobody mentioned stays; a stated one is taken', () {
-    final squat = _timed('Back Squat').copyWith(
-      plannedSets: List.filled(
-        3,
-        PlannedSet(reps: 5, weight: Weight.pounds(135)),
-      ),
-    );
-    final draft = SessionDraft(
-      _draft().template.copyWith(
-        blocks: [
-          _block('main', [squat]),
-        ],
-      ),
-    );
-    final rewritten = ReplaceRow(
-      1,
-      LlmExercise(
-        name: 'Back Squat',
-        prescription: '4 x 5',
-        plannedSets: List.filled(
-          4,
-          PlannedSet(reps: 5, weight: Weight.pounds(100)),
+  /// Two warm-ups, then three working sets at 135 lb.
+  final squat = _timed('Back Squat').copyWith(
+    targetSets: 5,
+    plannedSets: [
+      for (final load in [45, 95])
+        PlannedSet(
+          type: PlannedSetType.warmup,
+          reps: 5,
+          weight: Weight.pounds(load.toDouble()),
         ),
-        restSeconds: 30,
-      ),
-    );
-    List<int> pounds(String words) => [
-      for (final set
-          in draft
-              .revised([rewritten], context: _says(words))
-              .at(const DraftPosition(0, 0))!
-              .plannedSets)
-        set.weight!.pounds.round(),
-    ];
+      for (var set = 0; set < 3; set++)
+        PlannedSet(reps: 5, weight: Weight.pounds(135)),
+    ],
+  );
 
-    expect(pounds('make the squat 4 sets'), [135, 135, 135, 135]);
-    expect(pounds('4 sets of squat at 100'), [100, 100, 100, 100]);
-    expect(pounds('4 sets, a bit lighter'), [100, 100, 100, 100]);
+  SessionDraft squatDraft(Map<String, Object?> changes, {Object? set}) =>
+      SessionDraft(
+        _draft().template.copyWith(
+          blocks: [
+            _block('main', [squat]),
+          ],
+        ),
+      ).revised([
+        _adjust(1, changes, set: set),
+      ], context: _says('change the squat'));
+
+  WorkoutExercise adjustedSquat(Map<String, Object?> changes, {Object? set}) =>
+      squatDraft(changes, set: set).at(const DraftPosition(0, 0))!;
+
+  test('a field a patch leaves out stays exactly as it was', () {
+    final four = adjustedSquat({'sets': 4});
+
+    expect(four.plannedSets.take(5), squat.plannedSets);
+    expect(four.plannedSets.last, squat.plannedSets.last);
+    expect(four.plannedSets, hasLength(6));
+    expect(four.restDuration, squat.restDuration);
+    expect(adjustedSquat({'restSeconds': 90}).plannedSets, squat.plannedSets);
+  });
+
+  test('one working set can change alone', () {
+    final last = adjustedSquat({'reps': 8}, set: 'last');
+
+    expect(last.plannedSets.map((set) => set.reps), [5, 5, 5, 5, 8]);
+    expect(
+      adjustedSquat({'reps': 8, 'set': 'last'}).plannedSets,
+      last.plannedSets,
+    );
+    expect(() => squatDraft({'reps': 8}, set: 4), throwsA(isA<LlmException>()));
+  });
+
+  test('a patch that makes work heavier is held to the load limit', () {
+    final heavy = adjustedSquat({'weightKg': 200}, set: 'last');
+
+    expect(heavy.plannedSets.take(4), squat.plannedSets.take(4));
+    expect(heavy.plannedSets.last.weight!.kilograms, lessThan(100));
+  });
+
+  test('a longer session written out row by row adds what is past the end', () {
+    final after = _draft().revised([
+      ReplaceRow(2, _proposed('Cloud Hands')),
+      ReplaceRow(5, _proposed('Skater Step')),
+      // Already in the plan, so it is not added again.
+      ReplaceRow(6, _proposed('Box Breathing')),
+    ], context: _says('more balance'));
+
+    expect(_names(after), [
+      'Chin Retractions, Cloud Hands',
+      'Chin Retractions, Box Breathing, Skater Step',
+    ]);
+    expect(after.marks[const DraftPosition(1, 2)], DraftMark.added);
+  });
+
+  test('a number given as null is not a change', () {
+    final kept = adjustedSquat({'sets': null, 'reps': 8});
+    expect(kept.plannedSets.where((set) => set.isWorking), hasLength(3));
+  });
+
+  test('an unknown field, or only a row restated, is refused', () {
+    expect(() => _adjust(1, {'tempo': 3}), throwsFormatException);
+    expect(
+      () => _draft().revised([
+        ReplaceRow(1, _proposed('gentle chin retraction')),
+      ], context: _says('something')),
+      throwsA(isA<LlmException>()),
+    );
   });
 }

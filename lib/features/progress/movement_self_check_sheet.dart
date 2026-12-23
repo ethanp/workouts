@@ -54,9 +54,8 @@ class _MovementSelfCheckSheetState()
           top: Radius.circular(ELayout.radiusXl),
         ),
       ),
-      child: SingleChildScrollView(
+      child: EPageScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: ELayout.pagePadding.plusBottomInset(context),
         child: _form(),
       ),
     );

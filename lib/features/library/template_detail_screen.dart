@@ -55,11 +55,11 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
   Widget _body(WorkoutTemplate template) {
     // Not a ListView: under a SelectionArea it keeps a scrolled-away selection
     // alive with no position on screen, and selecting again then asserts.
-    return SingleChildScrollView(
+    return EPageScrollView(
       padding: EdgeInsets.symmetric(
         horizontal: ELayout.spaceLg,
         vertical: ELayout.spaceMd,
-      ).plusBottomInset(context),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -253,7 +253,7 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
           block.title,
           style: EText.body.medium.copyWith(
             color: EColors.textPrimary,
-            fontWeight: FontWeight.w500,
+            fontWeight: EText.emphasisWeight,
           ),
         ),
         const SizedBox(height: 2),
@@ -335,7 +335,7 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
                 exercise.prescriptionLabel,
                 style: EText.caption.copyWith(
                   color: EColors.textMuted,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: EText.emphasisWeight,
                 ),
               ),
             ),

@@ -7,9 +7,9 @@ class const SettingsGear() extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       tooltip: 'Settings',
-      onPressed: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
-      ),
+      onPressed: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
       icon: const Icon(Icons.settings_outlined),
     );
   }

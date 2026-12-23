@@ -66,8 +66,14 @@ class const ComfortAnswer({
     return ComfortAnswer(
       verdict: verdict,
       sentence: switch (verdict) {
-        AnswerVerdict.notEnoughYet =>
-          'Not enough check-ins yet to compare two months.',
+        AnswerVerdict.notEnoughYet => switch (eightWeeks.length) {
+          0 => 'Say if anything is bothering you to start tracking this.',
+          1 =>
+            '1 check-in so far. Comparing takes a few in each of two months.',
+          final count =>
+            '$count check-ins so far. Comparing takes a few in each of two '
+                'months.',
+        },
         AnswerVerdict.better =>
           'Less has been bothering you than the month before.',
         AnswerVerdict.worse =>

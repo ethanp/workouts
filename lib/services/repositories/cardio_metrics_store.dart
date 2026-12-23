@@ -56,11 +56,13 @@ class CardioMetricsStore(final SqliteQueries _powerSync) {
   }
 
   /// Replaces stored zone time when [heartRateSamples] is at least as complete
-  /// as the read already stored and the zone columns differ.
+  /// as the read already stored and the zone columns differ. An empty read
+  /// never replaces anything: it may only mean heart rate access is off.
   Future<void> correctZoneTimeFromHeartRate({
     required String workoutId,
     required List<CardioHeartRateSample> heartRateSamples,
   }) async {
+    if (heartRateSamples.isEmpty) return;
     final zoneColumns = _zoneColumns(_timestamped(heartRateSamples));
     final existingMetrics = await _powerSync.getOptional(
       '''

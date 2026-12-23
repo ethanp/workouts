@@ -74,7 +74,7 @@ class _WeekBarsPainter(
     final mark = TextPainter(
       text: TextSpan(
         text: '?',
-        style: EText.caption.copyWith(color: EColors.textTertiary),
+        style: EText.caption.inChartFont.copyWith(color: EColors.textTertiary),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
@@ -87,7 +87,11 @@ class _WeekBarsPainter(
       ..strokeWidth = 1;
     final y = goalY.clamp(0.5, size.height);
     for (var x = 0.0; x < size.width; x += 8) {
-      canvas.drawLine(Offset(x, y), Offset(math.min(x + 4, size.width), y), dash);
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(math.min(x + 4, size.width), y),
+        dash,
+      );
     }
   }
 
@@ -126,7 +130,11 @@ class _LinePainter(
       canvas.drawLine(offsets[index - 1], offsets[index], stroke);
     }
     for (final offset in offsets) {
-      canvas.drawCircle(offset, _dotRadius, Paint()..color = EColors.accentGlow);
+      canvas.drawCircle(
+        offset,
+        _dotRadius,
+        Paint()..color = EColors.accentGlow,
+      );
     }
   }
 

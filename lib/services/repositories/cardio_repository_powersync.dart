@@ -10,6 +10,7 @@ import 'package:workouts/models/cardio_workout_event.dart';
 import 'package:workouts/models/cardio_workout_fingerprint.dart';
 import 'package:workouts/models/cardio_workout_series.dart';
 import 'package:ethan_sync/ethan_sync.dart';
+import 'package:workouts/models/heart_rate_unreadable.dart';
 import 'package:workouts/services/health_kit_bridge.dart';
 import 'package:workouts/services/repositories/best_effort_store.dart';
 import 'package:workouts/services/repositories/cardio_import.dart';
@@ -221,17 +222,19 @@ class CardioRepositoryPowerSync(final SqliteQueries _powerSync) {
       final pageEnd = pageStart + _zoneHeartRatePageSize > workoutRows.length
           ? workoutRows.length
           : pageStart + _zoneHeartRatePageSize;
-      final healthUnavailable = await _computeZonePage(
-        healthKit,
-        workoutRows.sublist(pageStart, pageEnd),
-        onWrote: () => wroteFromHeartRate++,
-        onMarkedUnreadable: () => markedUnreadable++,
-        onLeftMissing: () => leftMissing++,
-      );
-      onProgress?.call(pageEnd, workoutRows.length);
-      if (healthUnavailable) {
-        failureMessage = "Apple Health isn't available on this device.";
+      try {
+        await _computeZonePage(
+          healthKit,
+          workoutRows.sublist(pageStart, pageEnd),
+          onWrote: () => wroteFromHeartRate++,
+          onMarkedUnreadable: () => markedUnreadable++,
+          onLeftMissing: () => leftMissing++,
+        );
+      } on HeartRateUnreadable catch (reason) {
+        failureMessage = reason.message;
         break;
+      } finally {
+        onProgress?.call(pageEnd, workoutRows.length);
       }
     }
     if (failureMessage == null && leftMissing > 0) {
@@ -245,7 +248,7 @@ class CardioRepositoryPowerSync(final SqliteQueries _powerSync) {
     );
   }
 
-  Future<bool> _computeZonePage(
+  Future<void> _computeZonePage(
     HealthKitBridge healthKit,
     List<Map<String, dynamic>> workoutRows, {
     required void Function() onWrote,
@@ -260,7 +263,6 @@ class CardioRepositoryPowerSync(final SqliteQueries _powerSync) {
         ),
       ),
     );
-    var healthUnavailable = false;
     for (final outcome in outcomes) {
       switch (outcome) {
         case _ZoneWorkoutWrite.heartRate:
@@ -269,11 +271,8 @@ class CardioRepositoryPowerSync(final SqliteQueries _powerSync) {
           onMarkedUnreadable();
         case _ZoneWorkoutWrite.leftMissing:
           onLeftMissing();
-        case _ZoneWorkoutWrite.healthUnavailable:
-          healthUnavailable = true;
       }
     }
-    return healthUnavailable;
   }
 
   Future<_ZoneWorkoutWrite> _computeZonesForWorkout(
@@ -290,10 +289,7 @@ class CardioRepositoryPowerSync(final SqliteQueries _powerSync) {
         heartRateSamples: heartRateSamples,
       );
       return _ZoneWorkoutWrite.heartRate;
-    } on PlatformException catch (error) {
-      if (error.code == 'health_data_unavailable') {
-        return _ZoneWorkoutWrite.healthUnavailable;
-      }
+    } on PlatformException {
       final existingMetrics = await _powerSync.getOptional(
         'SELECT id FROM cardio_computed_metrics WHERE id = ?',
         [workout.id],
@@ -326,7 +322,6 @@ enum _ZoneWorkoutWrite() {
   heartRate,
   markedEmpty,
   leftMissing,
-  healthUnavailable,
 }
 
 class const ZoneComputeOutcome({

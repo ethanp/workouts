@@ -85,7 +85,8 @@ class const StaminaEvidenceScreen() extends StatelessWidget {
     return EvidenceSection(
       title: 'Running ease',
       trailing: AnswerVerdictMark(stamina.runEaseVerdict),
-      explanation: 'Per heartbeat: distance covered each beat. Higher is easier.',
+      explanation:
+          'Per heartbeat: distance covered each beat. Higher is easier.',
       child: SizedBox(
         height: _runEaseHeight,
         child: EChart<DateTime>(

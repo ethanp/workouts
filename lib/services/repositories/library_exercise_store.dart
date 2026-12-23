@@ -43,6 +43,55 @@ class LibraryExerciseStore(final SqliteConnection _powerSync) {
         return true;
       });
 
+  /// [exercise] with the sets, reps, weight and rest it had when last planned:
+  /// in the latest session holding it, else the latest changed template. Never
+  /// planned before, it gets [WorkoutExercise.withFirstSets]. One that already
+  /// has sets is returned as it is.
+  Future<WorkoutExercise> withUsualSets(WorkoutExercise exercise) async {
+    if (exercise.plannedSets.isNotEmpty) return exercise;
+    const planColumns =
+        'link.planned_sets, link.prescription, link.setup_duration_seconds, '
+        'link.work_duration_seconds, link.rest_duration_seconds';
+    const hasSets =
+        "link.planned_sets IS NOT NULL AND "
+        "link.planned_sets NOT IN ('', '[]')";
+    final latestPlan = await _powerSync.getOptional(
+      '''
+      SELECT $planColumns, 0 AS in_template,
+        julianday(sessions.started_at) AS planned_at
+      FROM session_block_exercises link
+      JOIN session_blocks ON session_blocks.id = link.block_id
+      JOIN sessions ON sessions.id = session_blocks.session_id
+      WHERE link.exercise_id = ? AND $hasSets
+      UNION ALL
+      SELECT $planColumns, 1, julianday(workout_templates.updated_at)
+      FROM workout_block_exercises link
+      JOIN workout_blocks ON workout_blocks.id = link.block_id
+      JOIN workout_templates ON workout_templates.id = workout_blocks.template_id
+      WHERE link.exercise_id = ? AND $hasSets
+      ORDER BY in_template, planned_at DESC
+      LIMIT 1
+      ''',
+      [exercise.id, exercise.id],
+    );
+    if (latestPlan == null) return exercise.withFirstSets();
+    Duration? seconds(String column) => switch (latestPlan[column]) {
+      final int seconds => Duration(seconds: seconds),
+      _ => null,
+    };
+    final plannedSets = PlannedSet.listFromJsonString(
+      latestPlan['planned_sets'] as String?,
+    );
+    return exercise.copyWith(
+      plannedSets: plannedSets,
+      targetSets: plannedSets.length,
+      prescription: latestPlan['prescription'] as String? ?? '',
+      setupDuration: seconds('setup_duration_seconds'),
+      workDuration: seconds('work_duration_seconds'),
+      restDuration: seconds('rest_duration_seconds'),
+    );
+  }
+
   Future<String> upsert(WorkoutExercise exercise, {String? now}) =>
       _powerSync.writeTransaction(
         (transaction) => saveInTransaction(
