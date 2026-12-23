@@ -15,6 +15,16 @@ final class PhoneConnectivity: NSObject, ObservableObject {
     @Published private(set) var activeSessionId: String?
     @Published private(set) var samplingIntervalSeconds: TimeInterval = 5.0
     
+    /// The latest session the phone sent, whichever session that was.
+    @Published private var latestSession: SessionFromPhone?
+    private var latestSessionSentAt: Double = 0
+
+    /// What the phone says about the session being recorded; nil until it has
+    /// said something about that one.
+    var activeSession: SessionFromPhone? {
+        latestSession?.sessionId == activeSessionId ? latestSession : nil
+    }
+
     private override init() {
         super.init()
     }
@@ -89,6 +99,7 @@ extension PhoneConnectivity: WCSessionDelegate {
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         DispatchQueue.main.async {
             self.isConnected = activationState == .activated && session.isReachable
+            self.receiveSession(from: session.receivedApplicationContext)
         }
     }
     
@@ -96,6 +107,31 @@ extension PhoneConnectivity: WCSessionDelegate {
         DispatchQueue.main.async {
             self.isConnected = session.isReachable
         }
+    }
+
+    func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
+        DispatchQueue.main.async { self.receiveSession(from: context) }
+    }
+
+    /// The phone sends each session both as a message and as the application
+    /// context, so the same one arrives twice and an old one can arrive late.
+    private func receiveSession(from message: [String: Any]) {
+        guard let sentAt = message["sentAt"] as? Double, sentAt > latestSessionSentAt else { return }
+        latestSessionSentAt = sentAt
+        let previousPausedAt = activeSession?.pausedAt
+        guard let json = message["session"] as? String else {
+            latestSession = nil
+            return
+        }
+        do {
+            latestSession = try JSONDecoder().decode(SessionFromPhone.self, from: Data(json.utf8))
+        } catch {
+            print("Failed to read the session from the phone: \(error)")
+        }
+        // Only a change counts: a session sent before the phone heard about a
+        // pause made here still says running, and must not undo that pause.
+        guard let activeSession, activeSession.pausedAt != previousPausedAt else { return }
+        NotificationCenter.default.post(name: .phonePauseChanged, object: nil)
     }
 
     func session(
@@ -109,6 +145,7 @@ extension PhoneConnectivity: WCSessionDelegate {
     
     func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
         DispatchQueue.main.async {
+            self.receiveSession(from: message)
             if let command = message["command"] as? String {
                 switch command {
                 case "startWorkout":
@@ -117,10 +154,6 @@ extension PhoneConnectivity: WCSessionDelegate {
                 case "stopWorkout":
                     self.activeSessionId = nil
                     NotificationCenter.default.post(name: .stopWorkout, object: nil)
-                case "pauseWorkout":
-                    NotificationCenter.default.post(name: .pauseWorkout, object: nil)
-                case "resumeWorkout":
-                    NotificationCenter.default.post(name: .resumeWorkout, object: nil)
                 default:
                     break
                 }
@@ -135,6 +168,5 @@ extension PhoneConnectivity: WCSessionDelegate {
 extension Notification.Name {
     static let startWorkout = Notification.Name("startWorkout")
     static let stopWorkout = Notification.Name("stopWorkout")
-    static let pauseWorkout = Notification.Name("pauseWorkout")
-    static let resumeWorkout = Notification.Name("resumeWorkout")
+    static let phonePauseChanged = Notification.Name("phonePauseChanged")
 }

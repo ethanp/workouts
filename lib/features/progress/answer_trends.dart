@@ -21,7 +21,7 @@ class const AnswerTrend({
       children: [
         sparkline,
         ELayout.vSpace.xs,
-        Text(caption, style: EText.caption.inChartFont.copyWith(color: EColors.textMuted)),
+        Text(caption, style: EText.caption.copyWith(color: EColors.textMuted)),
       ],
     );
   }

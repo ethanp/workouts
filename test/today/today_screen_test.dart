@@ -1,6 +1,7 @@
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:ethan_ui/testing.dart';
 import 'package:ethan_utils/ethan_utils.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -137,6 +138,18 @@ void _renderState(
   });
 }
 
+/// Started 25 minutes ago, with two sets logged.
+Session _openSession() =>
+    MadeUpPerson.session(
+      daysAgo: 0,
+      exercises: [MadeUpPerson.backSquat(pounds: 135)],
+      loggedSets: 2,
+      isComplete: false,
+    ).copyWith(
+      templateId: _sessionTemplate,
+      startedAt: DateTime.now().subtract(const Duration(minutes: 25)),
+    );
+
 /// A made-up session finished today, whenever the test runs.
 Session _finishedToday() {
   final now = DateTime.now();
@@ -195,20 +208,53 @@ void main() {
 
   _renderState(
     'in_progress',
-    () => _overrides(
-      MadeUpPerson.a(),
-      active: MadeUpPerson.session(
-        daysAgo: 0,
-        exercises: [MadeUpPerson.backSquat(pounds: 135)],
-        loggedSets: 2,
-        isComplete: false,
-      ).copyWith(templateId: _sessionTemplate),
-    ),
+    () => _overrides(MadeUpPerson.a(), active: _openSession()),
     (tester) {
-      expect(find.text('Resume'), findsOneWidget);
-      expect(find.text('2 sets logged'), findsOneWidget);
+      expect(find.text('Session in progress'), findsOneWidget);
+      expect(find.text('Back to session'), findsOneWidget);
+      expect(find.textContaining('2 sets logged'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
     },
   );
+
+  _renderState(
+    'paused_while_building',
+    () => _overrides(
+      MadeUpPerson.a(),
+      active: _openSession().copyWith(isPaused: true, pausedAt: DateTime.now()),
+      reference: _referenceForToday(),
+      build: const SessionBuilding(SessionRequest(words: 'something else')),
+    ),
+    (tester) {
+      expect(find.text('Session paused'), findsOneWidget);
+      expect(find.text('Back to session'), findsOneWidget);
+      expect(find.text('Cancel'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+    },
+  );
+
+  testWidgets('an open session shows even when the rest of Today cannot load, '
+      'and opens from there', (tester) async {
+    await RenderedScreen.show(
+      tester,
+      overrides: [
+        ..._overrides(MadeUpPerson.a(), active: _openSession()).skip(1),
+        trainingHistoryProvider.overrideWith(
+          (ref) async => throw StateError('made up'),
+        ),
+      ],
+      home: const EScaffoldShell(body: TodayScreen()),
+      body: (rendered) async {
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(TodayScreen)),
+        );
+        container.listen(sessionUIVisibilityProvider, (_, _) {});
+        await tester.tap(find.text('Back to session'));
+        await rendered.settle();
+        expect(container.read(sessionUIVisibilityProvider), isTrue);
+      },
+    );
+  });
 
   _renderState(
     'finished',

@@ -6,6 +6,7 @@ import 'package:workouts/models/session.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/features/active_session/active_session_provider.dart';
 import 'package:workouts/features/active_session/block_progress.dart';
+import 'package:workouts/features/active_session/early_stopped_notifier.dart';
 import 'package:workouts/features/library/exercise_picker_screen.dart';
 import 'package:workouts/features/active_session/exercise/dismissible_exercise_card.dart';
 
@@ -18,6 +19,9 @@ class const BlockView({required final SessionBlock block})
 class _BlockViewState() extends ConsumerState<BlockView> {
   final _scrollController = ScrollController();
   final _exerciseKeys = <String, GlobalKey>{};
+
+  /// Slow enough to follow the cards as they move.
+  static const _scrollToNextDuration = Duration(milliseconds: 500);
 
   @override
   void initState() {
@@ -33,6 +37,7 @@ class _BlockViewState() extends ConsumerState<BlockView> {
     for (final exercise in widget.block.exercises) {
       _exerciseKeys.putIfAbsent(exercise.id, () => GlobalKey());
     }
+    if (_lastSetWasLoggedSince(oldWidget.block)) _scrollToNextUnfinished();
   }
 
   @override
@@ -43,15 +48,14 @@ class _BlockViewState() extends ConsumerState<BlockView> {
 
   @override
   Widget build(BuildContext context) {
-    final hasRoundInfo =
-        widget.block.roundIndex != null && widget.block.totalRounds != null;
-    final roundLabel = hasRoundInfo
-        ? 'Round ${widget.block.roundIndex} of ${widget.block.totalRounds}'
-        : null;
+    final String? roundLabel = widget.block.roundLabel;
     final nextExerciseId = _nextRecommendedExerciseId();
 
     return ReorderableListView.builder(
       scrollController: _scrollController,
+      // Lays out every card, however far down: a card that is not laid out
+      // has no position to scroll to. A block holds only a few exercises.
+      scrollCacheExtent: const ScrollCacheExtent.pixels(100000),
       padding: const EdgeInsets.all(ELayout.spaceLg),
       buildDefaultDragHandles: false,
       header: _stickyHeader(context, roundLabel: roundLabel),
@@ -88,7 +92,6 @@ class _BlockViewState() extends ConsumerState<BlockView> {
         block: widget.block,
         exercise: exercise,
         isNextRecommended: exercise.id == nextExerciseId,
-        onSetLogged: () => _scrollToNext(exercise.id),
         dragHandle: ReorderableDragStartListener(
           index: index,
           child: const _ExerciseDragHandle(),
@@ -125,7 +128,7 @@ class _BlockViewState() extends ConsumerState<BlockView> {
       children: [
         Expanded(
           child: Text(
-            widget.block.type.name.titleCase,
+            widget.block.type.nameAsCapitalizedWords,
             style: EText.sectionTitle,
           ),
         ),
@@ -169,27 +172,47 @@ class _BlockViewState() extends ConsumerState<BlockView> {
     );
   }
 
-  void _scrollToExercise(String exerciseId) {
-    final key = _exerciseKeys[exerciseId];
-    if (key?.currentContext != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        Scrollable.ensureVisible(
-          key!.currentContext!,
-          duration: EMotion.emphasized,
-          curve: EMotion.curve,
-          alignment: 0.15,
-        );
-      });
-    }
+  /// Reads the logs rather than the log button, so a set finished by the
+  /// timer or logged on the watch counts too.
+  bool _lastSetWasLoggedSince(SessionBlock previousBlock) {
+    if (previousBlock.id != widget.block.id) return false;
+    final EarlyStopped earlyStopped = ref.read(earlyStoppedProvider);
+    final previousProgress = BlockProgress(previousBlock, earlyStopped);
+    final previouslyUnfinished = {
+      for (final progress in previousProgress.exerciseProgress)
+        if (!progress.isComplete) progress.exercise.id: progress.loggedCount,
+    };
+    return BlockProgress(widget.block, earlyStopped).exerciseProgress.any((
+      progress,
+    ) {
+      final int? previousCount = previouslyUnfinished[progress.exercise.id];
+      return previousCount != null &&
+          progress.isComplete &&
+          progress.loggedCount > previousCount;
+    });
   }
 
-  void _scrollToNext(String currentExerciseId) {
-    final currentIndex = widget.block.exercises.indexWhere(
-      (workoutExercise) => workoutExercise.id == currentExerciseId,
-    );
-    if (currentIndex >= 0 && currentIndex < widget.block.exercises.length - 1) {
-      _scrollToExercise(widget.block.exercises[currentIndex + 1].id);
-    }
+  /// Goes to the exercise marked as next. Does nothing once the block is
+  /// finished: the session screen then slides to the next block.
+  void _scrollToNextUnfinished() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final String? nextExerciseId = ref
+          .read(blockProgressProvider(widget.block))
+          .firstUnfinishedExercise()
+          ?.id;
+      final RenderObject? nextCard = _exerciseKeys[nextExerciseId]
+          ?.currentContext
+          ?.findRenderObject();
+      if (nextCard == null) return;
+      // Scrollable.ensureVisible would also nudge the block pager sideways.
+      _scrollController.position.ensureVisible(
+        nextCard,
+        duration: _scrollToNextDuration,
+        curve: Curves.easeInOutCubic,
+        alignment: 0.05,
+      );
+    });
   }
 
   Future<void> _showExercisePicker(BuildContext context) async {

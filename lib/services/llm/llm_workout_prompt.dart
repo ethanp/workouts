@@ -303,8 +303,8 @@ Never add cardio, Zone 2, a cooldown after cardio, or a sauna, nor anything the 
       if (context.history.daysAgo(workout.startedAt) < _cardioDays)
         '- ${_date(workout.startedAt)}: ${workout.activityType.displayName}, '
             '${workout.durationSeconds ~/ 60} min, '
-            '${workout.hasRecordedHeartRate ? '${workout.zoneTime.zone2 ~/ 60} '
-                      'min in Zone 2' : 'no heart rate recorded'}',
+            '${workout.hasRecordedHeartRate ? '${workout.zoneTime.zoneTwoEquivalentMinutes} '
+                      'Zone 2 minutes' : 'no heart rate recorded'}',
   ];
 
   List<String> _sessions(WorkoutContext context) {

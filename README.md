@@ -29,6 +29,8 @@ Settings is the gear in each of their headers.
   draft of one session, with a plain sentence about why. Every exercise shows
   its sets, reps or time, weight and rest. Change one directly, or say what to
   change in words; only that part changes, it is marked, and it can be undone.
+  While a session is open, running or paused, Today is the way back into it
+  instead, on every device and wherever it was started.
 - **Progress**: is it working? Comfort, Strength, Stamina and Movement each
   read better, steady, down or not enough yet, followed by the charts,
   calendar and history behind them.
@@ -46,6 +48,13 @@ and route well, so the app runs strength and movement sessions and reads cardio
 from Apple Health. A cardio workout is counted once and is never a block of a
 session.
 
+**The Watch follows the session.** Swipe from the current set to its exercise,
+its block and the whole session. Heart rate and its zone number stay in the
+corner of every page. The current exercise is the one whose timer is running,
+else the one last logged, else the next unfinished one. Sets are logged on the
+iPhone or Mac. A pause on any device pauses the Watch too, and one made while the
+Watch is out of reach takes effect when it is back.
+
 **A good week** is two gym sessions, one home session with kettlebells and
 clubs, short chi gong, Pilates or balance ball work on other days, and cardio
 building toward 150 Zone 2 minutes. Nothing in it is owed.
@@ -56,6 +65,11 @@ building toward 150 Zone 2 minutes. Nothing in it is owed.
   holds in the UI, the repository and the agent API.
 - Nothing deletes saved sessions, exercises or library templates automatically.
 - Editing today's draft never changes the library template it came from.
+- "Zone 2 minutes" means one thing on every screen: each cardio minute counts
+  by its exact heart rate, on a straight line between the middles of the zones
+  (0.5, 1, 1.25, 1.5 and 2 from Zone 1 to Zone 5). A minute at 130 bpm is one;
+  harder minutes count for more, easier ones for less, and under 93 bpm for
+  nothing. Time spent inside Zone 2 is called that instead.
 - Zone minutes come from recorded heart rate. Missing heart rate reads as
   missing, never as zero.
 - A suggested weight shows the past sets it came from.

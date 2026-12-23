@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import WatchConnectivity
 
 struct ContentView: View {
     @ObservedObject private var connectivity = PhoneConnectivity.shared
@@ -14,33 +13,16 @@ struct ContentView: View {
     @State private var hasRequestedAuth = false
     
     var body: some View {
-        VStack(spacing: 8) {
-            // Connection status bar
-            HStack {
-                Circle()
-                    .fill(connectivity.isConnected ? Color.green : Color.red)
-                    .frame(width: 8, height: 8)
-                Text(connectivity.isConnected ? "Phone" : "No Phone")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                Spacer()
-                if let sessionId = connectivity.activeSessionId {
-                    Text(sessionId.prefix(6) + "...")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                }
-            }
-            .padding(.horizontal, 4)
-            
+        Group {
             if workoutManager.isActive {
-                // Active workout view
-                WorkoutActiveView(workoutManager: workoutManager)
+                SessionCarousel(workoutManager: workoutManager, connectivity: connectivity)
             } else {
-                // Idle view
-                WorkoutIdleView(connectivity: connectivity)
+                WorkoutIdleView(
+                    connectivity: connectivity,
+                    healthProblem: workoutManager.healthProblem
+                )
             }
         }
-        .padding(.vertical, 8)
         .onAppear {
             connectivity.activate()
             requestHealthKitAuth()
@@ -56,84 +38,28 @@ struct ContentView: View {
     }
 }
 
-/// Displayed when a workout is active
-struct WorkoutActiveView: View {
-    @ObservedObject var workoutManager: WorkoutManager
-    
-    var body: some View {
-        VStack(spacing: 4) {
-            // Heart rate display
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Image(systemName: "heart.fill")
-                    .foregroundColor(.red)
-                    .font(.title3)
-                Text("\(workoutManager.currentHeartRate)")
-                    .font(.system(size: 48, weight: .bold, design: .rounded))
-                    .foregroundColor(.white)
-                Text("BPM")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            
-            if let healthProblem = workoutManager.healthProblem {
-                Text(healthProblem)
-                    .font(.caption2)
-                    .foregroundColor(.red)
-                    .multilineTextAlignment(.center)
-            }
-
-            // Calories
-            HStack {
-                Image(systemName: "flame.fill")
-                    .foregroundColor(.orange)
-                    .font(.caption)
-                Text(String(format: "%.0f kcal", workoutManager.totalCalories))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            
-            Spacer()
-            
-            // Controls
-            HStack(spacing: 16) {
-                if workoutManager.isPaused {
-                    Button {
-                        workoutManager.resumeWorkout(notifyPhone: true)
-                    } label: {
-                        Image(systemName: "play.fill")
-                            .font(.title3)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.green)
-                } else {
-                    Button {
-                        workoutManager.pauseWorkout(notifyPhone: true)
-                    } label: {
-                        Image(systemName: "pause.fill")
-                            .font(.title3)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.yellow)
-                }
-                
-                Button {
-                    workoutManager.stopWorkout(notifyPhone: true)
-                } label: {
-                    Image(systemName: "stop.fill")
-                        .font(.title3)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.red)
-            }
-        }
-    }
-}
-
 /// Displayed when no workout is active
 struct WorkoutIdleView: View {
     @ObservedObject var connectivity: PhoneConnectivity
+    let healthProblem: String?
     
     var body: some View {
+        if let healthProblem {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Not recording", systemImage: "heart.slash.fill")
+                        .font(.headline)
+                    HealthProblemText(problem: healthProblem)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 6)
+            }
+        } else {
+            readyForWorkout
+        }
+    }
+
+    private var readyForWorkout: some View {
         VStack(spacing: 12) {
             Image(systemName: "figure.strengthtraining.traditional")
                 .font(.largeTitle)
@@ -149,6 +75,13 @@ struct WorkoutIdleView: View {
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
             }
+
+            Label(
+                connectivity.isConnected ? "iPhone connected" : "iPhone not connected",
+                systemImage: connectivity.isConnected ? "iphone" : "iphone.slash"
+            )
+            .font(.caption2)
+            .foregroundColor(connectivity.isConnected ? .green : .secondary)
         }
         .frame(maxHeight: .infinity)
     }

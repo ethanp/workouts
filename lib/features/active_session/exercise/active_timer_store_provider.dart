@@ -8,3 +8,8 @@ part 'active_timer_store_provider.g.dart';
 ActiveTimerStore activeTimerStore(Ref ref) {
   return ActiveTimerStore(ref.watch(sharedPreferencesProvider));
 }
+
+/// The interval timer running or paused right now, on whichever exercise.
+@riverpod
+Stream<ActiveTimerRecord?> activeTimerRecord(Ref ref) =>
+    ref.watch(activeTimerStoreProvider).watch();

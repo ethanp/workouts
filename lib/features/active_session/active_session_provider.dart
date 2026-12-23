@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart'
     show ProviderSubscription;
@@ -33,9 +35,9 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
         case 'workoutStopped':
           complete();
         case 'workoutPaused':
-          _recordPause();
+          pause();
         case 'workoutResumed':
-          _recordResume();
+          resume();
       }
     });
     _followActiveSession();
@@ -44,8 +46,13 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
     await ref.watch(powerSyncDatabaseProvider.future);
     if (!ref.mounted) return null;
 
+    final repository = ref.read(sessionRepositoryPowerSyncProvider);
+    final StreamSubscription<void> sessionChanges = repository
+        .watchForSessionChanges()
+        .listen((_) => _pickUpOpenSession());
+    ref.onDispose(sessionChanges.cancel);
+
     try {
-      final repository = ref.read(sessionRepositoryPowerSyncProvider);
       final resumableSession = await repository.fetchResumableSession();
       if (resumableSession != null) {
         _log.log('Restored in-progress session ${resumableSession.id}.');
@@ -57,6 +64,24 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
     } catch (error) {
       _log.log('Failed to restore session: $error');
       return null;
+    }
+  }
+
+  /// Makes the open session active when none is: one started on another
+  /// device, or one that synced here only after launch. The Watch workout is
+  /// not started, since nobody asked for the session on this device yet.
+  Future<void> _pickUpOpenSession() async {
+    if (state.isLoading || state.value != null) return;
+    try {
+      final Session? openSession = await ref
+          .read(sessionRepositoryPowerSyncProvider)
+          .fetchOpenSession();
+      // One may have been started or resumed here in the meantime.
+      if (openSession == null || !ref.mounted || state.value != null) return;
+      _log.log('Picked up open session ${openSession.id}.');
+      state = AsyncValue.data(openSession);
+    } catch (error) {
+      _log.log('Failed to look for an open session: $error');
     }
   }
 
@@ -213,50 +238,36 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
     await _endActiveSession(activeSession.id);
   }
 
-  Future<void> pause() async {
-    if (await _recordPause()) {
-      _sendWatchCommand(_watchBridge.pauseWatchWorkout);
-    }
-  }
-
-  Future<void> resume() async {
-    if (await _recordResume()) {
-      _sendWatchCommand(_watchBridge.resumeWatchWorkout);
-    }
-  }
-
   /// Marks the active session paused in the database, which every device
-  /// follows. Returns false when it was already paused or finished. The Watch
-  /// is not told, so a pause that began on the Watch is not sent back to it.
-  Future<bool> _recordPause() async {
+  /// follows; the Watch follows through `sessionToWatchProvider`. Does nothing
+  /// when it is already paused or finished.
+  Future<void> pause() async {
     final activeSession = state.value;
     if (activeSession == null ||
         activeSession.isPaused ||
         activeSession.isComplete) {
-      return false;
+      return;
     }
     final repository = ref.read(sessionRepositoryPowerSyncProvider);
     await repository.pauseSession(activeSession);
     state = AsyncValue.data(
       await repository.fetchSessionById(activeSession.id),
     );
-    return true;
   }
 
-  /// Counterpart of [_recordPause].
-  Future<bool> _recordResume() async {
+  /// Counterpart of [pause].
+  Future<void> resume() async {
     final activeSession = state.value;
     if (activeSession == null ||
         !activeSession.isPaused ||
         activeSession.isComplete) {
-      return false;
+      return;
     }
     final repository = ref.read(sessionRepositoryPowerSyncProvider);
     await repository.resumeSession(activeSession);
     state = AsyncValue.data(
       await repository.fetchSessionById(activeSession.id),
     );
-    return true;
   }
 
   Future<void> discard() async {
@@ -276,6 +287,7 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
     ref.read(sessionUIVisibilityProvider.notifier).hide();
     _sendWatchCommand(_watchBridge.stopWatchWorkout);
     await Future.wait([timerStore.clear(), notifications.cancel()]);
+    if (ref.mounted) await _pickUpOpenSession();
   }
 
   Future<void> addExercise(SessionBlock block, WorkoutExercise exercise) async {

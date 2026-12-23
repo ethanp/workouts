@@ -177,6 +177,20 @@ class SessionRepositoryPowerSync(
     return _sessionHydrator.fetchSessionById(resumableId);
   }
 
+  /// The session [fetchResumableSession] would offer, changing nothing.
+  Future<Session?> fetchOpenSession() async {
+    final String? openId = await LeftOpenSessions(_powerSync)
+        .resumableId(now: DateTime.now());
+    return openId == null ? null : _sessionHydrator.fetchSessionById(openId);
+  }
+
+  /// Emits once when listened to, then each time any session is started,
+  /// changed, finished or discarded, on this device or synced from another.
+  Stream<void> watchForSessionChanges() => _powerSync.watch(
+    'SELECT id FROM sessions WHERE completed_at IS NULL',
+    triggerOnTables: const {'sessions'},
+  );
+
   Future<List<Session>> history() async {
     final sessions = await fetchSessions();
 
@@ -350,6 +364,26 @@ class LeftOpenSessions(final SqliteConnection _powerSync) {
         : finishedAt;
   }
 
+  /// The latest-started session still inside [resumableWindow], if any.
+  Future<String?> resumableId({required DateTime now}) async {
+    final openRows = await _powerSync.getAll('''
+      SELECT id, started_at, updated_at FROM sessions
+      WHERE completed_at IS NULL
+      ORDER BY julianday(started_at) DESC
+      ''');
+    for (final openRow in openRows) {
+      if (!now.isAfter(_lastChangedAt(openRow).add(resumableWindow))) {
+        return openRow['id']! as String;
+      }
+    }
+    return null;
+  }
+
+  static DateTime _lastChangedAt(Map<String, Object?> sessionRow) =>
+      DateTime.parse(
+        (sessionRow['updated_at'] ?? sessionRow['started_at'])! as String,
+      );
+
   /// Inside [resumableWindow], offers the latest-started session and leaves any
   /// others alone. Past it, a session with a logged set is completed as of its
   /// latest set (its last change, for sets that carry no time). One without is deleted, but only if this device has synced
@@ -381,20 +415,16 @@ class LeftOpenSessions(final SqliteConnection _powerSync) {
       ORDER BY julianday(started_at) DESC
       ''');
 
-    String? resumableId;
+    final String? resumableId = await this.resumableId(now: now);
     final finishedIds = <String>[];
     for (final openRow in openRows) {
       final sessionId = openRow['id']! as String;
       final startedAt = DateTime.parse(openRow['started_at']! as String);
-      final updatedAtText = openRow['updated_at'] as String?;
-      final DateTime lastChangedAt = updatedAtText == null
-          ? startedAt
-          : DateTime.parse(updatedAtText);
+      final DateTime lastChangedAt = _lastChangedAt(openRow);
       final DateTime windowClosedAt = lastChangedAt.add(resumableWindow);
 
-      if (!now.isAfter(windowClosedAt)) {
-        resumableId ??= sessionId;
-      } else if (openRow['has_logged_set'] == 1) {
+      if (!now.isAfter(windowClosedAt)) continue;
+      if (openRow['has_logged_set'] == 1) {
         final pausedAtText = openRow['paused_at'] as String?;
         final loggedAtText = openRow['last_set_logged_at'] as String?;
         final DateTime endedAt = loggedAtText == null

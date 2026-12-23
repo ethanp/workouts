@@ -20,14 +20,14 @@ import 'package:workouts/services/context_builder.dart';
 part 'today_state.g.dart';
 
 /// What Today has to offer, apart from any build in flight.
-sealed class const TodayState(final TrainingHistory history);
+sealed class const TodayState();
 
-/// A session is under way and can be resumed.
-class const TodayInProgress(
-  super.history, {
+/// A session is under way, running or paused. Takes the place of everything
+/// else Today offers, and needs nothing else loaded.
+class const TodayInProgress({
   required final Session session,
 
-  /// Null when its template is gone.
+  /// Null when its template is gone or not loaded yet.
   required final String? name,
 }) extends TodayState;
 
@@ -95,7 +95,7 @@ class const FirstTimeLift({
 
 /// Built for today and not started.
 class const TodayReady(
-  super.history, {
+  final TrainingHistory history, {
   required final WorkoutTemplate template,
   required final String request,
   required final String reason,
@@ -180,8 +180,10 @@ class const TodayReady(
 }
 
 /// Nothing to start: no request yet, or today's session is done.
-class const TodayOpen(super.history, {required final bool finishedToday})
-    extends TodayState;
+class const TodayOpen(
+  final TrainingHistory history, {
+  required final bool finishedToday,
+}) extends TodayState;
 
 @riverpod
 AsyncValue<TodayState> todayState(Ref ref) {
@@ -190,6 +192,18 @@ AsyncValue<TodayState> todayState(Ref ref) {
   final reference = ref.watch(todayWorkoutReferenceProvider);
   final templates = ref.watch(workoutTemplatesProvider);
   final locations = ref.watch(locationsProvider);
+
+  WorkoutTemplate? templateWithId(String id) =>
+      templates.value?.firstWhereOrNull((template) => template.id == id);
+
+  if (activeSession.value case final session?) {
+    return AsyncData(
+      TodayInProgress(
+        session: session,
+        name: templateWithId(session.templateId)?.name,
+      ),
+    );
+  }
 
   final parts = [activeSession, history, reference, templates, locations];
   final failed = parts.firstWhereOrNull(
@@ -200,20 +214,7 @@ AsyncValue<TodayState> todayState(Ref ref) {
   }
   if (parts.any((part) => !part.hasValue)) return const AsyncLoading();
 
-  WorkoutTemplate? templateWithId(String id) =>
-      templates.requireValue.firstWhereOrNull((template) => template.id == id);
-
   final TrainingHistory records = history.requireValue;
-  final session = activeSession.requireValue;
-  if (session != null) {
-    return AsyncData(
-      TodayInProgress(
-        records,
-        session: session,
-        name: templateWithId(session.templateId)?.name,
-      ),
-    );
-  }
 
   final String today = DateTime.now().dayKey;
   final chosen = reference.requireValue;

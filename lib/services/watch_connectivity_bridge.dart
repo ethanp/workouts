@@ -55,18 +55,15 @@ class const WatchConnectivityBridge() {
     });
   }
 
+  /// Replaces what the Watch shows about the session; null clears it. The
+  /// Watch pauses and resumes its recording to match. The latest one reaches a Watch that is out of range once it is back.
+  Future<void> showSessionOnWatch(String? sessionJson) async {
+    if (!Platform.isIOS) return;
+    await _workoutChannel.invokeMethod('showSession', {'session': sessionJson});
+  }
+
   Future<void> stopWatchWorkout() async {
     if (!Platform.isIOS) return;
     await _workoutChannel.invokeMethod('stopWorkout');
-  }
-
-  Future<void> pauseWatchWorkout() async {
-    if (!Platform.isIOS) return;
-    await _workoutChannel.invokeMethod('pauseWorkout');
-  }
-
-  Future<void> resumeWatchWorkout() async {
-    if (!Platform.isIOS) return;
-    await _workoutChannel.invokeMethod('resumeWorkout');
   }
 }

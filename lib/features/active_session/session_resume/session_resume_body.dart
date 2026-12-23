@@ -153,7 +153,7 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
 
   EAppHeader _appHeader(Session session) {
     return EAppHeader(
-      title: _elapsedDuration(session).formattedClock,
+      title: session.elapsedAt(DateTime.now()).formattedClock,
       subtitle: session.isPaused ? 'Paused' : null,
       automaticallyImplyLeading: false,
       leading: IconButton(
@@ -197,18 +197,6 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
         },
       ),
     );
-  }
-
-  Duration _elapsedDuration(Session session) {
-    Duration elapsed =
-        DateTime.now().difference(session.startedAt) -
-        session.totalPausedDuration;
-
-    if (session.isPaused && session.pausedAt != null) {
-      elapsed -= DateTime.now().difference(session.pausedAt!);
-    }
-
-    return elapsed.isNegative ? Duration.zero : elapsed;
   }
 
   /// When the current block's exercises are all logged or stopped-early,

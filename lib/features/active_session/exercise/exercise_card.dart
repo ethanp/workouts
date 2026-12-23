@@ -20,7 +20,6 @@ class const ExerciseCard({
   required final SessionBlock block,
   required final WorkoutExercise exercise,
   required final bool isNextRecommended,
-  required final VoidCallback onSetLogged,
   final Widget? dragHandle,
 }) extends ConsumerStatefulWidget {
   @override
@@ -66,7 +65,7 @@ class _ExerciseCardState() extends ConsumerState<ExerciseCard> {
       onCurrentSetChanged: _currentSetDraftController.update,
       onLogSet: _logSet,
       onUnlogSet: planContext.loggedSetCount == 0 ? null : _unlogSet,
-      onTimerCompleted: _logSetAndAdvance,
+      onTimerCompleted: _logSet,
       onExerciseSwapRequested: _runReplaceFlow,
       onExerciseHistoryRequested: _openHistory,
       onAiCoachRequested: _openAskAi,
@@ -153,14 +152,6 @@ class _ExerciseCardState() extends ConsumerState<ExerciseCard> {
       block: widget.block,
       exercise: widget.exercise,
     );
-  }
-
-  Future<void> _logSetAndAdvance() async {
-    final ExerciseSetPlanContext plan = _planContext;
-    final bool finishesExercise =
-        plan.loggedSetCount + 1 == plan.plannedSetCount;
-    await _logSet();
-    if (mounted && finishesExercise) widget.onSetLogged();
   }
 
   Future<void> _runReplaceFlow() async {

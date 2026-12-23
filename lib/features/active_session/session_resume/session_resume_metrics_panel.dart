@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ethan_ui/ethan_ui.dart';
+import 'package:workouts/features/active_session/session_resume/minimizable_heart_rate_card.dart';
 import 'package:workouts/features/active_session/session_resume/session_resume_action_row.dart';
 import 'package:workouts/models/heart_rate_sample.dart';
 import 'package:workouts/models/session.dart';
-import 'package:workouts/widgets/cardio_metrics_card.dart';
 
 class const SessionResumeMetricsPanel({
   required final Session session,
@@ -22,7 +22,7 @@ class const SessionResumeMetricsPanel({
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (watchConnected == true || heartRateSamples.isNotEmpty) ...[
-          CardioMetricsCard(samples: heartRateSamples, showLatest: true),
+          MinimizableHeartRateCard(samples: heartRateSamples),
           ELayout.vSpace.sm,
         ] else if (watchConnected == null) ...[
           Text(

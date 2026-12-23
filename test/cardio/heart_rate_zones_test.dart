@@ -41,7 +41,38 @@ void main() {
     expect(_zoneTime([120]), HrZoneTime.zero);
   });
 
-  test('cardio minutes weigh each zone by its effort', () {
+  test('a minute counts by its exact heart rate, on a line between the zone '
+      'midpoints', () {
+    for (final (bpm, worth) in [
+      (92, 0.0),
+      (93, 0.5),
+      (103, 0.5),
+      (130, 1.0),
+      (142, 1.125),
+      (154, 1.25),
+      (169, 1.5),
+      (181, 2.0),
+      (200, 2.0),
+    ]) {
+      expect(HrZone.effortWeightAt(bpm), closeTo(worth, 1e-9), reason: '$bpm');
+    }
+    for (var bpm = 94; bpm <= 200; bpm++) {
+      final step = HrZone.effortWeightAt(bpm) - HrZone.effortWeightAt(bpm - 1);
+      expect(step, inInclusiveRange(0, 0.05), reason: 'no jump at $bpm bpm');
+    }
+  });
+
+  test('Zone 2 minutes tell apart heart rates in the same zone', () {
+    final easy = _zoneTime(List.filled(61, 116));
+    final hard = _zoneTime(List.filled(61, 144));
+    expect(easy.zone2, 600);
+    expect(hard.zone2, 600);
+    expect(easy.zoneTwoEquivalentMinutes, 7);
+    expect(hard.zoneTwoEquivalentMinutes, 11);
+    expect((easy + hard).zoneTwoEquivalentMinutes, 19);
+  });
+
+  test('with only zone totals, each zone counts as at its midpoint', () {
     const minuteInEach = HrZoneTime(
       zone1: 60,
       zone2: 60,
@@ -49,7 +80,9 @@ void main() {
       zone4: 60,
       zone5: 60,
     );
-    expect(minuteInEach.cardioMinutes, 0.5 + 1 + 1.25 + 1.5 + 2);
-    expect(const HrZoneTime(zone5: 90).cardioMinutes, 3);
+    const seconds = 60 * (0.5 + 1 + 1.25 + 1.5 + 2);
+    expect(minuteInEach.zoneTwoEquivalentSeconds, seconds);
+    final exact = _zoneTime([130, 130], secondsApart: 20);
+    expect((minuteInEach + exact).zoneTwoEquivalentSeconds, seconds + 20);
   });
 }

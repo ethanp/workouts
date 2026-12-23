@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:workouts/theme/hr_zone_palette.dart';
 import 'package:workouts/models/hr_zone_time.dart';
 
-/// Read-only reference table showing the fixed 5-zone bpm boundaries.
+/// Read-only reference table of the fixed 5 zones: their bpm boundaries, and
+/// what a minute at each midpoint is worth in Zone 2 minutes.
 class const HrZonesReferenceTile() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -17,7 +18,18 @@ class const HrZonesReferenceTile() extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [_header(), ELayout.vSpace.md, _zoneTable(context)],
+        children: [
+          _header(),
+          ELayout.vSpace.md,
+          _zoneTable(context),
+          ELayout.vSpace.sm,
+          Text(
+            'Zone 2 minutes count every cardio minute by its exact heart '
+            'rate: these amounts at the middle of each zone, and a straight '
+            'line in between.',
+            style: EText.caption.copyWith(color: EColors.textMuted),
+          ),
+        ],
       ),
     );
   }
@@ -40,6 +52,10 @@ class const HrZonesReferenceTile() extends StatelessWidget {
 
   Widget _zoneTable(BuildContext context) {
     final zoneCodeStyle = EText.caption.copyWith(fontWeight: FontWeight.w600);
+    final weightWidth = HrZone.values
+        .map((zone) => zone.effortWeightLabel)
+        .toList()
+        .widestLaidOutWidthIn(context, EText.caption);
     final zoneCodeWidth = [
       for (var zoneIndex = 0; zoneIndex < 5; zoneIndex++) 'Z${zoneIndex + 1}',
     ].widestLaidOutWidthIn(context, zoneCodeStyle);
@@ -51,6 +67,7 @@ class const HrZonesReferenceTile() extends StatelessWidget {
             zoneIndex: zoneIndex,
             zoneCodeWidth: zoneCodeWidth,
             zoneCodeStyle: zoneCodeStyle,
+            weightWidth: weightWidth,
           ),
       ],
     );
@@ -60,6 +77,7 @@ class const HrZonesReferenceTile() extends StatelessWidget {
     required int zoneIndex,
     required double zoneCodeWidth,
     required TextStyle zoneCodeStyle,
+    required double weightWidth,
   }) {
     final lowerBpm = HrZone.values[zoneIndex].lowerBpm;
     final upperBpm = HrZone.values[zoneIndex].upperBpm;
@@ -95,6 +113,17 @@ class const HrZonesReferenceTile() extends StatelessWidget {
             style: EText.caption.copyWith(color: EColors.textTertiary),
             maxLines: 1,
             softWrap: false,
+          ),
+          ELayout.hSpace.md,
+          SizedBox(
+            width: weightWidth,
+            child: Text(
+              HrZone.values[zoneIndex].effortWeightLabel,
+              textAlign: TextAlign.right,
+              style: EText.caption,
+              maxLines: 1,
+              softWrap: false,
+            ),
           ),
         ],
       ),

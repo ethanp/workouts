@@ -1,6 +1,7 @@
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:workouts/balance/training_history.dart';
 import 'package:workouts/features/today/draft_review_provider.dart';
 import 'package:workouts/features/today/draft_review_view.dart';
 import 'package:workouts/features/active_session/active_session_provider.dart';
@@ -9,6 +10,7 @@ import 'package:workouts/features/library/locations_provider.dart';
 import 'package:workouts/features/settings/settings_gear.dart';
 import 'package:workouts/features/today/building_session_view.dart';
 import 'package:workouts/features/today/request_field.dart';
+import 'package:workouts/features/today/session_in_progress_card.dart';
 import 'package:workouts/features/today/today_cards.dart';
 import 'package:workouts/features/today/today_state.dart';
 import 'package:workouts/features/workout_generation/workout_generation_provider.dart';
@@ -141,23 +143,22 @@ class _TodayScreenState() extends ConsumerState<TodayScreen> {
   );
 
   List<Widget> _cards(TodayState today, SessionBuild build) {
-    if (build case SessionBuilding(:final request)) {
-      return [
-        BuildingSessionView(
-          words: request.words,
-          onCancelled: ref.read(sessionBuildProvider.notifier).cancel,
-        ),
-      ];
-    }
     return switch (today) {
       TodayInProgress() => [
-        ResumeSessionCard(
+        SessionInProgressCard(
           today: today,
-          onResumed: () => ref
+          onOpened: () => ref
               .read(activeSessionProvider.notifier)
               .resumeExisting(today.session),
         ),
-        _botheringEntry(today),
+        if (ref.watch(trainingHistoryProvider).value case final history?)
+          _botheringEntry(history),
+      ],
+      _ when build is SessionBuilding => [
+        BuildingSessionView(
+          words: build.request.words,
+          onCancelled: ref.read(sessionBuildProvider.notifier).cancel,
+        ),
       ],
       TodayReady() => [
         _requestField(build, RequestPrompt.startOver),
@@ -169,13 +170,13 @@ class _TodayScreenState() extends ConsumerState<TodayScreen> {
       TodayOpen(finishedToday: true) => [
         const DoneForTodayCard(),
         _requestField(build, RequestPrompt.somethingElse),
-        _botheringEntry(today),
+        _botheringEntry(today.history),
       ],
       TodayOpen() => [
         if (today.history.returnAfterGap case final gap?) WelcomeBack(gap),
         _requestField(build, RequestPrompt.firstOfTheDay),
         ZoneTwoCard(today.history.zoneTwoPastSevenDays),
-        _botheringEntry(today),
+        _botheringEntry(today.history),
       ],
     };
   }
@@ -193,8 +194,8 @@ class _TodayScreenState() extends ConsumerState<TodayScreen> {
     );
   }
 
-  Widget _botheringEntry(TodayState today) => BotheringEntry(
-    history: today.history,
+  Widget _botheringEntry(TrainingHistory history) => BotheringEntry(
+    history: history,
     onActivated: () => BodyCheckInSheet.show(context),
   );
 

@@ -246,11 +246,11 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
     final List<WeekAggregate> visibleWeeks = visibleRange != null
         ? _filterWeeksToRange(weeklyAggregates, visibleRange)
         : weeklyAggregates;
-    final List<RollingDailyPoint> rollingCardioMinutesPoints =
+    final List<RollingDailyPoint> rollingZoneTwoMinutesPoints =
         const TrailingSevenDayTotals().build(
           days: days,
           endDate: now,
-          dailyValue: (day) => day.totalZoneTime.cardioMinutes,
+          dailyValue: (day) => day.cardioZoneTime.zoneTwoEquivalentSeconds / 60,
           unmeasuredDays: workouts.daysMissingHeartRate,
         );
     final List<RollingDailyPoint> rollingActiveDaysPoints =
@@ -270,7 +270,7 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
     };
 
     return [
-      _cardioMinutesCard(rollingCardioMinutesPoints, visibleRange, fullRange),
+      _zoneTwoMinutesCard(rollingZoneTwoMinutesPoints, visibleRange, fullRange),
       PolarizationChart(
         weeks: _weekZoneDataList(visibleWeeks, weeksMissingHeartRate),
         rangeScrubber: _polarizationRangeScrubber(
@@ -310,19 +310,19 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
     ];
   }
 
-  Widget _cardioMinutesCard(
+  Widget _zoneTwoMinutesCard(
     List<RollingDailyPoint> points,
     DateTimeRange? visibleRange,
     DateTimeRange? fullRange,
   ) {
     return RollingDailyChart(
-      title: 'Cardio minutes',
+      title: 'Zone 2 minutes',
       points: points,
       lineColor: HrZonePalette.zone2,
       formatValue: (value) => '${value.round()}m',
       valueScaleCoveringPeak: EChartValueScale.minuteTotals,
-      explanation: 'All heart-rate zones, harder ones counting for more.',
-      emptySummaryLabel: 'No cardio minutes yet',
+      explanation: 'All cardio, higher heart rates counting for more.',
+      emptySummaryLabel: 'No Zone 2 minutes yet',
       goals: const [
         RollingDailyGoal(
           value: 90,

@@ -49,6 +49,15 @@ class _HealthBeforeAccess() extends FakeHealthKitBridge {
   }
 }
 
+/// What iOS answers when heart rate is turned off for the app.
+class _EmptyHealth() extends FakeHealthKitBridge {
+  @override
+  Future<List<CardioHeartRateSample>> fetchCardioHeartRateForZones({
+    required String workoutId,
+    required String externalWorkoutId,
+  }) async => const [];
+}
+
 /// The app's database type over a scratch one.
 class _ScratchPowerSync(final SqliteDatabase _scratch)
     extends Fake
@@ -142,6 +151,50 @@ void main() {
     expect(after.failureMessage, isNull);
     final ride = (await repository.getWorkout('ride'))!;
     expect(ride.zoneTime.zone2, 10);
+  });
+
+  group('a workout stored before Zone 2 minutes were weighed exactly', () {
+    late CardioRepositoryPowerSync repository;
+
+    setUp(() async {
+      repository = CardioRepositoryPowerSync(database);
+      await database.execute(
+        'INSERT INTO cardio_computed_metrics (id, zone1_seconds, '
+        'zone2_seconds, zone3_seconds, zone4_seconds, zone5_seconds, '
+        "has_hr_samples, hr_sample_count) VALUES ('ride', 0, 10, 0, 0, 0, 1, 3)",
+      );
+    });
+
+    Future<void> expectZoneTwoSeconds(int seconds) async {
+      final ride = (await repository.getWorkout('ride'))!;
+      final day = (await repository.watchCalendarDays().first).single;
+      expect(ride.zoneTime.zone2, 10);
+      expect(ride.zoneTime.zoneTwoEquivalentSeconds, seconds);
+      expect(day.zoneTime.zoneTwoEquivalentSeconds, seconds);
+    }
+
+    test('is weighed again from Apple Health', () async {
+      final health = _HealthBeforeAccess();
+      await repository.weighZoneTwoMinutesByExactHeartRate(health);
+      await expectZoneTwoSeconds(10);
+
+      await health.requestAuthorization();
+      await repository.weighZoneTwoMinutesByExactHeartRate(health);
+      // 10 seconds at 120 bpm.
+      await expectZoneTwoSeconds(8);
+
+      final readsOnceWeighed = health.reads;
+      await repository.weighZoneTwoMinutesByExactHeartRate(health);
+      expect(health.reads, readsOnceWeighed);
+    });
+
+    test(
+      'keeps its zone totals when Apple Health answers with nothing',
+      () async {
+        await repository.weighZoneTwoMinutesByExactHeartRate(_EmptyHealth());
+        await expectZoneTwoSeconds(10);
+      },
+    );
   });
 
   test('tells the two reasons Apple Health cannot be asked from a failed '

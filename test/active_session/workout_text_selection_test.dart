@@ -105,7 +105,6 @@ Widget _exerciseScreen() => ProviderScope(
             block: _block,
             exercise: _exercise,
             isNextRecommended: false,
-            onSetLogged: () {},
           ),
         ),
       ),

@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:workouts/balance/return_after_gap.dart';
 import 'package:workouts/balance/training_history.dart';
 import 'package:workouts/balance/zone_two_week.dart';
-import 'package:workouts/features/today/today_state.dart';
 
 class const WelcomeBack(final ReturnAfterGap gap) extends StatelessWidget {
   @override
@@ -73,42 +72,6 @@ class const DoneForTodayCard() extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class const ResumeSessionCard({
-  required final TodayInProgress today,
-  required final VoidCallback onResumed,
-}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final int loggedSets = today.session.blocks.fold(
-      0,
-      (count, block) => count + block.logs.length,
-    );
-    return ECard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            today.session.isPaused ? 'Session paused' : 'Session in progress',
-            style: EText.caption,
-          ),
-          Text(today.name ?? 'Session', style: EText.title),
-          ELayout.vSpace.xs,
-          Text(
-            '$loggedSets ${loggedSets == 1 ? 'set' : 'sets'} logged',
-            style: EText.body.small,
-          ),
-          ELayout.vSpace.lg,
-          FilledButton.icon(
-            onPressed: onResumed,
-            icon: const Icon(Icons.play_arrow),
-            label: const Text('Resume'),
           ),
         ],
       ),

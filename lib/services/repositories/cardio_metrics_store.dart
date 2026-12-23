@@ -28,6 +28,14 @@ class CardioMetricsStore(final SqliteQueries _powerSync) {
     AND (m.id IS NULL OR m.hr_sample_count IS NULL)
   ''';
 
+  /// Zone totals are stored, but not the Zone 2 minutes of each reading.
+  static String get workoutsWeighedByZoneTotalsWhere =>
+      '''
+    $workoutsSinceFirstDayWhere
+    AND m.hr_sample_count > 0
+    AND m.zone2_equivalent_seconds IS NULL
+  ''';
+
   Future<void> persistFromHealthKitSeries({
     required CardioWorkout workout,
     required CardioWorkoutSeries series,
@@ -67,7 +75,8 @@ class CardioMetricsStore(final SqliteQueries _powerSync) {
     final existingMetrics = await _powerSync.getOptional(
       '''
       SELECT zone1_seconds, zone2_seconds, zone3_seconds, zone4_seconds,
-             zone5_seconds, has_hr_samples, hr_sample_count
+             zone5_seconds, zone2_equivalent_seconds, has_hr_samples,
+             hr_sample_count
       FROM cardio_computed_metrics WHERE id = ?
       ''',
       [workoutId],

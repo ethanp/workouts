@@ -1,5 +1,4 @@
 import 'package:ethan_ui/ethan_ui.dart';
-import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/weight.dart';
@@ -124,12 +123,12 @@ class const SessionSetLogRow({
     Duration? duration,
     int? unitRemaining,
   }) {
-    final List<String> values = [
-      if (reps != null) '$reps reps',
-      if (weight.load case final load?) load.formatFor(exercise),
-      if (duration != null) duration.formattedMinutesOrSeconds,
-      if (unitRemaining != null) '$unitRemaining left in tank',
-    ];
+    final List<String> values = exercise.setValueLabels(
+      reps: reps,
+      weight: weight,
+      duration: duration,
+      unitRemaining: unitRemaining,
+    );
     return values.isEmpty ? '—' : values.join(' · ');
   }
 }

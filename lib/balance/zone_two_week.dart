@@ -2,12 +2,14 @@ import 'package:collection/collection.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:workouts/balance/training_history.dart';
 import 'package:workouts/models/cardio_workout.dart';
+import 'package:workouts/models/hr_zone_time.dart';
 
 extension RecordedHeartRate on CardioWorkout {
   bool get hasRecordedHeartRate => hasHrSamples || zoneTime.total > 0;
 }
 
-/// Zone 2 time in 7 days in a row against the goal.
+/// Zone 2 minutes in 7 days in a row against the goal: all cardio, weighed by
+/// heart rate ([HrZoneTime.zoneTwoEquivalentSeconds]).
 class const ZoneTwoWeek({
   /// The first of the 7 days.
   required final DateTime weekStart,
@@ -40,7 +42,14 @@ class const ZoneTwoWeek({
       weekStart: weekStart,
       minutes: workouts.isNotEmpty && measured.isEmpty
           ? null
-          : measured.map((workout) => workout.zoneTime.zone2).sum ~/ 60,
+          : (measured
+                        .map(
+                          (workout) =>
+                              workout.zoneTime.zoneTwoEquivalentSeconds,
+                        )
+                        .sum /
+                    60)
+                .round(),
       workoutCount: workouts.length,
       workoutsMissingHeartRate: workouts.length - measured.length,
     );

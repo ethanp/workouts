@@ -1,5 +1,6 @@
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/sqlite_async.dart';
+import 'package:workouts/models/hr_zone_time.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/session_calendar_day.dart';
 import 'package:workouts/models/workout_exercise.dart';
@@ -141,6 +142,7 @@ class SessionHydrator(final SqliteQueries _powerSync) {
           COALESCE(SUM(m.zone3_seconds), 0) AS total_zone3_seconds,
           COALESCE(SUM(m.zone4_seconds), 0) AS total_zone4_seconds,
           COALESCE(SUM(m.zone5_seconds), 0) AS total_zone5_seconds,
+          SUM(${HrZoneTime.zoneTwoEquivalentSecondsSql('m')}) AS total_zone2_equivalent_seconds,
           COUNT(s.id)                       AS session_count
         FROM sessions s
         LEFT JOIN session_computed_metrics m ON m.id = s.id

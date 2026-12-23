@@ -1,5 +1,7 @@
 import 'package:workouts/models/timestamped_heart_rate.dart';
 
+/// The five heart-rate zones. [effortWeight] is how many Zone 2 minutes a
+/// minute at [midpointBpm] is worth.
 enum HrZone {
   zone1(lowerBpm: 93, upperBpm: 114, effortWeight: 0.5),
   zone2(lowerBpm: 115, upperBpm: 145, effortWeight: 1),
@@ -16,6 +18,30 @@ enum HrZone {
   final int lowerBpm;
   final int upperBpm;
   final double effortWeight;
+
+  /// "1.25×".
+  String get effortWeightLabel =>
+      '${effortWeight.toString().replaceFirst('.0', '')}×';
+
+  double get midpointBpm => (lowerBpm + upperBpm) / 2;
+
+  /// What a minute at [bpm] is worth in Zone 2 minutes: a straight line
+  /// between the midpoints of neighboring zones. Flat beyond the outermost two
+  /// midpoints, and nothing below Zone 1.
+  static double effortWeightAt(int bpm) {
+    if (bpm < zone1.lowerBpm) return 0;
+    if (bpm <= zone1.midpointBpm) return zone1.effortWeight;
+    for (final harder in values.skip(1)) {
+      if (bpm > harder.midpointBpm) continue;
+      final easier = values[harder.index - 1];
+      final shareOfTheWay =
+          (bpm - easier.midpointBpm) /
+          (harder.midpointBpm - easier.midpointBpm);
+      return easier.effortWeight +
+          shareOfTheWay * (harder.effortWeight - easier.effortWeight);
+    }
+    return zone5.effortWeight;
+  }
 
   static HrZone? forBpm(int bpm) {
     for (final zone in values.reversed) {
@@ -36,6 +62,10 @@ class const HrZoneTime({
   final int zone3 = 0,
   final int zone4 = 0,
   final int zone5 = 0,
+
+  /// Zone 2 seconds this time is worth, weighed reading by reading with
+  /// [HrZone.effortWeightAt]. Null when only the zone totals are known.
+  final int? exactZoneTwoEquivalentSeconds,
 }) {
   static const zero = HrZoneTime();
 
@@ -50,13 +80,16 @@ class const HrZoneTime({
     if (samples.length < 2) return HrZoneTime.zero;
 
     final zoneTotals = List.filled(HrZone.values.length, 0);
+    var zoneTwoEquivalentSeconds = 0.0;
     for (var sampleIndex = 0; sampleIndex < samples.length - 1; sampleIndex++) {
       final gapSeconds = samples[sampleIndex + 1].timestamp
           .difference(samples[sampleIndex].timestamp)
           .inSeconds
           .clamp(0, maxGapSeconds);
       if (gapSeconds <= 0) continue;
-      final zone = HrZone.forBpm(samples[sampleIndex].bpm);
+      final bpm = samples[sampleIndex].bpm;
+      zoneTwoEquivalentSeconds += gapSeconds * HrZone.effortWeightAt(bpm);
+      final zone = HrZone.forBpm(bpm);
       if (zone != null) zoneTotals[zone.index] += gapSeconds;
     }
 
@@ -66,6 +99,7 @@ class const HrZoneTime({
       zone3: zoneTotals[2],
       zone4: zoneTotals[3],
       zone5: zoneTotals[4],
+      exactZoneTwoEquivalentSeconds: zoneTwoEquivalentSeconds.round(),
     );
   }
 
@@ -80,7 +114,19 @@ class const HrZoneTime({
     zone3: (row['${prefix}3$suffix'] as int?) ?? 0,
     zone4: (row['${prefix}4$suffix'] as int?) ?? 0,
     zone5: (row['${prefix}5$suffix'] as int?) ?? 0,
+    exactZoneTwoEquivalentSeconds: (row['${prefix}2_equivalent$suffix'] as num?)
+        ?.round(),
   );
+
+  /// SQL for [zoneTwoEquivalentSeconds] of one row of a computed-metrics table
+  /// aliased [metricsAlias], so days can be summed in the query.
+  static String zoneTwoEquivalentSecondsSql(String metricsAlias) {
+    final atZoneMidpoints = [
+      for (final zone in HrZone.values)
+        '$metricsAlias.zone${zone.index + 1}_seconds * ${zone.effortWeight}',
+    ].join(' + ');
+    return 'COALESCE($metricsAlias.zone2_equivalent_seconds, $atZoneMidpoints)';
+  }
 
   List<int> get asList => [zone1, zone2, zone3, zone4, zone5];
 
@@ -90,6 +136,7 @@ class const HrZoneTime({
     'zone3_seconds': zone3,
     'zone4_seconds': zone4,
     'zone5_seconds': zone5,
+    'zone2_equivalent_seconds': exactZoneTwoEquivalentSeconds,
   };
 
   int get gteZone2 => zone2 + zone3 + zone4 + zone5;
@@ -97,12 +144,18 @@ class const HrZoneTime({
   int get hardAerobicSeconds => zone4 + zone5;
   int get total => zone1 + zone2 + zone3 + zone4 + zone5;
 
-  /// Aerobic load: minutes in each zone weighted by that zone's effort.
-  double get cardioMinutes => HrZone.values.fold(
-    0,
-    (weightedMinutes, zone) =>
-        weightedMinutes + this[zone.index] / 60 * zone.effortWeight,
-  );
+  /// "Zone 2 minutes" everywhere in the app, in seconds: all recorded time,
+  /// harder heart rates counting for more. Not the same as [zone2], the time
+  /// spent inside that zone. Without [exactZoneTwoEquivalentSeconds], each
+  /// zone's time counts as if it were all at the zone's midpoint.
+  double get zoneTwoEquivalentSeconds =>
+      exactZoneTwoEquivalentSeconds?.toDouble() ??
+      HrZone.values.fold(
+        0,
+        (seconds, zone) => seconds + this[zone.index] * zone.effortWeight,
+      );
+
+  int get zoneTwoEquivalentMinutes => (zoneTwoEquivalentSeconds / 60).round();
 
   int get dominantZoneIndex {
     var dominantZoneIndex = 0;
@@ -115,7 +168,6 @@ class const HrZoneTime({
   }
 
   int get zone1Minutes => zone1 ~/ 60;
-  int get zone2Minutes => zone2 ~/ 60;
   int get zone3Minutes => zone3 ~/ 60;
   int get zone4Minutes => zone4 ~/ 60;
   int get zone5Minutes => zone5 ~/ 60;
@@ -137,6 +189,11 @@ class const HrZoneTime({
     zone3: zone3 + other.zone3,
     zone4: zone4 + other.zone4,
     zone5: zone5 + other.zone5,
+    exactZoneTwoEquivalentSeconds:
+        exactZoneTwoEquivalentSeconds == null &&
+            other.exactZoneTwoEquivalentSeconds == null
+        ? null
+        : (zoneTwoEquivalentSeconds + other.zoneTwoEquivalentSeconds).round(),
   );
 
   @override
@@ -146,8 +203,16 @@ class const HrZoneTime({
       other.zone2 == zone2 &&
       other.zone3 == zone3 &&
       other.zone4 == zone4 &&
-      other.zone5 == zone5;
+      other.zone5 == zone5 &&
+      other.exactZoneTwoEquivalentSeconds == exactZoneTwoEquivalentSeconds;
 
   @override
-  int get hashCode => Object.hash(zone1, zone2, zone3, zone4, zone5);
+  int get hashCode => Object.hash(
+    zone1,
+    zone2,
+    zone3,
+    zone4,
+    zone5,
+    exactZoneTwoEquivalentSeconds,
+  );
 }

@@ -202,12 +202,13 @@ import UserNotifications
         samplingIntervalSeconds: samplingIntervalSeconds,
         result: result
       )
+    case "showSession":
+      WatchSessionManager.shared.showSession(
+        json: (call.arguments as? [String: Any])?["session"] as? String
+      )
+      result(nil)
     case "stopWorkout":
       WatchSessionManager.shared.sendStopWorkout(result: result)
-    case "pauseWorkout":
-      WatchSessionManager.shared.sendPauseWorkout(result: result)
-    case "resumeWorkout":
-      WatchSessionManager.shared.sendResumeWorkout(result: result)
     default:
       result(FlutterMethodNotImplemented)
     }

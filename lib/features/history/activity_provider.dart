@@ -255,6 +255,9 @@ class MetricsBackfillController() extends _$MetricsBackfillController {
         powerSyncDatabase,
         onZoneProgress,
       );
+      await CardioRepositoryPowerSync(
+        powerSyncDatabase,
+      ).weighZoneTwoMinutesByExactHeartRate(ref.read(healthKitBridgeProvider));
       await _backfillSessionMetrics(powerSyncDatabase);
       if (wroteZones) _showBackfillDone();
     } catch (error) {

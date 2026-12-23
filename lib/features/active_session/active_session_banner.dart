@@ -65,7 +65,7 @@ class const ActiveSessionBanner({required final Widget child})
 
   Widget _elapsedTime(Session session) {
     return Text(
-      '${_elapsed(session).formattedClock} elapsed',
+      '${session.elapsedAt(DateTime.now()).formattedClock} elapsed',
       style: EText.label.small.copyWith(
         color: Colors.white,
 
@@ -86,15 +86,5 @@ class const ActiveSessionBanner({required final Widget child})
         ),
       ),
     );
-  }
-
-  Duration _elapsed(Session session) {
-    final now = DateTime.now();
-    var elapsed =
-        now.difference(session.startedAt) - session.totalPausedDuration;
-    if (session.isPaused && session.pausedAt != null) {
-      elapsed -= now.difference(session.pausedAt!);
-    }
-    return elapsed;
   }
 }

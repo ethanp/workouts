@@ -74,8 +74,6 @@ class const RequestField({
       controller: controller,
       minLines: prompt == RequestPrompt.somethingElse ? 1 : 3,
       maxLines: 6,
-      // The plain keyboard still wraps, and has a Send key.
-      keyboardType: TextInputType.text,
       textCapitalization: TextCapitalization.sentences,
       textInputAction: TextInputAction.send,
       onSubmitted: (_) => _submit(),

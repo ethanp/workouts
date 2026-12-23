@@ -228,6 +228,16 @@ void main() {
     expect((await settle()).resumableId, 'long');
   });
 
+  test('looking for the open session changes nothing', () async {
+    await openSession('old', startedAt: hoursAgo(40));
+    final sessions = LeftOpenSessions(database);
+    expect(await sessions.resumableId(now: now), isNull);
+
+    await openSession('paused', startedAt: hoursAgo(2), pausedAt: hoursAgo(1));
+    expect(await sessions.resumableId(now: now), 'paused');
+    expect(await session('old'), isNotNull);
+  });
+
   test('an old session without sets is discarded once synced past the '
       'window, and kept until then', () async {
     await openSession('empty', startedAt: hoursAgo(40));

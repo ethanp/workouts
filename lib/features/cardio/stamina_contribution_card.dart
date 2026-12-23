@@ -75,10 +75,11 @@ class const _WeekTowardGoal({
   }
 
   Widget _bar(int weekMinutes) {
-    final int ownMinutes = contribution.workout.zoneTime.zone2Minutes.clamp(
-      0,
-      weekMinutes,
-    );
+    final int ownMinutes = contribution
+        .workout
+        .zoneTime
+        .zoneTwoEquivalentMinutes
+        .clamp(0, weekMinutes);
     final int otherMinutes = weekMinutes - ownMinutes;
     final int minutesToGoal = ZoneTwoWeek.goalMinutes - weekMinutes;
     return ClipRRect(

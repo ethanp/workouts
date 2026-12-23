@@ -39,6 +39,8 @@ void main() {
       );
       final repository = _SessionRepository();
       when(repository.fetchResumableSession).thenAnswer((_) async => original);
+      when(repository.watchForSessionChanges)
+          .thenAnswer((_) => const Stream.empty());
       when(() => repository.watchSessionById(original.id))
           .thenAnswer((_) => updates.stream);
 
@@ -74,4 +76,44 @@ void main() {
       expect(listener.read().requireValue?.blocks.single.logs, isEmpty);
     },
   );
+
+  test('a session that syncs here after launch becomes active, and one '
+      'already active is not replaced', () async {
+    final sessionChanges = StreamController<void>();
+    addTearDown(sessionChanges.close);
+    Session startedAtHour(String id, int hour) => Session(
+      id: id,
+      templateId: 'template',
+      startedAt: DateTime.utc(2026, 12, 19, hour),
+      blocks: const [],
+    );
+    final repository = _SessionRepository();
+    when(repository.fetchResumableSession).thenAnswer((_) async => null);
+    when(repository.watchForSessionChanges)
+        .thenAnswer((_) => sessionChanges.stream);
+    when(repository.fetchOpenSession).thenAnswer((_) async => null);
+    when(() => repository.watchSessionById(any()))
+        .thenAnswer((_) => const Stream.empty());
+
+    final container = ProviderContainer.test(
+      overrides: [
+        powerSyncDatabaseProvider.overrideWith((_) async => _Database()),
+        sessionRepositoryPowerSyncProvider.overrideWithValue(repository),
+        watchCommandStreamProvider.overrideWith((_) => const Stream.empty()),
+      ],
+    );
+    final listener = container.listen(activeSessionProvider, (_, _) {});
+    expect(await container.read(activeSessionProvider.future), isNull);
+
+    Future<String?> activeAfterSyncing(Session? open) async {
+      when(repository.fetchOpenSession).thenAnswer((_) async => open);
+      sessionChanges.add(null);
+      await pumpEventQueue();
+      return listener.read().requireValue?.id;
+    }
+
+    expect(await activeAfterSyncing(null), isNull);
+    expect(await activeAfterSyncing(startedAtHour('phone', 9)), 'phone');
+    expect(await activeAfterSyncing(startedAtHour('later', 10)), 'phone');
+  });
 }

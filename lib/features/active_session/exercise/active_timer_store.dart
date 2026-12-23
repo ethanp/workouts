@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:ethan_utils/ethan_utils.dart';
@@ -87,6 +88,17 @@ class const ActiveTimerRecord({
 /// whether a quit-survived timer should be restored — async would force
 /// a flicker through `idle` first.
 class ActiveTimerStore(final SharedPreferences _prefs) {
+  final _writtenRecords = StreamController<ActiveTimerRecord?>.broadcast();
+
+  /// The stored record, then every later one; null while no timer is active.
+  /// Events arrive asynchronously, so a write made during a widget build is
+  /// safe to follow from a provider.
+  Stream<ActiveTimerRecord?> watch() => Stream.multi((listener) {
+    listener.add(read());
+    final subscription = _writtenRecords.stream.listen(listener.add);
+    listener.onCancel = subscription.cancel;
+  });
+
   ActiveTimerRecord? read() {
     final raw = _prefs.getString(_prefsKey);
     if (raw == null) return null;
@@ -101,6 +113,7 @@ class ActiveTimerStore(final SharedPreferences _prefs) {
   }
 
   Future<void> write(ActiveTimerRecord record) async {
+    _writtenRecords.add(record);
     try {
       await _prefs.setString(_prefsKey, jsonEncode(record.toJson()));
     } catch (error, stackTrace) {
@@ -109,6 +122,7 @@ class ActiveTimerStore(final SharedPreferences _prefs) {
   }
 
   Future<void> clear() async {
+    _writtenRecords.add(null);
     try {
       await _prefs.remove(_prefsKey);
     } catch (error, stackTrace) {

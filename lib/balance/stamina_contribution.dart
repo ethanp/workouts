@@ -45,11 +45,12 @@ class StaminaContribution(final CardioWorkout workout) {
     return 'A gentle effort. It keeps you moving, and it builds stamina too.';
   }
 
-  /// "10 min, 8 in Zone 2 · 135 bpm".
+  /// "10 min, 11 Zone 2 minutes · 135 bpm": harder minutes count for more.
   String get caption {
     if (!isEffortKnown) return '$minutes min · no heart rate';
     final averageBpm = workout.averageHeartRateBpm;
-    return '$minutes min, ${workout.zoneTime.zone2Minutes} in Zone 2'
+    return '$minutes min, ${workout.zoneTime.zoneTwoEquivalentMinutes} '
+        'Zone 2 minutes'
         '${averageBpm == null ? '' : ' · ${averageBpm.round()} bpm'}';
   }
 }

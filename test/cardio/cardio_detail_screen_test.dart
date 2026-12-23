@@ -144,7 +144,7 @@ void main() {
           await tester.tap(find.byKey(const ValueKey('elliptical-7')));
           await rendered.settle();
           expect(
-            find.textContaining(': 24 min, 10 in Zone 2 · 149 bpm'),
+            find.textContaining(': 24 min, 26 Zone 2 minutes · 149 bpm'),
             findsOneWidget,
           );
           await tester.tap(find.byKey(const ValueKey('elliptical-4')));

@@ -72,7 +72,7 @@ class const ActivityCalendar({
 
 abstract final class AerobicLoadCalendar() {
   static final scale = EFixedThresholdHeatmapScale(
-    legendTitle: 'Cardio minutes, harder zones counting for more',
+    legendTitle: 'Zone 2 minutes, higher heart rates counting for more',
     bands: const [
       EHeatmapBand(upperBound: 0, caption: '0'),
       EHeatmapBand(upperBound: 15, caption: '1–15m'),
@@ -118,20 +118,20 @@ abstract final class AerobicLoadCalendar() {
       );
     }
 
-    final cardioMinutes = entry.cardioZoneTime.cardioMinutes.round();
+    final zoneTwoMinutes = entry.cardioZoneTime.zoneTwoEquivalentMinutes;
     return ECalendarDayPresentation(
       date: day,
       id: day,
       semanticsLabel: minutesUnknown
-          ? 'At least $cardioMinutes cardio minutes'
-          : '$cardioMinutes cardio minutes',
+          ? 'At least $zoneTwoMinutes Zone 2 minutes'
+          : '$zoneTwoMinutes Zone 2 minutes',
       visual: ECalendarDayMeasuredHeat(
-        intensity: scale.intensityFor(cardioMinutes),
+        intensity: scale.intensityFor(zoneTwoMinutes),
       ),
       primaryLabel: dayNumber,
       secondaryLabel: minutesUnknown
-          ? '${cardioMinutes}m?'
-          : '${cardioMinutes}m',
+          ? '${zoneTwoMinutes}m?'
+          : '${zoneTwoMinutes}m',
     );
   }
 
@@ -141,7 +141,7 @@ abstract final class AerobicLoadCalendar() {
     Set<DateTime> daysMissingHeartRate = const {},
   }) {
     var activeDays = 0;
-    var periodCardioMinutes = 0.0;
+    var periodZoneTwoMinutes = 0.0;
     var minutesUnknown = false;
     for (var offset = 0; offset < DateTime.daysPerWeek; offset++) {
       final date = weekMonday.shiftedByDays(offset);
@@ -149,15 +149,16 @@ abstract final class AerobicLoadCalendar() {
       if (entry == null || !entry.hasActivity) continue;
       activeDays++;
       if (entry.cardioHasHrData) {
-        periodCardioMinutes += entry.cardioZoneTime.cardioMinutes;
+        periodZoneTwoMinutes +=
+            entry.cardioZoneTime.zoneTwoEquivalentSeconds / 60;
       }
       if (entry.hasCardio &&
           (!entry.cardioHasHrData || daysMissingHeartRate.contains(date))) {
         minutesUnknown = true;
       }
     }
-    final known = periodCardioMinutes > 0
-        ? '${periodCardioMinutes.round()}m'
+    final known = periodZoneTwoMinutes > 0
+        ? '${periodZoneTwoMinutes.round()}m'
         : null;
     return ECalendarPeriodPresentation(
       activeDays: activeDays,

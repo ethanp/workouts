@@ -17,7 +17,8 @@ const _mainTabs = <EMainTab>[
 ];
 
 /// The active session when its UI is showing, otherwise the main tabs with
-/// the active-session banner above each. Providers that must start on launch
+/// the active-session banner above each but Today, whose own content is the
+/// session while there is one. Providers that must start on launch
 /// are kept alive here.
 class const WorkoutsHome() extends ConsumerWidget {
   @override
@@ -40,7 +41,8 @@ class const WorkoutsHome() extends ConsumerWidget {
 
     return EMainTabScreen(
       tabs: _mainTabs,
-      wrapTabScreen: (screen) => ActiveSessionBanner(child: screen),
+      wrapTabScreen: (screen) =>
+          screen is TodayScreen ? screen : ActiveSessionBanner(child: screen),
     );
   }
 }

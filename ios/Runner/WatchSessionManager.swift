@@ -18,6 +18,10 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
   /// the main queue only.
   private var activeStartWorkoutMessage: [String: Any]?
 
+  /// What the watch should show about the session. Kept so it can be sent again
+  /// when the connection activates or the watch comes back. Main queue only.
+  private var latestSessionMessage: [String: Any]?
+
   private override init() {
     super.init()
   }
@@ -61,16 +65,33 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
     )
   }
 
+  /// Shows the session on the watch, or clears it when `json` is nil. The
+  /// watch also pauses and resumes its recording to match. The
+  /// application context carries the latest one to a watch that is not
+  /// reachable; the message makes a reachable watch update at once. The watch
+  /// uses `sentAt` to drop whichever arrives second or late.
+  func showSession(json: String?) {
+    var message: [String: Any] = ["sentAt": Date().timeIntervalSince1970]
+    message["session"] = json
+    latestSessionMessage = message
+    sendLatestSession()
+  }
+
+  private func sendLatestSession() {
+    let session = WCSession.default
+    guard let message = latestSessionMessage, session.activationState == .activated else { return }
+    do {
+      try session.updateApplicationContext(message)
+    } catch {
+      log.info("Session not kept for the watch: \(error.localizedDescription)")
+    }
+    if canSendMessages(on: session) {
+      deliver(message)
+    }
+  }
+
   func sendStopWorkout(result: @escaping FlutterResult) {
     sendWorkoutCommand("stopWorkout", result: result)
-  }
-
-  func sendPauseWorkout(result: @escaping FlutterResult) {
-    sendWorkoutCommand("pauseWorkout", result: result)
-  }
-
-  func sendResumeWorkout(result: @escaping FlutterResult) {
-    sendWorkoutCommand("resumeWorkout", result: result)
   }
 
   private func sendWorkoutCommand(
@@ -100,8 +121,9 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
     }
   }
 
-  private func resendActiveStartWorkout(on session: WCSession) {
+  private func resendActiveWorkout(on session: WCSession) {
     DispatchQueue.main.async { [self] in
+      sendLatestSession()
       guard let message = activeStartWorkoutMessage, canSendMessages(on: session) else {
         return
       }
@@ -111,6 +133,7 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
 
   func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
     publishConnectionState(for: session)
+    DispatchQueue.main.async { self.sendLatestSession() }
   }
 
   func sessionDidBecomeInactive(_ session: WCSession) {
@@ -124,7 +147,7 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
 
   func sessionReachabilityDidChange(_ session: WCSession) {
     publishConnectionState(for: session)
-    resendActiveStartWorkout(on: session)
+    resendActiveWorkout(on: session)
   }
 
   func session(_ session: WCSession, didReceiveMessage message: [String : Any]) {

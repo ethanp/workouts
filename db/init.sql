@@ -416,6 +416,7 @@ CREATE TABLE cardio_computed_metrics (
     zone3_seconds INTEGER NOT NULL DEFAULT 0,
     zone4_seconds INTEGER NOT NULL DEFAULT 0,
     zone5_seconds INTEGER NOT NULL DEFAULT 0,
+    zone2_equivalent_seconds INTEGER,
     has_hr_samples INTEGER NOT NULL DEFAULT 0,
     hr_sample_count INTEGER,
     pace_seconds_per_mile DOUBLE PRECISION,

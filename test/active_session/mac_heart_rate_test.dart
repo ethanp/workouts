@@ -1,8 +1,10 @@
+import 'package:ethan_sync/ethan_sync.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workouts/features/active_session/session_resume/session_resume_metrics_panel.dart';
 import 'package:workouts/models/heart_rate_sample.dart';
 import 'package:workouts/models/session.dart';
@@ -50,6 +52,8 @@ void main() {
   testWidgets(
     'shows synced BPM without a paired Watch connection on this device',
     (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final preferences = await SharedPreferences.getInstance();
       final startedAt = DateTime(2026, 12, 19);
       final session = Session(
         id: 'session',
@@ -61,6 +65,9 @@ void main() {
       Future<void> showSamples(List<HeartRateSample> samples) =>
           tester.pumpWidget(
             ProviderScope(
+              overrides: [
+                sharedPreferencesProvider.overrideWithValue(preferences),
+              ],
               child: MaterialApp(
                 home: Scaffold(
                   body: SessionResumeMetricsPanel(

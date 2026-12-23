@@ -11,7 +11,6 @@ import 'heart_rate_and_speed_chart.dart';
 class const CardioMetricsCard({
   required final List<HeartRateSample> samples,
   final List<CardioRoutePoint> routePoints = const [],
-  final bool showLatest = false,
 }) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -28,11 +27,7 @@ class const CardioMetricsCard({
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CardioMetricsHeader(
-            samples: samples,
-            speedSamples: speedSamples,
-            showLatest: showLatest,
-          ),
+          CardioMetricsHeader(samples: samples, speedSamples: speedSamples),
           ELayout.vSpace.md,
           CardioMetricsTimeline(samples: samples, speedSamples: speedSamples),
         ],
@@ -94,7 +89,9 @@ class const CardioMetricsHeader({
         ELayout.hSpace.xs,
         Text(
           'Avg ${_mphCaption(avgKmh)} · Max ${_mphCaption(maxKmh)}',
-          style: EText.caption.inChartFont.copyWith(color: EColors.textTertiary),
+          style: EText.caption.inChartFont.copyWith(
+            color: EColors.textTertiary,
+          ),
         ),
       ],
     );

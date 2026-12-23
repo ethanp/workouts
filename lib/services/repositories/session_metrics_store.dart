@@ -47,7 +47,8 @@ class SessionMetricsStore(final PowerSyncDatabase _powerSync) {
       SELECT s.id FROM sessions s
       LEFT JOIN session_computed_metrics m ON m.id = s.id
       WHERE s.completed_at IS NOT NULL
-        AND (m.id IS NULL OR m.zone1_seconds IS NULL)
+        AND (m.id IS NULL OR m.zone1_seconds IS NULL
+          OR (m.has_hr_samples = 1 AND m.zone2_equivalent_seconds IS NULL))
     ''');
     if (pendingRows.isEmpty) return;
     _log.log('Backfilling session metrics for ${pendingRows.length} sessions.');

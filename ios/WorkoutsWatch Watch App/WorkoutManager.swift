@@ -18,12 +18,17 @@ final class WorkoutManager: NSObject, ObservableObject {
     
     @Published private(set) var currentHeartRate: Int = 0
     @Published private(set) var isActive = false
+    /// What was last asked for, here or on the phone. HealthKit catches up a
+    /// moment later, through `matchHealthKitToPause`.
     @Published private(set) var isPaused = false
     @Published private(set) var elapsedSeconds: Int = 0
     @Published private(set) var totalCalories: Double = 0
-    /// Why heart rate is not arriving, when HealthKit reported a failure.
+    /// What HealthKit last refused to do for this workout.
     @Published private(set) var healthProblem: String?
     
+    /// True from asking HealthKit to start, pause or resume until it answers.
+    /// It rejects a second request made before then.
+    private var isAwaitingHealthKit = false
     private var sessionId: String = ""
     private var sampleBuffer: [[String: Any]] = []
     private var samplingTimer: Timer?
@@ -48,14 +53,8 @@ final class WorkoutManager: NSObject, ObservableObject {
         )
         NotificationCenter.default.addObserver(
             self,
-            selector: #selector(handlePauseWorkout),
-            name: .pauseWorkout,
-            object: nil
-        )
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(handleResumeWorkout),
-            name: .resumeWorkout,
+            selector: #selector(followPhonePause),
+            name: .phonePauseChanged,
             object: nil
         )
     }
@@ -92,47 +91,70 @@ final class WorkoutManager: NSObject, ObservableObject {
         stopWorkout()
     }
     
-    @objc private func handlePauseWorkout() {
-        pauseWorkout()
+    /// Pauses or resumes to match the session on the phone. Does nothing until
+    /// the phone has sent the session being recorded.
+    @objc private func followPhonePause() {
+        guard let session = PhoneConnectivity.shared.activeSession else { return }
+        isPaused = session.pausedAt != nil
+        matchHealthKitToPause()
     }
     
-    @objc private func handleResumeWorkout() {
-        resumeWorkout()
+    /// Asks HealthKit to pause or resume when the workout is not already as
+    /// `isPaused` says. While a request is unanswered this does nothing, and the
+    /// answer calls it again.
+    private func matchHealthKitToPause() {
+        guard let workoutSession, !isAwaitingHealthKit else { return }
+        switch workoutSession.state {
+        case .running where isPaused:
+            isAwaitingHealthKit = true
+            workoutSession.pause()
+        case .paused where !isPaused:
+            isAwaitingHealthKit = true
+            workoutSession.resume()
+        default:
+            break
+        }
     }
     
     func startWorkout(sessionId: String) {
         if self.sessionId == sessionId, let workoutSession, workoutSession.state != .ended {
             return
         }
+        stopWorkout()
         self.sessionId = sessionId
+        isPaused = false
         
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .traditionalStrengthTraining
         configuration.locationType = .indoor
         
         do {
-            workoutSession = try HKWorkoutSession(healthStore: healthStore, configuration: configuration)
-            workoutBuilder = workoutSession?.associatedWorkoutBuilder()
+            let session = try HKWorkoutSession(healthStore: healthStore, configuration: configuration)
+            let builder = session.associatedWorkoutBuilder()
+            workoutSession = session
+            workoutBuilder = builder
             
-            workoutSession?.delegate = self
-            workoutBuilder?.delegate = self
-            workoutBuilder?.dataSource = HKLiveWorkoutDataSource(
+            session.delegate = self
+            builder.delegate = self
+            builder.dataSource = HKLiveWorkoutDataSource(
                 healthStore: healthStore,
                 workoutConfiguration: configuration
             )
             
             let startDate = Date()
-            workoutSession?.startActivity(with: startDate)
-            workoutBuilder?.beginCollection(withStart: startDate) { [weak self] success, error in
+            isAwaitingHealthKit = true
+            session.startActivity(with: startDate)
+            followPhonePause()
+            builder.beginCollection(withStart: startDate) { [weak self] success, error in
                 DispatchQueue.main.async {
+                    guard let self, self.workoutSession === session else { return }
                     guard success else {
-                        self?.healthProblem = "Heart rate: \(error?.localizedDescription ?? "collection failed")"
+                        self.healthProblem = "Heart rate: \(error?.localizedDescription ?? "collection failed")"
                         return
                     }
-                    self?.isActive = true
-                    self?.isPaused = false
-                    self?.elapsedSeconds = 0
-                    self?.startSamplingTimer()
+                    self.isActive = true
+                    self.elapsedSeconds = 0
+                    self.startSamplingTimer()
                 }
             }
         } catch {
@@ -141,37 +163,45 @@ final class WorkoutManager: NSObject, ObservableObject {
         }
     }
     
+    /// Ends and saves the workout being recorded. Does nothing when there is
+    /// none: the phone answers a stop made here with a stop of its own.
     func stopWorkout(notifyPhone: Bool = false) {
+        healthProblem = nil
+        guard let session = workoutSession, let builder = workoutBuilder else { return }
+        workoutSession = nil
+        workoutBuilder = nil
         samplingTimer?.invalidate()
         samplingTimer = nil
+        isAwaitingHealthKit = false
+        isActive = false
+        isPaused = false
+        currentHeartRate = 0
+        totalCalories = 0
+        flushBuffer()
         
-        workoutSession?.end()
-        workoutBuilder?.endCollection(withEnd: Date()) { [weak self] success, error in
-            self?.workoutBuilder?.finishWorkout { workout, error in
+        // HealthKit ends a workout itself when another app starts one.
+        if session.state != .ended { session.end() }
+        builder.endCollection(withEnd: Date()) { _, _ in
+            builder.finishWorkout { _, _ in
+                guard notifyPhone else { return }
                 DispatchQueue.main.async {
-                    self?.isActive = false
-                    self?.isPaused = false
-                    self?.currentHeartRate = 0
-                    self?.flushBuffer()
-                    if notifyPhone {
-                        PhoneConnectivity.shared.sendCommandToPhone("workoutStopped")
-                    }
+                    PhoneConnectivity.shared.sendCommandToPhone("workoutStopped")
                 }
             }
         }
     }
     
     func pauseWorkout(notifyPhone: Bool = false) {
-        workoutSession?.pause()
         isPaused = true
+        matchHealthKitToPause()
         if notifyPhone {
             PhoneConnectivity.shared.sendCommandToPhone("workoutPaused")
         }
     }
 
     func resumeWorkout(notifyPhone: Bool = false) {
-        workoutSession?.resume()
         isPaused = false
+        matchHealthKitToPause()
         if notifyPhone {
             PhoneConnectivity.shared.sendCommandToPhone("workoutResumed")
         }
@@ -238,13 +268,20 @@ final class WorkoutManager: NSObject, ObservableObject {
 extension WorkoutManager: HKWorkoutSessionDelegate {
     func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState, from fromState: HKWorkoutSessionState, date: Date) {
         DispatchQueue.main.async {
+            // A workout that was stopped or replaced still reports its end.
+            guard workoutSession === self.workoutSession else { return }
             switch toState {
-            case .running:
+            case .running, .paused:
                 self.isActive = true
-                self.isPaused = false
-            case .paused:
-                self.isPaused = true
+                if self.isAwaitingHealthKit {
+                    self.isAwaitingHealthKit = false
+                    self.matchHealthKitToPause()
+                } else {
+                    // Nobody asked here, so the Watch itself paused or resumed.
+                    self.isPaused = toState == .paused
+                }
             case .ended:
+                self.isAwaitingHealthKit = false
                 self.isActive = false
                 self.isPaused = false
             default:
@@ -256,7 +293,10 @@ extension WorkoutManager: HKWorkoutSessionDelegate {
     func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
         print("Workout session failed: \(error)")
         DispatchQueue.main.async {
+            guard workoutSession === self.workoutSession else { return }
             self.healthProblem = "Workout: \(error.localizedDescription)"
+            self.isAwaitingHealthKit = false
+            self.isPaused = workoutSession.state == .paused
         }
     }
 }

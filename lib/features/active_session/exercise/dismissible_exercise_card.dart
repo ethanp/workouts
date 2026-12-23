@@ -10,13 +10,12 @@ class const DismissibleExerciseCard({
   required final SessionBlock block,
   required final WorkoutExercise exercise,
   required final bool isNextRecommended,
-  required final VoidCallback onSetLogged,
   final Widget? dragHandle,
 
   /// Key attached to an inner subtree (not to the widget itself). The host
   /// list owns the outer `key:` (e.g. ReorderableListView's required item
-  /// key); `wrapperKey` lets `Scrollable.ensureVisible` still target the
-  /// card via a stable per-exercise GlobalKey.
+  /// key); `wrapperKey` lets the host scroll to the card via a stable
+  /// per-exercise GlobalKey.
   final Key? wrapperKey,
 }) extends ConsumerWidget {
   @override
@@ -45,7 +44,6 @@ class const DismissibleExerciseCard({
           block: block,
           exercise: exercise,
           isNextRecommended: isNextRecommended,
-          onSetLogged: onSetLogged,
           dragHandle: dragHandle,
         ),
       ),

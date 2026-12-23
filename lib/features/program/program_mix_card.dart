@@ -27,8 +27,8 @@ class const ProgramMixCard() extends StatelessWidget {
         ),
         _note(
           'Cardio is recorded on the Watch. The aim is about '
-          '${ZoneTwoWeek.goalMinutes} Zone 2 minutes over 7 days, and easy '
-          'and hard minutes do you good too.',
+          '${ZoneTwoWeek.goalMinutes} Zone 2 minutes over 7 days. Easier and '
+          'harder minutes count toward it too.',
         ),
       ],
     );

@@ -83,9 +83,6 @@ class const DraftChangeSheet({
       autofocus: failureMessage == null,
       minLines: 2,
       maxLines: 5,
-      // The multiline keyboard is the default here and is meant for line
-      // breaks; the plain one still wraps and has a Send key.
-      keyboardType: TextInputType.text,
       textCapitalization: TextCapitalization.sentences,
       textInputAction: TextInputAction.send,
       // Keeps the focus when there is nothing to send yet.

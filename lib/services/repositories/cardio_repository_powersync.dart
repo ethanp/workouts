@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:flutter/services.dart';
 import 'package:powersync/powersync.dart';
@@ -11,6 +12,7 @@ import 'package:workouts/models/cardio_workout_fingerprint.dart';
 import 'package:workouts/models/cardio_workout_series.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:workouts/models/heart_rate_unreadable.dart';
+import 'package:workouts/models/hr_zone_time.dart';
 import 'package:workouts/services/health_kit_bridge.dart';
 import 'package:workouts/services/repositories/best_effort_store.dart';
 import 'package:workouts/services/repositories/cardio_import.dart';
@@ -36,6 +38,7 @@ class CardioRepositoryPowerSync(final SqliteQueries _powerSync) {
           COALESCE(m.zone3_seconds, 0) AS zone3_seconds,
           COALESCE(m.zone4_seconds, 0) AS zone4_seconds,
           COALESCE(m.zone5_seconds, 0) AS zone5_seconds,
+          m.zone2_equivalent_seconds,
           COALESCE(m.has_hr_samples, 0) AS has_hr_samples,
           m.pace_seconds_per_mile,
           m.meters_per_heartbeat,
@@ -108,6 +111,7 @@ class CardioRepositoryPowerSync(final SqliteQueries _powerSync) {
           COALESCE(SUM(m.zone3_seconds), 0) AS total_zone3_seconds,
           COALESCE(SUM(m.zone4_seconds), 0) AS total_zone4_seconds,
           COALESCE(SUM(m.zone5_seconds), 0) AS total_zone5_seconds,
+          SUM(${HrZoneTime.zoneTwoEquivalentSecondsSql('m')}) AS total_zone2_equivalent_seconds,
           MAX(COALESCE(m.has_hr_samples, 0)) AS has_hr_data,
           COUNT(w.id)                       AS workout_count
         FROM cardio_workouts w
@@ -246,6 +250,50 @@ class CardioRepositoryPowerSync(final SqliteQueries _powerSync) {
       markedUnreadable: markedUnreadable,
       failureMessage: failureMessage,
     );
+  }
+
+  /// Reads heart rate again for workouts whose zone totals were stored before
+  /// [HrZoneTime.exactZoneTwoEquivalentSeconds] was. Reads that fail, come back
+  /// empty or are less complete than the stored one change nothing, so those
+  /// workouts keep counting by their zone totals.
+  Future<void> weighZoneTwoMinutesByExactHeartRate(
+    HealthKitBridge healthKit,
+  ) async {
+    final workoutRows = await _powerSync.execute('''
+      SELECT w.id, w.external_workout_id FROM cardio_workouts w
+      JOIN cardio_computed_metrics m ON m.id = w.id
+      WHERE ${CardioMetricsStore.workoutsWeighedByZoneTotalsWhere}
+      ORDER BY w.started_at DESC
+    ''');
+    for (final page in workoutRows.slices(_zoneHeartRatePageSize)) {
+      try {
+        await Future.wait(
+          page.map(
+            (workoutRow) => _weighByExactHeartRate(healthKit, workoutRow),
+          ),
+        );
+      } on HeartRateUnreadable {
+        return;
+      }
+    }
+  }
+
+  Future<void> _weighByExactHeartRate(
+    HealthKitBridge healthKit,
+    Map<String, dynamic> workoutRow,
+  ) async {
+    final workoutId = workoutRow['id'] as String;
+    try {
+      await _metricsStore.correctZoneTimeFromHeartRate(
+        workoutId: workoutId,
+        heartRateSamples: await healthKit.fetchCardioHeartRateForZones(
+          workoutId: workoutId,
+          externalWorkoutId: workoutRow['external_workout_id'] as String,
+        ),
+      );
+    } on PlatformException catch (error) {
+      _log.warn('Could not read heart rate again for $workoutId: $error');
+    }
   }
 
   Future<void> _computeZonePage(

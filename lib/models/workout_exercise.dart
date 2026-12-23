@@ -258,6 +258,20 @@ abstract class WorkoutExercise with _$WorkoutExercise {
     return plannedSets[plannedIndex];
   }
 
+  /// What one set was or should be, such as `8 reps`, `115lb`, `45s`. Empty
+  /// when nothing is known about it.
+  List<String> setValueLabels({
+    int? reps,
+    Weight? weight,
+    Duration? duration,
+    int? unitRemaining,
+  }) => [
+    if (reps != null) '$reps reps',
+    if (weight.load case final load?) load.formatFor(this),
+    if (duration != null) duration.formattedMinutesOrSeconds,
+    if (unitRemaining != null) '$unitRemaining left in tank',
+  ];
+
   int get warmupSetCount =>
       plannedSets.where((plannedSet) => plannedSet.isWarmup).length;
 
