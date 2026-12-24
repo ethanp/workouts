@@ -12,9 +12,7 @@ void main() {
     expect(a.sessions, hasLength(16));
     expect(b.sessions, hasLength(16));
     for (final person in [a, b]) {
-      expect(person.history.stamina.weeklyMinutesInLastFourWeeks, 90);
-      expect(person.history.stamina.weeklyMinutesInFourWeeksBefore, 90);
-      expect(person.history.stamina.verdict, AnswerVerdict.steady);
+      expect(person.history.cardioPointsPastSevenDays.points, 90);
     }
 
     expect(a.history.strength.verdict, AnswerVerdict.better);
@@ -67,7 +65,6 @@ void main() {
       expect(copy, isNot(contains(word)));
     }
     expect(history.strength.verdict, AnswerVerdict.notEnoughYet);
-    expect(history.stamina.verdict, AnswerVerdict.notEnoughYet);
   });
 
   test('D is due a home kind', () {

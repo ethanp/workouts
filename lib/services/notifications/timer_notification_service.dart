@@ -13,8 +13,8 @@ const _log = ELogger('TimerNotif');
 /// - one-time plugin initialization
 /// - the timezone database init required by `zonedSchedule`
 /// - lazy iOS notification-permission request on first `scheduleAt` call
-/// - a fixed notification id, since the [ActiveExerciseTimer] coordinator
-///   already enforces that only one interval timer can run at a time
+/// - a fixed notification id, since [ActiveTimerStore] holds only one
+///   interval timer at a time
 ///
 /// Designed to be a no-op on non-iOS platforms (the app ships iOS-only,
 /// matching HealthKit/Watch guards used elsewhere) and to silently no-op

@@ -246,11 +246,11 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
     final List<WeekAggregate> visibleWeeks = visibleRange != null
         ? _filterWeeksToRange(weeklyAggregates, visibleRange)
         : weeklyAggregates;
-    final List<RollingDailyPoint> rollingZoneTwoMinutesPoints =
+    final List<RollingDailyPoint> cardioPointsPastSevenDaysByDay =
         const TrailingSevenDayTotals().build(
           days: days,
           endDate: now,
-          dailyValue: (day) => day.cardioZoneTime.zoneTwoEquivalentSeconds / 60,
+          dailyValue: (day) => day.cardioZoneTime.weightedCardioSeconds / 60,
           unmeasuredDays: workouts.daysMissingHeartRate,
         );
     final List<RollingDailyPoint> rollingActiveDaysPoints =
@@ -270,7 +270,11 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
     };
 
     return [
-      _zoneTwoMinutesCard(rollingZoneTwoMinutesPoints, visibleRange, fullRange),
+      _cardioPointsCard(
+        cardioPointsPastSevenDaysByDay,
+        visibleRange,
+        fullRange,
+      ),
       PolarizationChart(
         weeks: _weekZoneDataList(visibleWeeks, weeksMissingHeartRate),
         rangeScrubber: _polarizationRangeScrubber(
@@ -310,28 +314,28 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
     ];
   }
 
-  Widget _zoneTwoMinutesCard(
+  Widget _cardioPointsCard(
     List<RollingDailyPoint> points,
     DateTimeRange? visibleRange,
     DateTimeRange? fullRange,
   ) {
     return RollingDailyChart(
-      title: 'Zone 2 minutes',
+      title: 'Cardio points',
       points: points,
       lineColor: HrZonePalette.zone2,
-      formatValue: (value) => '${value.round()}m',
+      formatValue: (value) => '${value.round()}p',
       valueScaleCoveringPeak: EChartValueScale.minuteTotals,
       explanation: 'All cardio, higher heart rates counting for more.',
-      emptySummaryLabel: 'No Zone 2 minutes yet',
+      emptySummaryLabel: 'No cardio points yet',
       goals: const [
         RollingDailyGoal(
           value: 90,
-          label: '90m first goal',
+          label: '90p first goal',
           color: HrZonePalette.zone2,
         ),
         RollingDailyGoal(
           value: 150,
-          label: '150m full goal',
+          label: '150p full goal',
           color: GoalPriorityPalette.priority2,
         ),
       ],

@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:workouts/models/care_area.dart';
+import 'package:workouts/models/equipment_weights.dart';
 import 'package:workouts/models/exercise_set_metrics.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:uuid/uuid.dart';
@@ -210,6 +211,9 @@ abstract class WorkoutExercise with _$WorkoutExercise {
     @Default(ExerciseSetMetricsStyle.repsOnly)
     ExerciseSetMetricsStyle setMetricsStyle,
     @Default(false) bool isUnilateral,
+    @EquipmentWeightsConverter()
+    @Default(EquipmentWeights())
+    EquipmentWeights equipmentWeights,
   }) = _WorkoutExercise;
 
   const WorkoutExercise._();
@@ -297,12 +301,37 @@ abstract class WorkoutExercise with _$WorkoutExercise {
 
   bool get supportsAddedWeight => setMetrics.supportsAddedWeight;
 
-  WeightUnit get weightUnit {
+  bool get _usesKettlebells {
     final exerciseText = '$name ${equipment ?? ''}'.toLowerCase();
-    if (exerciseText.contains('kettlebell') || exerciseText.contains('kb')) {
-      return WeightUnit.kilograms;
-    }
-    return WeightUnit.pounds;
+    return exerciseText.contains('kettlebell') || exerciseText.contains('kb');
+  }
+
+  /// The unit its weights are shown and typed in.
+  WeightUnit get weightUnit =>
+      equipmentWeights.shownIn ??
+      (_usesKettlebells ? WeightUnit.kilograms : WeightUnit.pounds);
+
+  /// How far apart its weights are: as chosen, else what is usual for the
+  /// equipment.
+  WeightStep get weightStep {
+    if (equipmentWeights.step case final chosen?) return chosen;
+    if (_usesKettlebells) return const WeightStep(4, WeightUnit.kilograms);
+    return switch (weightUnit) {
+      WeightUnit.pounds => const WeightStep(5, WeightUnit.pounds),
+      WeightUnit.kilograms => const WeightStep(2.5, WeightUnit.kilograms),
+    };
+  }
+
+  /// The weight typed as [text] in [weightUnit]; null when it is no number.
+  /// One that reads the same as a weight on the equipment is that weight, so
+  /// "77" lb on a stack of 5 kg plates is 35 kg.
+  Weight? weightFromInput(String text) {
+    final Weight? typed = Weight.fromInput(text, weightUnit);
+    if (typed == null) return null;
+    final Weight onEquipment = weightStep.nearest(typed);
+    return onEquipment.inputValue(weightUnit) == typed.inputValue(weightUnit)
+        ? onEquipment
+        : typed;
   }
 }
 

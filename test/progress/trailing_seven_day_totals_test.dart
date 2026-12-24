@@ -24,7 +24,7 @@ List<RollingDailyPoint> _points(
       ),
   ],
   endDate: endDate,
-  dailyValue: (day) => day.cardioZoneTime.zoneTwoEquivalentSeconds / 60,
+  dailyValue: (day) => day.cardioZoneTime.weightedCardioSeconds / 60,
 );
 
 extension on List<RollingDailyPoint> {

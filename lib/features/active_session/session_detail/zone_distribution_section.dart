@@ -118,7 +118,10 @@ class const ZoneBreakdown({required final List<HeartRateSample> samples})
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(ELayout.radiusSm),
       ),
-      child: Text(label, style: EText.label.small.inChartFont.copyWith(color: color)),
+      child: Text(
+        label,
+        style: EText.label.small.inChartFont.copyWith(color: color),
+      ),
     );
   }
 

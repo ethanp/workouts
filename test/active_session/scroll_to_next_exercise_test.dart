@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:workouts/features/active_session/exercise/log_set_button.dart';
 import 'package:workouts/features/active_session/active_session_provider.dart';
 import 'package:workouts/features/active_session/early_stopped_notifier.dart';
 import 'package:workouts/features/active_session/session_resume_screen.dart';
@@ -43,7 +44,7 @@ void main() {
   ) async {
     await _openSession(tester);
     for (var set = 0; set < 2; set++) {
-      final Finder logButton = find.text('Log Set').first;
+      final Finder logButton = find.byType(LogSetButton).first;
       await tester.ensureVisible(logButton);
       await tester.pump();
       await tester.tap(logButton);
@@ -175,6 +176,7 @@ class _LoggableSession(final List<String> alreadyLogged)
     int? reps,
     Duration? duration,
     int? unitRemaining,
+    DateTime? doneAt,
   }) async => logOneSet(exercise.id);
 
   SessionBlock _block(

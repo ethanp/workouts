@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workouts/features/cardio/cardio_browse_providers.dart';
 
 import 'cardio_session_stories.dart';
-import 'session_verdict_card.dart';
-import 'stamina_contribution_card.dart';
+import 'cardio_summary_card.dart';
+import 'compare_recent_card.dart';
 
 import 'package:workouts/models/cardio_heart_rate_sample.dart';
 import 'package:workouts/models/cardio_route_point.dart';
@@ -40,15 +40,14 @@ class const CardioDetailScreen({required final CardioWorkout workout})
         bottom: false,
         child: EPageList(
           children: [
-            SessionVerdictCard(workout: latestWorkout),
-            ELayout.vSpace.md,
-            StaminaContributionCard(comparison: comparison),
+            CardioSummaryCard(workout: latestWorkout),
             _sessionStory(
               latestWorkout,
               routePointsAsync,
               heartRateSamplesAsync,
               workoutEventsAsync,
             ),
+            CompareRecentCard(comparison: comparison),
           ],
         ),
       ),

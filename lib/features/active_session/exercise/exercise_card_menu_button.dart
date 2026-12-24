@@ -18,6 +18,7 @@ class const ExerciseCardMenuButton({
   final VoidCallback? onExerciseHistoryRequested,
   final VoidCallback? onAiCoachRequested,
   final VoidCallback? onExerciseSwapRequested,
+  final VoidCallback? onEquipmentWeightsRequested,
   final VoidCallback? onToggleStoppedEarly,
   final bool isStoppedEarly = false,
 }) extends ConsumerWidget {
@@ -48,6 +49,12 @@ class const ExerciseCardMenuButton({
           icon: Icons.auto_awesome,
           label: 'Ask AI Coach',
           onActivated: onAiCoachRequested!,
+        ),
+      if (onEquipmentWeightsRequested != null)
+        _MenuItem(
+          icon: Icons.fitness_center,
+          label: 'Weight step · ${exercise.weightStep.label}',
+          onActivated: onEquipmentWeightsRequested!,
         ),
       if (onToggleStoppedEarly != null)
         _MenuItem(

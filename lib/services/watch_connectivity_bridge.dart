@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart';
+import 'package:workouts/services/watch_command.dart';
 
 class const WatchConnectivityBridge() {
   static const EventChannel _connectivityChannel = EventChannel(
@@ -35,13 +36,16 @@ class const WatchConnectivityBridge() {
     return controller.stream;
   }
 
-  Stream<String> commandStream() {
+  /// Sets marked on the Watch while this app was not running come first.
+  Stream<WatchCommand> commandStream() {
     if (!Platform.isIOS) return const Stream.empty();
 
     return _commandChannel
         .receiveBroadcastStream()
-        .where((event) => event is String)
-        .cast<String>();
+        .where((event) => event is Map)
+        .map((event) => WatchCommand.tryFromMessage(event as Map))
+        .where((command) => command != null)
+        .cast<WatchCommand>();
   }
 
   Future<void> startWatchWorkout({

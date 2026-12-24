@@ -30,7 +30,7 @@ double _intensity(ActivityCalendarDay day) =>
 void main() {
   const twentyMinutes = HrZoneTime(zone2: 20 * 60);
 
-  test('only Zone 2 minutes set how dark a day is', () {
+  test('only cardio points set how dark a day is', () {
     final cardioOnly = _day(cardioZoneTime: twentyMinutes, cardioCount: 1);
     final withRunAndStrength = _day(
       cardioZoneTime: twentyMinutes,
@@ -57,12 +57,12 @@ void main() {
     }
   });
 
-  test('a week adds up its Zone 2 minutes and active days', () {
+  test('a week adds up its cardio points and active days', () {
     final week = AerobicLoadCalendar.week(DateTime(2026, 9, 7), {
       _date: _day(cardioZoneTime: twentyMinutes, cardioCount: 1),
       DateTime(2026, 9, 9): _day(sessionCount: 1),
     });
     expect(week.activeDays, 2);
-    expect(week.measureCaption, '20m');
+    expect(week.measureCaption, '20p');
   });
 }

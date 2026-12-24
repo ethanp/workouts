@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:workouts/features/active_session/exercise/active_exercise_timer_provider.dart';
 import 'package:workouts/features/active_session/exercise/active_timer_store.dart';
 import 'package:workouts/features/active_session/exercise/active_timer_store_provider.dart';
 import 'package:workouts/features/active_session/exercise/exercise_interval_persistence.dart';
@@ -18,6 +17,9 @@ class const ExerciseIntervalTimer({
   required final ExerciseSetPlanContext planContext,
   required final bool isNextRecommended,
   required final Future<void> Function() onCompleted,
+
+  /// Draws the timer; rebuilt every second while it runs.
+  required final Widget Function(ExerciseCountdown countdown) builder,
 }) extends ConsumerStatefulWidget {
   @override
   ConsumerState<ExerciseIntervalTimer> createState() =>
@@ -42,10 +44,6 @@ class const ExerciseIntervalTimer({
 class _ExerciseIntervalTimerState()
     extends ConsumerState<ExerciseIntervalTimer>
     with WidgetsBindingObserver {
-  /// Opaque token identifying this timer instance for the session-wide
-  /// single-active-timer coordinator. Lifetime matches this State.
-  final Object _ownerToken = Object();
-
   Timer? _ticker;
 
   /// Wall-clock instant the current phase will complete. Null when the
@@ -59,12 +57,7 @@ class _ExerciseIntervalTimerState()
   TimerPhase _phase = TimerPhase.idle;
   int _lastObservedLoggedSetCount = 0;
   late final ExerciseIntervalPersistence _persistence;
-
-  /// Cached notifier reference captured during initState so the dispose
-  /// path can release the active-timer slot without touching `ref`.
-  /// Riverpod prohibits `ref.read` once the widget is being unmounted —
-  /// the official guidance is to stash provider notifiers in a field.
-  late final ActiveExerciseTimer _activeExerciseTimerNotifier;
+  late final StreamSubscription<void> _storedTimerChanges;
 
   bool get _isPaused => _pausedRemaining != null;
 
@@ -75,12 +68,6 @@ class _ExerciseIntervalTimerState()
 
   bool get _shouldAutoStartSetupOrWork =>
       widget.isNextRecommended && widget.planContext.hasSetupOrWorkTiming;
-
-  bool get _isLastPlannedSet {
-    final plannedSetCount = widget.planContext.plannedSetCount;
-    if (plannedSetCount <= 0) return false;
-    return widget.planContext.loggedSetCount >= plannedSetCount;
-  }
 
   /// Live remaining duration derived from wall-clock state. Returns
   /// `Duration.zero` (not a negative value) once we're past `_endsAt` so
@@ -98,13 +85,13 @@ class _ExerciseIntervalTimerState()
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _lastObservedLoggedSetCount = widget.planContext.loggedSetCount;
-    _activeExerciseTimerNotifier = ref.read(
-      activeExerciseTimerProvider.notifier,
-    );
     _persistence = ExerciseIntervalPersistence(
       store: ref.read(activeTimerStoreProvider),
       notifications: ref.read(timerNotificationServiceProvider),
       identity: widget.identity,
+    );
+    _storedTimerChanges = _persistence.store.watch().listen(
+      (_) => _followStoredTimer(),
     );
     if (_restoreFromStore()) return;
     if (_shouldAutoStartSetupOrWork) {
@@ -115,7 +102,7 @@ class _ExerciseIntervalTimerState()
   @override
   void didUpdateWidget(covariant ExerciseIntervalTimer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _startRestIfWarranted();
+    _endGoOnceSetIsLogged();
     _autoStartIfNewlyRecommended(oldWidget);
   }
 
@@ -125,25 +112,51 @@ class _ExerciseIntervalTimerState()
     if (!_isRunningPhase || _isPaused) return;
     // Either the phase expired while we were backgrounded — advance now —
     // or it didn't, and we just need a repaint with the catch-up value.
-    if (_endsAt != null && !DateTime.now().isBefore(_endsAt!)) {
-      _advancePhase(_phase);
-      return;
-    }
-    setState(() {});
+    if (!_advanceIfRanOut()) setState(() {});
   }
 
-  void _startRestIfWarranted() {
-    final newLoggedSetCount = widget.planContext.loggedSetCount;
-    final didLogSet = newLoggedSetCount > _lastObservedLoggedSetCount;
+  /// "Go" is over once its set is logged. The countdowns need nothing here:
+  /// they end through the store, see `restAfterSetProvider`.
+  void _endGoOnceSetIsLogged() {
+    final int newLoggedSetCount = widget.planContext.loggedSetCount;
+    final bool didLogSet = newLoggedSetCount > _lastObservedLoggedSetCount;
     _lastObservedLoggedSetCount = newLoggedSetCount;
-    if (!didLogSet) return;
-    final bool restFollows =
-        widget.planContext.restDuration > Duration.zero && !_isLastPlannedSet;
-    _scheduleAutoStart(() {
-      // The set is logged, so its ready countdown or "Go" is over.
-      if (_phase == TimerPhase.setup || _phase == TimerPhase.go) _resetTimer();
-      if (restFollows) _startPhase(TimerPhase.rest);
+    if (didLogSet && _phase == TimerPhase.go) _phase = TimerPhase.idle;
+  }
+
+  /// Matches this card to [ActiveTimerStore] after any write to it, this
+  /// card's own included. Rest starts there when a set is logged, and another
+  /// card's timer replaces this one's there. Runs even while the phone is
+  /// locked and draws no frames, so a replaced work countdown can never run
+  /// out and log its set again.
+  void _followStoredTimer() {
+    if (!mounted) return;
+    // Read now, since the store may have changed again since the event.
+    final ActiveTimerRecord? stored = _persistence.store.read();
+    if (stored != null && widget.identity.matches(stored)) {
+      setState(() => _showStored(stored));
+      return;
+    }
+    final bool isOver =
+        _isRunningPhase || (_phase == TimerPhase.go && stored != null);
+    if (!isOver) return;
+    _ticker?.cancel();
+    setState(() {
+      _phase = TimerPhase.idle;
+      _pausedRemaining = null;
+      _endsAt = null;
     });
+  }
+
+  void _showStored(ActiveTimerRecord stored) {
+    _phase = stored.phase;
+    _pausedRemaining = stored.pausedRemaining;
+    _endsAt = stored.isPaused ? null : stored.endsAt;
+    if (stored.isPaused) {
+      _ticker?.cancel();
+    } else {
+      _startTicker();
+    }
   }
 
   /// Auto-start only when this card *transitions* into being the next
@@ -162,24 +175,9 @@ class _ExerciseIntervalTimerState()
     _scheduleAutoStart(_startInitialPhase);
   }
 
-  /// Defers the active-timer-slot claim to after the current frame.
-  /// Used from `_restoreFromStore`, which runs from `initState` — a
-  /// forbidden lifecycle for provider mutations.
-  void _scheduleClaim() {
-    final notifier = _activeExerciseTimerNotifier;
-    final token = _ownerToken;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      notifier.claim(token);
-    });
-  }
-
   /// Auto-start work fires from build-phase lifecycles (initState,
-  /// didUpdateWidget) — both forbidden contexts for `ref.read(...).claim()`
-  /// because the provider mutation propagates synchronously to other
-  /// watchers that may be mid-build. Deferring to the next frame puts the
-  /// claim cleanly after the build commit, matching what
-  /// `_restoreFromStore` already does for expired-phase advancement.
+  /// didUpdateWidget), where `setState` is not allowed, so it waits for the
+  /// frame to finish.
   void _scheduleAutoStart(VoidCallback action) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -191,53 +189,40 @@ class _ExerciseIntervalTimerState()
   void dispose() {
     _ticker?.cancel();
     WidgetsBinding.instance.removeObserver(this);
-    // Mutating activeExerciseTimerProvider here would synchronously
-    // notify peer ExerciseIntervalTimers, but during a session-UI
-    // dismount those peers are themselves mid-dispose. The
-    // notification leaves the framework's dependent bookkeeping in an
-    // inconsistent state (`_dependents.isEmpty` assertion fails) and
-    // the next session re-open then collides with the half-torn-down
-    // tree. Use the notifier captured in initState (ref is unsafe in
-    // dispose) and release after the dispose cascade settles.
-    final notifier = _activeExerciseTimerNotifier;
-    final token = _ownerToken;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      notifier.release(token);
-    });
+    _storedTimerChanges.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    // Reset ourselves whenever another timer claims the active slot. The
-    // listener fires after this build commits, so calling _resetTimer
-    // (which calls setState) inside is safe.
-    ref.listen<Object?>(activeExerciseTimerProvider, (previous, next) {
-      if (next == null) return;
-      if (identical(next, _ownerToken)) return;
-      if (!_isRunningPhase && _phase != TimerPhase.go) return;
-      _resetTimer();
-    });
-
-    return ExerciseTimerPanel(
-      phase: _phase,
-      remaining: _liveRemaining(),
-      phaseLength: _durationForPhase(_phase),
-      isPaused: _isPaused,
-      onStart: _startInitialPhase,
-      onPause: _pauseTimer,
-      onResume: _resumeTimer,
-      onReset: _resetTimer,
-      onAdjustTime: _adjustTime,
-      canPause: _isRunningPhase && !_isPaused,
-      canResume: _isRunningPhase && _isPaused,
-      canStart: !_isRunningPhase,
-      canReset: _phase != TimerPhase.idle,
-      canAdjust: _isRunningPhase,
-      hasSetupPhase: widget.planContext.setupDuration > Duration.zero,
-      hasWorkPhase: widget.planContext.workDuration > Duration.zero,
-      hasRestPhase: widget.planContext.restDuration > Duration.zero,
+    return widget.builder(
+      ExerciseCountdown(
+        phase: _phase,
+        remaining: _liveRemaining(),
+        length: _phaseLength,
+        isPaused: _isPaused,
+        onStarted: _startInitialPhase,
+        onPaused: _pauseTimer,
+        onResumed: _resumeTimer,
+        onReset: _resetTimer,
+        onSkipped: _skipToSet,
+        onTimeAdded: _addTime,
+      ),
     );
+  }
+
+  /// Rest is measured from its set, which counts any time added to it.
+  Duration get _phaseLength {
+    final DateTime? restStartedAt = widget.planContext.restStartedAt;
+    if (_phase == TimerPhase.rest && _endsAt != null && restStartedAt != null) {
+      // Synced times keep less precision than the clock; round, so that two
+      // minutes never reads as 1:59.
+      return Duration(
+        seconds: (_endsAt!.difference(restStartedAt).inMilliseconds / 1000)
+            .round(),
+      );
+    }
+    return _durationForPhase(_phase);
   }
 
   /// Loads the persisted record (if any) and applies it to this state.
@@ -248,30 +233,15 @@ class _ExerciseIntervalTimerState()
     final decision = _persistence.decideRestore();
     if (!decision.shouldRestore) return false;
     final record = decision.record!;
-    // initState is a forbidden lifecycle for provider mutations. Stage
-    // local state synchronously here and defer the actual claim to the
-    // next frame so peer ExerciseIntervalTimers' build/initState aren't
-    // notified mid-build.
-    _scheduleClaim();
-    _phase = record.phase;
-    if (record.isPaused) {
-      _pausedRemaining = record.pausedRemaining;
-      _endsAt = null;
-      return true;
-    }
-    _endsAt = record.endsAt;
-    _pausedRemaining = null;
+    _showStored(record);
     if (decision.advanceExpired) {
       // Phase expired while we were dead. Schedule the same advance path
       // the resume hook uses — including the auto-log for work/setup —
       // after this frame so the surrounding session UI is settled.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        _advancePhase(_phase);
+        if (mounted) _advanceIfRanOut();
       });
-      return true;
     }
-    _startTicker();
     return true;
   }
 
@@ -293,7 +263,6 @@ class _ExerciseIntervalTimerState()
       _advancePhase(phase);
       return;
     }
-    ref.read(activeExerciseTimerProvider.notifier).claim(_ownerToken);
     final DateTime endsAt = DateTime.now().add(duration);
     setState(() {
       _phase = phase;
@@ -318,11 +287,16 @@ class _ExerciseIntervalTimerState()
 
   void _tickCountdown() {
     if (!mounted || _isPaused || _endsAt == null) return;
-    if (!DateTime.now().isBefore(_endsAt!)) {
-      _advancePhase(_phase);
-      return;
-    }
-    setState(() {});
+    if (!_advanceIfRanOut()) setState(() {});
+  }
+
+  /// Returns whether the running phase had run out. Several events ask, and
+  /// only the first may advance it, since work running out logs a set.
+  bool _advanceIfRanOut() {
+    final DateTime? endsAt = _endsAt;
+    if (endsAt == null || DateTime.now().isBefore(endsAt)) return false;
+    _advancePhase(_phase);
+    return true;
   }
 
   void _advancePhase(TimerPhase phase) {
@@ -350,7 +324,6 @@ class _ExerciseIntervalTimerState()
 
   void _endWithoutLogging(TimerPhase endedPhase) {
     _ticker?.cancel();
-    ref.read(activeExerciseTimerProvider.notifier).release(_ownerToken);
     setState(() {
       _phase = endedPhase;
       _pausedRemaining = null;
@@ -385,7 +358,6 @@ class _ExerciseIntervalTimerState()
 
   void _resetTimer() {
     _ticker?.cancel();
-    ref.read(activeExerciseTimerProvider.notifier).release(_ownerToken);
     setState(() {
       _phase = TimerPhase.idle;
       _pausedRemaining = null;
@@ -394,28 +366,24 @@ class _ExerciseIntervalTimerState()
     _persistence.clear();
   }
 
-  void _adjustTime(int seconds) {
+  /// Never ends a hold: that would log a set that was not finished.
+  void _skipToSet() {
+    if (_phase != TimerPhase.setup && _phase != TimerPhase.rest) return;
+    _advancePhase(_phase);
+  }
+
+  void _addTime(Duration added) {
     if (!_isRunningPhase) return;
-    final Duration delta = Duration(seconds: seconds);
     if (_isPaused) {
-      final Duration adjusted = _pausedRemaining! + delta;
-      if (adjusted <= Duration.zero) {
-        _advancePhase(_phase);
-        return;
-      }
-      setState(() => _pausedRemaining = adjusted);
-      _persistence.persistPaused(phase: _phase, pausedRemaining: adjusted);
+      final Duration extended = _pausedRemaining! + added;
+      setState(() => _pausedRemaining = extended);
+      _persistence.persistPaused(phase: _phase, pausedRemaining: extended);
       return;
     }
-    if (_endsAt == null) return;
-    final DateTime adjustedEndsAt = _endsAt!.add(delta);
-    if (!DateTime.now().isBefore(adjustedEndsAt)) {
-      _advancePhase(_phase);
-      return;
-    }
-    setState(() => _endsAt = adjustedEndsAt);
-    _persistence.persistRunning(phase: _phase, endsAt: adjustedEndsAt);
-    _schedulePhaseNotification(phase: _phase, endsAt: adjustedEndsAt);
+    final DateTime extendedEndsAt = _endsAt!.add(added);
+    setState(() => _endsAt = extendedEndsAt);
+    _persistence.persistRunning(phase: _phase, endsAt: extendedEndsAt);
+    _schedulePhaseNotification(phase: _phase, endsAt: extendedEndsAt);
   }
 
   Duration _durationForPhase(TimerPhase phase) => switch (phase) {

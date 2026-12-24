@@ -109,7 +109,9 @@ class _MetricTrendChartState() extends State<MetricTrendChart> {
           const SizedBox(width: 6),
           Text(
             metricTrend.label,
-            style: EText.body.tiny.inChartFont.copyWith(color: EColors.textTertiary),
+            style: EText.body.tiny.inChartFont.copyWith(
+              color: EColors.textTertiary,
+            ),
           ),
         ],
       ),

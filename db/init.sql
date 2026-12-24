@@ -55,6 +55,8 @@ CREATE TABLE exercises (
     muscle_group TEXT, -- arms, back, calvesAndFeet, chest, core, legs, neck, shoulders, other; NULL until classified
     training_kind TEXT, -- TrainingKind name; NULL until classified
     looks_after TEXT, -- JSON array of CareArea names
+    weight_step TEXT, -- how far apart the equipment's weights are: '5 kg', '10 lb'; NULL goes by the kind of equipment
+    weight_unit TEXT, -- lb or kg, how weights are shown; NULL goes by the kind of equipment
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

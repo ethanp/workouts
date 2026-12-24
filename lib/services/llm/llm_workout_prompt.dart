@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:workouts/balance/return_after_gap.dart';
 import 'package:workouts/balance/training_mix.dart';
-import 'package:workouts/balance/zone_two_week.dart';
+import 'package:workouts/balance/cardio_points_week.dart';
 import 'package:workouts/models/background_note.dart';
 import 'package:workouts/models/care_area.dart';
 import 'package:workouts/models/session.dart';
@@ -303,8 +303,8 @@ Never add cardio, Zone 2, a cooldown after cardio, or a sauna, nor anything the 
       if (context.history.daysAgo(workout.startedAt) < _cardioDays)
         '- ${_date(workout.startedAt)}: ${workout.activityType.displayName}, '
             '${workout.durationSeconds ~/ 60} min, '
-            '${workout.hasRecordedHeartRate ? '${workout.zoneTime.zoneTwoEquivalentMinutes} '
-                      'Zone 2 minutes' : 'no heart rate recorded'}',
+            '${workout.hasRecordedHeartRate ? '${workout.zoneTime.cardioPoints} '
+                      'cardio points (minutes weighted by heart rate)' : 'no heart rate recorded'}',
   ];
 
   List<String> _sessions(WorkoutContext context) {

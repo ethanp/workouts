@@ -7,18 +7,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/features/cardio/cardio_browse_providers.dart';
 import 'package:workouts/features/cardio/cardio_detail_screen.dart';
+import 'package:workouts/features/cardio/stamina_by_workout_chart.dart';
 import 'package:workouts/models/cardio_heart_rate_sample.dart';
 import 'package:workouts/models/cardio_type.dart';
 import 'package:workouts/models/cardio_workout.dart';
 import 'package:workouts/models/heart_rate_unreadable.dart';
 import 'package:workouts/models/hr_zone_time.dart';
+import 'package:workouts/theme/hr_zone_palette.dart';
 
 import '../progress/progress_test_app.dart';
 import '../support/made_up_people.dart';
 import '../support/rendered_screen.dart';
 
 /// Null zones mean no heart rate was recorded.
-CardioWorkout _elliptical({
+CardioWorkout _cardioWorkout({
+  CardioType type = CardioType.elliptical,
   required int daysAgo,
   DateTime? startingAt,
   int minutes = 10,
@@ -27,9 +30,9 @@ CardioWorkout _elliptical({
 }) {
   final startedAt = startingAt ?? MadeUpPerson.daysBeforeNow(daysAgo, hour: 8);
   return CardioWorkout(
-    id: 'elliptical-$daysAgo',
-    externalWorkoutId: 'health-elliptical-$daysAgo',
-    activityType: CardioType.elliptical,
+    id: '${type.name}-$daysAgo',
+    externalWorkoutId: 'health-${type.name}-$daysAgo',
+    activityType: type,
     startedAt: startedAt,
     endedAt: startedAt.add(Duration(minutes: minutes)),
     durationSeconds: minutes * 60,
@@ -44,28 +47,28 @@ CardioWorkout _elliptical({
 }
 
 /// The week of now began 2 days ago.
-final _today = _elliptical(
+final _today = _cardioWorkout(
   daysAgo: 0,
   zones: const HrZoneTime(zone1: 430, zone2: 146),
   averageBpm: 111,
 );
 
 final _earlier = [
-  _elliptical(
+  _cardioWorkout(
     daysAgo: 1,
     zones: const HrZoneTime(zone1: 60, zone2: 540),
     averageBpm: 124,
   ),
-  _elliptical(daysAgo: 4),
-  _elliptical(
+  _cardioWorkout(daysAgo: 4),
+  _cardioWorkout(
     daysAgo: 7,
     minutes: 24,
     zones: const HrZoneTime(zone1: 120, zone2: 600, zone3: 600, zone4: 100),
     averageBpm: 149,
   ),
-  _elliptical(daysAgo: 9, minutes: 1, zones: const HrZoneTime(zone1: 40)),
+  _cardioWorkout(daysAgo: 9, minutes: 1, zones: const HrZoneTime(zone1: 40)),
   for (final daysAgo in [12, 14, 17, 20, 22, 25, 28])
-    _elliptical(
+    _cardioWorkout(
       daysAgo: daysAgo,
       zones: const HrZoneTime(zone1: 90, zone2: 480),
       averageBpm: 121,
@@ -133,18 +136,41 @@ void main() {
         heartRate: () async => _heartRateOf(_today),
         body: (rendered) async {
           await rendered.captureScrolled('${window}_elliptical');
-          expect(find.text('10 minutes of cardio'), findsOneWidget);
-          expect(find.textContaining('A gentle effort.'), findsOneWidget);
-          expect(find.textContaining('Past 7 days: '), findsOneWidget);
+          expect(find.text('Easy cardio'), findsOneWidget);
+          await tester.scrollUntilVisible(
+            find.byType(StaminaByWorkoutChart),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await rendered.settle();
+          expect(find.text('Compare recent'), findsOneWidget);
           expect(
-            find.text('Elliptical minutes, workout by workout'),
+            find.text(
+              'Past 7 days: 16 of 150p, 6p from this workout, '
+              '1 without heart rate',
+            ),
             findsOneWidget,
           );
+          for (final (daysAgo, sessionMinutes, cardioPoints) in [
+            (0, '10m', '6p'),
+            (4, '10m', '–'),
+            (7, '24m', '26p'),
+          ]) {
+            final numbersAndDate = tester
+                .widgetList<Text>(
+                  find.descendant(
+                    of: find.byKey(ValueKey('elliptical-$daysAgo')),
+                    matching: find.byType(Text),
+                  ),
+                )
+                .map((text) => text.data);
+            expect(numbersAndDate.take(2), [sessionMinutes, cardioPoints]);
+          }
 
           await tester.tap(find.byKey(const ValueKey('elliptical-7')));
           await rendered.settle();
           expect(
-            find.textContaining(': 24 min, 26 Zone 2 minutes · 149 bpm'),
+            find.textContaining(': 24 min, 26 cardio points · 149 bpm'),
             findsOneWidget,
           );
           await tester.tap(find.byKey(const ValueKey('elliptical-4')));
@@ -159,34 +185,110 @@ void main() {
     });
   }
 
+  for (final type in CardioType.values) {
+    testWidgets('${type.displayName} bars stand as tall as the cardio points '
+        'of each color', (tester) async {
+      const zones = HrZoneTime(zone1: 240, zone2: 600, zone3: 240, zone4: 200);
+      await _show(
+        tester,
+        workout: _cardioWorkout(type: type, daysAgo: 0, zones: zones),
+        others: [
+          _cardioWorkout(
+            type: type,
+            daysAgo: 3,
+            minutes: 60,
+            zones: const HrZoneTime(zone2: 660),
+          ),
+        ],
+        heartRate: () async => const [],
+        body: (rendered) async {
+          await tester.scrollUntilVisible(
+            find.byType(StaminaByWorkoutChart),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await rendered.settle();
+          Map<Color, double> sectionHeights(int daysAgo) => {
+            for (final section
+                in find
+                    .descendant(
+                      of: find.byKey(ValueKey('${type.name}-$daysAgo')),
+                      matching: find.byType(ColoredBox),
+                    )
+                    .evaluate())
+              (section.widget as ColoredBox).color: section.size!.height,
+          };
+          // 1320 cardio seconds, the most of the two, fill the 100 pixels.
+          final Map<Color, double> mixed = sectionHeights(0);
+          expect(mixed[HrZonePalette.zone1], closeTo(100 * 120 / 1320, 0.01));
+          expect(mixed[HrZonePalette.zone2], closeTo(100 * 600 / 1320, 0.01));
+          expect(mixed[HrZonePalette.zone3], closeTo(100 * 300 / 1320, 0.01));
+          expect(mixed[HrZonePalette.zone4], closeTo(100 * 300 / 1320, 0.01));
+          for (final name in ['Zone 1', 'Zone 2', 'Zone 3', 'Zone 4']) {
+            expect(find.text(name), findsOneWidget);
+          }
+          expect(find.text('Zone 5'), findsNothing);
+          expect(
+            sectionHeights(3)[HrZonePalette.zone2],
+            closeTo(50, 0.01),
+            reason: 'a longer session with fewer cardio points is shorter',
+          );
+        },
+      );
+    });
+  }
+
   for (final (daysAgo, words) in [(0, 'Today'), (1, 'Yesterday')]) {
     testWidgets('the summary dates a workout $words', (tester) async {
       await _show(
         tester,
-        workout: _elliptical(
+        workout: _cardioWorkout(
           daysAgo: 0,
           startingAt: DateTime.now().shiftedByDays(-daysAgo),
         ),
         heartRate: () async => const [],
-        body: (rendered) async => expect(find.text(words), findsOneWidget),
+        body: (rendered) async =>
+            expect(find.textContaining('$words '), findsOneWidget),
       );
     });
   }
+
+  testWidgets('the longest summary fits on one line of the phone', (
+    tester,
+  ) async {
+    final lateYesterday = DateTime.now()
+        .shiftedByDays(-1)
+        .startOfDay
+        .add(const Duration(hours: 22, minutes: 58));
+    await _show(
+      tester,
+      workout: _cardioWorkout(
+        daysAgo: 1,
+        startingAt: lateYesterday,
+        minutes: 118,
+        zones: const HrZoneTime(zone3: 118 * 60),
+      ),
+      heartRate: () async => const [],
+      body: (rendered) async {
+        await rendered.capture('phone_longest_summary');
+        expect(find.text('Steady cardio'), findsOneWidget);
+        expect(find.text('Yesterday 10:58 PM'), findsOneWidget);
+        expect(find.text('118m · 148p'), findsOneWidget);
+      },
+    );
+  });
 
   testWidgets('a workout without heart rate reads as unknown, not zero', (
     tester,
   ) async {
     await _show(
       tester,
-      workout: _elliptical(daysAgo: 0),
+      workout: _cardioWorkout(daysAgo: 0),
       heartRate: () async => const [],
       body: (rendered) async {
-        expect(find.text('10 minutes of cardio'), findsOneWidget);
+        expect(find.text('10m'), findsOneWidget);
+        expect(find.text('Compare recent'), findsNothing);
         expect(find.textContaining('Past 7 days'), findsNothing);
-        expect(
-          find.text('No heart rate was recorded, so the effort is unknown.'),
-          findsOneWidget,
-        );
         expect(
           find.text('No heart rate was recorded for this workout.'),
           findsOneWidget,

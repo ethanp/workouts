@@ -5,10 +5,11 @@
 
 import SwiftUI
 
-/// What to do right now: the exercise, which set, its target, and the
-/// countdown when one is running.
+/// What to do right now: the exercise, which set, its target, the countdown
+/// when one is running, and buttons to complete the set or undo the last one.
 struct CurrentSetPage: View {
     let session: SessionFromPhone?
+    @ObservedObject var connectivity: PhoneConnectivity
 
     var body: some View {
         if let exercise = session?.currentExercise {
@@ -27,12 +28,50 @@ struct CurrentSetPage: View {
                 if let timer = exercise.timer {
                     IntervalCountdown(timer: timer)
                 }
+                setControls
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .padding(.horizontal, 6)
+            .endingAbovePageDots()
         } else {
-            NoCurrentExercise(session: session)
+            VStack(spacing: 4) {
+                NoCurrentExercise(session: session)
+                if session?.lastLoggedSet != nil { setControls }
+            }
+            .padding(.horizontal, 6)
+            .endingAbovePageDots()
         }
+    }
+
+    private var setControls: some View {
+        HStack(spacing: 6) {
+            if let lastLoggedSet = session?.lastLoggedSet {
+                Button {
+                    connectivity.markSet(lastLoggedSet, isDone: false)
+                } label: {
+                    if session?.nextSet == nil {
+                        Label("Undo last set", systemImage: "arrow.uturn.backward")
+                    } else {
+                        Image(systemName: "arrow.uturn.backward")
+                    }
+                }
+                .buttonStyle(SetButtonStyle(fill: Color(white: 0.27)))
+                .frame(width: session?.nextSet == nil ? nil : 44)
+                .accessibilityLabel("Undo \(session?.exercise(of: lastLoggedSet)?.name ?? "last") set")
+            }
+            if let nextSet = session?.nextSet {
+                Button(doneLabel) {
+                    connectivity.markSet(nextSet, isDone: true)
+                }
+                .buttonStyle(SetButtonStyle(fill: .green, text: .black))
+            }
+        }
+        .disabled(connectivity.unconfirmedMark != nil)
+    }
+
+    private var doneLabel: String {
+        guard connectivity.unconfirmedMark != nil else { return "Done" }
+        return connectivity.isConnected ? "Saving" : "iPhone not near"
     }
 
     private func setPosition(_ currentSet: SessionFromPhone.ExerciseSet) -> some View {
@@ -58,6 +97,27 @@ struct CurrentSetPage: View {
                     .lineLimit(1)
             }
         }
+    }
+}
+
+/// Fills the width it is given. The system styles cap theirs at the small
+/// sizes this page needs.
+private struct SetButtonStyle: ButtonStyle {
+    let fill: Color
+    var text: Color = .white
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(.body, design: .rounded, weight: .semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(text)
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 32)
+            .background(fill, in: .capsule)
+            .contentShape(.capsule)
+            .opacity(configuration.isPressed || !isEnabled ? 0.5 : 1)
     }
 }
 

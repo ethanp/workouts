@@ -71,6 +71,15 @@ void main() {
               ),
               isNextRecommended: true,
               onCompleted: () async => loggedSets++,
+              builder: (countdown) => Column(
+                children: [
+                  Text(countdown.phase.name),
+                  TextButton(
+                    onPressed: countdown.onSkipped,
+                    child: const Text('Skip'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -79,21 +88,31 @@ void main() {
     await tester.pump();
   }
 
-  /// The countdown runs on the wall clock, so skip to its end by hand.
+  /// The countdown runs on the wall clock, so move its end into the past, then
+  /// let it tick.
   Future<void> runOutCountdown(WidgetTester tester) async {
-    await tester.tap(find.text('-10s'));
+    await store.write(
+      ActiveTimerRecord(
+        sessionId: 'session',
+        blockId: 'block',
+        exerciseId: 'lift',
+        phase: store.read()!.phase,
+        endsAt: DateTime.now().subtract(const Duration(seconds: 1)),
+      ),
+    );
     await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
   }
 
   testWidgets('the ready countdown on a lift does not log the set', (
     tester,
   ) async {
     await pumpTimer(tester);
-    expect(find.text('Setup'), findsOneWidget);
+    expect(find.text('setup'), findsOneWidget);
 
     await runOutCountdown(tester);
 
-    expect(find.text('Go'), findsOneWidget);
+    expect(find.text('go'), findsOneWidget);
     expect(loggedSets, 0);
   });
 
@@ -113,7 +132,7 @@ void main() {
     await pumpTimer(tester);
     await tester.pump();
 
-    expect(find.text('Go'), findsOneWidget);
+    expect(find.text('go'), findsOneWidget);
     expect(loggedSets, 0);
   });
 
@@ -123,10 +142,64 @@ void main() {
     await pumpTimer(tester, workDuration: const Duration(seconds: 10));
 
     await runOutCountdown(tester);
-    expect(find.text('Work'), findsOneWidget);
+    expect(find.text('work'), findsOneWidget);
     expect(loggedSets, 0);
 
     await runOutCountdown(tester);
     expect(loggedSets, 1);
+  });
+
+  testWidgets('rest that starts elsewhere replaces running work, which then '
+      'does not log', (tester) async {
+    await pumpTimer(tester, workDuration: const Duration(seconds: 10));
+    await runOutCountdown(tester);
+    expect(find.text('work'), findsOneWidget);
+
+    await store.write(
+      ActiveTimerRecord(
+        sessionId: 'session',
+        blockId: 'block',
+        exerciseId: 'lift',
+        phase: TimerPhase.rest,
+        endsAt: DateTime.now().add(const Duration(seconds: 5)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('rest'), findsOneWidget);
+    await runOutCountdown(tester);
+    expect(loggedSets, 0);
+  });
+
+  testWidgets("another exercise's timer stops this one and is kept", (
+    tester,
+  ) async {
+    await pumpTimer(tester);
+    final other = ActiveTimerRecord(
+      sessionId: 'session',
+      blockId: 'block',
+      exerciseId: 'row',
+      phase: TimerPhase.rest,
+      endsAt: DateTime.now().add(const Duration(minutes: 1)),
+    );
+    await store.write(other);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('setup'), findsNothing);
+    expect(store.read()?.exerciseId, 'row');
+  });
+
+  testWidgets('skipping ends getting ready but never logs a running hold', (
+    tester,
+  ) async {
+    await pumpTimer(tester, workDuration: const Duration(seconds: 10));
+    await tester.tap(find.text('Skip'));
+    await tester.pump();
+    expect(find.text('work'), findsOneWidget);
+
+    await tester.tap(find.text('Skip'));
+    await tester.pump();
+    expect(find.text('work'), findsOneWidget);
+    expect(loggedSets, 0);
   });
 }

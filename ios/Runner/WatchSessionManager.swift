@@ -155,7 +155,7 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
       if command == "workoutStopped" {
         DispatchQueue.main.async { self.activeStartWorkoutMessage = nil }
       }
-      watchCommandHandler?.send(command: command)
+      watchCommandHandler?.send(command: message)
       return
     }
     if let samples = message["samples"] as? [[String: Any]] {
@@ -167,6 +167,11 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
       return
     }
     sendHeartRateSample(message)
+  }
+
+  /// Set marks made while the phone was out of reach.
+  func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+    watchCommandHandler?.send(command: userInfo)
   }
 
   private func sendHeartRateSample(_ payload: [String: Any]) {

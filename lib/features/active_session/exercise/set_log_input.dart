@@ -35,4 +35,25 @@ class const SetLogInput({
       unitRemaining: plannedSet?.unitRemaining,
     );
   }
+
+  SetLogInput withReps(int? reps) => SetLogInput(
+    weight: weight,
+    reps: reps,
+    duration: duration,
+    unitRemaining: unitRemaining,
+  );
+
+  SetLogInput withWeight(Weight? weight) => SetLogInput(
+    weight: weight,
+    reps: reps,
+    duration: duration,
+    unitRemaining: unitRemaining,
+  );
+
+  SetLogInput withDuration(Duration? duration) => SetLogInput(
+    weight: weight,
+    reps: reps,
+    duration: duration,
+    unitRemaining: unitRemaining,
+  );
 }

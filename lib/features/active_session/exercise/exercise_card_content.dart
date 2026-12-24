@@ -2,13 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:workouts/features/active_session/exercise/active_timer_store.dart';
 import 'package:workouts/features/active_session/exercise/current_set_editor.dart';
-import 'package:workouts/features/active_session/exercise/exercise_card_actions.dart';
+import 'package:workouts/features/active_session/exercise/log_set_button.dart';
 import 'package:workouts/features/active_session/exercise/exercise_card_menu_button.dart';
 import 'package:workouts/features/active_session/exercise/exercise_interval_timer.dart';
 import 'package:workouts/features/active_session/exercise/exercise_set_plan_context.dart';
 import 'package:workouts/features/active_session/exercise/exercise_set_rows.dart';
 import 'package:workouts/features/active_session/exercise/set_log_input.dart';
-import 'package:ethan_utils/ethan_utils.dart';
+import 'package:workouts/features/active_session/exercise/warmup_set_stepper.dart';
+import 'package:workouts/features/active_session/exercise_timer_panel.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/widgets/expandable_cues.dart';
 
@@ -25,6 +26,7 @@ class const ExerciseCardContent({
   final VoidCallback? onExerciseHistoryRequested,
   final VoidCallback? onAiCoachRequested,
   final VoidCallback? onExerciseSwapRequested,
+  final VoidCallback? onEquipmentWeightsRequested,
   final VoidCallback? onAddWarmupSet,
   final VoidCallback? onRemoveWarmupSet,
   final bool isStoppedEarly = false,
@@ -50,11 +52,7 @@ class const ExerciseCardContent({
           _exerciseHeader(),
           ..._exerciseDetails(),
           ELayout.vSpace.sm,
-          ExerciseSetRows(plan: planContext),
-          ..._currentSetEditorSection(),
-          ELayout.vSpace.sm,
-          _actionRow(),
-          ..._timerSection(),
+          _sets(),
         ],
       ),
     ),
@@ -83,7 +81,6 @@ class const ExerciseCardContent({
   }
 
   List<Widget> _exerciseDetails() => [
-    if (exercise.restDuration != null) ...[ELayout.vSpace.xs, _restLabel()],
     if (exercise.cues.isNotEmpty) ...[
       ELayout.vSpace.sm,
       ExpandableCues(cues: exercise.cues),
@@ -94,33 +91,65 @@ class const ExerciseCardContent({
     ],
   ];
 
-  List<Widget> _currentSetEditorSection() {
-    if (!planContext.showsCurrentSetEditor) return const [];
-    return [
-      ELayout.vSpace.sm,
-      CurrentSetEditor(
-        key: ValueKey(planContext.setDraftKey),
-        exercise: exercise,
-        plannedSet: planContext.nextPlannedSet,
-        initialInput: currentSetInput,
-        onChanged: onCurrentSetChanged,
-        currentSide: planContext.currentSideOfPair,
-        isExtraSet: planContext.isFullyLogged,
-      ),
-    ];
+  Widget _sets() {
+    if (!planContext.hasTiming) return _setRows(null);
+    return ExerciseIntervalTimer(
+      identity: timerIdentity,
+      planContext: planContext,
+      isNextRecommended: isNextRecommended,
+      onCompleted: onTimerCompleted,
+      builder: _setRows,
+    );
   }
 
-  List<Widget> _timerSection() {
-    if (!planContext.hasTiming) return const [];
-    return [
-      ELayout.vSpace.md,
-      ExerciseIntervalTimer(
-        identity: timerIdentity,
-        planContext: planContext,
-        isNextRecommended: isNextRecommended,
-        onCompleted: onTimerCompleted,
+  Widget _setRows(ExerciseCountdown? countdown) => ExerciseSetRows(
+    plan: planContext,
+    countdown: countdown,
+    isNextRecommended: isNextRecommended,
+    nextSetInput: planContext.showsCurrentSetEditor ? currentSetInput : null,
+    onLastSetUndone: onUnlogSet,
+    nextSetControls: _nextSetControls(countdown),
+    warmupControls: _warmupControls(),
+  );
+
+  Widget _nextSetControls(ExerciseCountdown? countdown) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (countdown != null && planContext.hasSetupOrWorkTiming) ...[
+        ExerciseTimerPanel(
+          countdown: countdown,
+          plannedWork: planContext.workDuration > Duration.zero
+              ? planContext.workDuration
+              : planContext.setupDuration,
+        ),
+        ELayout.vSpace.md,
+      ],
+      if (planContext.showsCurrentSetEditor) ...[
+        CurrentSetEditor(
+          key: ValueKey(planContext.setDraftKey),
+          exercise: exercise,
+          input: currentSetInput,
+          onChanged: onCurrentSetChanged,
+        ),
+        ELayout.vSpace.sm,
+      ],
+      LogSetButton(
+        plan: planContext,
+        input: currentSetInput,
+        isProminent: isNextRecommended && !(countdown?.isResting ?? false),
+        onLogSet: onLogSet,
       ),
-    ];
+    ],
+  );
+
+  Widget? _warmupControls() {
+    final warmupSets = planContext.warmupSets;
+    final VoidCallback? onAdded = warmupSets.canAdd ? onAddWarmupSet : null;
+    final VoidCallback? onRemoved = warmupSets.canRemove
+        ? onRemoveWarmupSet
+        : null;
+    if (onAdded == null && onRemoved == null) return null;
+    return WarmupSetStepper(onAdded: onAdded, onRemoved: onRemoved);
   }
 
   Widget _exerciseHeader() => Row(
@@ -132,6 +161,9 @@ class const ExerciseCardContent({
         onExerciseHistoryRequested: onExerciseHistoryRequested,
         onAiCoachRequested: onAiCoachRequested,
         onExerciseSwapRequested: onExerciseSwapRequested,
+        onEquipmentWeightsRequested: exercise.supportsAddedWeight
+            ? onEquipmentWeightsRequested
+            : null,
         onToggleStoppedEarly: _canToggleStoppedEarly
             ? onToggleStoppedEarly
             : null,
@@ -148,11 +180,6 @@ class const ExerciseCardContent({
   bool get _canToggleStoppedEarly =>
       onToggleStoppedEarly != null && !planContext.isFullyLogged;
 
-  Widget _restLabel() => Text(
-    'Rest: ${exercise.restDuration!.formattedMinutesOrSeconds}',
-    style: EText.caption.copyWith(color: EColors.textTertiary),
-  );
-
   Widget _timingWarning() => Container(
     padding: const EdgeInsets.symmetric(
       horizontal: ELayout.spaceSm,
@@ -167,18 +194,5 @@ class const ExerciseCardContent({
       'Timer unavailable (old session). Start a new session for auto-timer.',
       style: EText.caption.copyWith(color: EColors.warning),
     ),
-  );
-
-  Widget _actionRow() => ExerciseCardActions(
-    isComplete: planContext.isFullyLogged,
-    nextPlannedSet: planContext.nextPlannedSet,
-    onLogSet: onLogSet,
-    onUnlogSet: onUnlogSet,
-    onAddWarmupSet: planContext.warmupSets.canAdd ? onAddWarmupSet : null,
-    onRemoveWarmupSet: planContext.warmupSets.canRemove
-        ? onRemoveWarmupSet
-        : null,
-    sidesPerSet: exercise.sidesPerSet,
-    currentSide: planContext.currentSideOfPair,
   );
 }

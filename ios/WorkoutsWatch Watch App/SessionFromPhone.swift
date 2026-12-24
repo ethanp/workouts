@@ -16,9 +16,34 @@ struct SessionFromPhone: Decodable, Equatable {
     let blocks: [Block]
     /// Nil once every exercise is finished.
     let currentExercise: CurrentExercise?
+    /// The set that undo would remove.
+    let lastLoggedSet: SetReference?
 
     var currentBlock: Block? {
         blocks.first { $0.id == currentExercise?.blockId }
+    }
+
+    /// The set to do now.
+    var nextSet: SetReference? {
+        currentExercise.map {
+            SetReference(blockId: $0.blockId, exerciseId: $0.exerciseId, setIndex: $0.currentSetIndex)
+        }
+    }
+
+    func isLogged(_ set: SetReference) -> Bool {
+        guard let exercise = exercise(of: set) else { return false }
+        return exercise.loggedSets > set.setIndex
+    }
+
+    func exercise(of set: SetReference) -> Exercise? {
+        blocks.first { $0.id == set.blockId }?.exercises.first { $0.id == set.exerciseId }
+    }
+
+    struct SetReference: Decodable, Equatable {
+        let blockId: String
+        let exerciseId: String
+        /// Counts the exercise's logged sets from 0, sides separately.
+        let setIndex: Int
     }
 
     struct HeartRateZone: Decodable, Equatable {

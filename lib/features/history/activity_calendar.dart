@@ -32,7 +32,7 @@ class const ActivityCalendar({
           ELayout.vSpace.xs,
           Text(
             '${AerobicLoadCalendar.strengthMark} strength session · '
-            '? cardio without heart rate, minutes unknown',
+            '? cardio without heart rate, points unknown',
             style: EText.caption.inChartFont.copyWith(color: EColors.textMuted),
           ),
           ELayout.vSpace.md,
@@ -72,18 +72,18 @@ class const ActivityCalendar({
 
 abstract final class AerobicLoadCalendar() {
   static final scale = EFixedThresholdHeatmapScale(
-    legendTitle: 'Zone 2 minutes, higher heart rates counting for more',
+    legendTitle: 'Cardio points, higher heart rates counting for more',
     bands: const [
       EHeatmapBand(upperBound: 0, caption: '0'),
-      EHeatmapBand(upperBound: 15, caption: '1–15m'),
-      EHeatmapBand(upperBound: 30, caption: '16–30m'),
-      EHeatmapBand(upperBound: 45, caption: '31–45m'),
-      EHeatmapBand(upperBound: double.infinity, caption: '46m+'),
+      EHeatmapBand(upperBound: 15, caption: '1–15p'),
+      EHeatmapBand(upperBound: 30, caption: '16–30p'),
+      EHeatmapBand(upperBound: 45, caption: '31–45p'),
+      EHeatmapBand(upperBound: double.infinity, caption: '46p+'),
     ],
   );
 
   /// Set beside the day number: the calendar's marker corner is where long
-  /// minute counts already sit.
+  /// point counts already sit.
   static const strengthMark = '●';
 
   /// [missesHeartRate] says one of several workouts that day has none; a day
@@ -104,7 +104,7 @@ abstract final class AerobicLoadCalendar() {
     }
 
     final dayNumber = entry.hasStrength ? '${day.day} $strengthMark' : null;
-    final minutesUnknown =
+    final pointsUnknown =
         entry.hasCardio && (missesHeartRate || !entry.cardioHasHrData);
 
     if (!entry.cardioHasHrData) {
@@ -114,24 +114,22 @@ abstract final class AerobicLoadCalendar() {
         semanticsLabel: _recordedWithoutMeasureLabel(entry),
         visual: const ECalendarDayRecordedWithoutMeasure(),
         primaryLabel: dayNumber,
-        secondaryLabel: minutesUnknown ? '?' : null,
+        secondaryLabel: pointsUnknown ? '?' : null,
       );
     }
 
-    final zoneTwoMinutes = entry.cardioZoneTime.zoneTwoEquivalentMinutes;
+    final cardioPoints = entry.cardioZoneTime.cardioPoints;
     return ECalendarDayPresentation(
       date: day,
       id: day,
-      semanticsLabel: minutesUnknown
-          ? 'At least $zoneTwoMinutes Zone 2 minutes'
-          : '$zoneTwoMinutes Zone 2 minutes',
+      semanticsLabel: pointsUnknown
+          ? 'At least $cardioPoints cardio points'
+          : '$cardioPoints cardio points',
       visual: ECalendarDayMeasuredHeat(
-        intensity: scale.intensityFor(zoneTwoMinutes),
+        intensity: scale.intensityFor(cardioPoints),
       ),
       primaryLabel: dayNumber,
-      secondaryLabel: minutesUnknown
-          ? '${zoneTwoMinutes}m?'
-          : '${zoneTwoMinutes}m',
+      secondaryLabel: pointsUnknown ? '${cardioPoints}p?' : '${cardioPoints}p',
     );
   }
 
@@ -141,28 +139,27 @@ abstract final class AerobicLoadCalendar() {
     Set<DateTime> daysMissingHeartRate = const {},
   }) {
     var activeDays = 0;
-    var periodZoneTwoMinutes = 0.0;
-    var minutesUnknown = false;
+    var periodCardioPoints = 0.0;
+    var pointsUnknown = false;
     for (var offset = 0; offset < DateTime.daysPerWeek; offset++) {
       final date = weekMonday.shiftedByDays(offset);
       final entry = activityData[date];
       if (entry == null || !entry.hasActivity) continue;
       activeDays++;
       if (entry.cardioHasHrData) {
-        periodZoneTwoMinutes +=
-            entry.cardioZoneTime.zoneTwoEquivalentSeconds / 60;
+        periodCardioPoints += entry.cardioZoneTime.weightedCardioSeconds / 60;
       }
       if (entry.hasCardio &&
           (!entry.cardioHasHrData || daysMissingHeartRate.contains(date))) {
-        minutesUnknown = true;
+        pointsUnknown = true;
       }
     }
-    final known = periodZoneTwoMinutes > 0
-        ? '${periodZoneTwoMinutes.round()}m'
+    final known = periodCardioPoints > 0
+        ? '${periodCardioPoints.round()}p'
         : null;
     return ECalendarPeriodPresentation(
       activeDays: activeDays,
-      measureCaption: minutesUnknown ? '${known ?? ''}?' : known,
+      measureCaption: pointsUnknown ? '${known ?? ''}?' : known,
     );
   }
 

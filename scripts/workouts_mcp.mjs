@@ -64,6 +64,8 @@ const libraryDetails = {
     description: 'What is logged per set. Give repsAndWeight for anything loaded (barbell, dumbbell, kettlebell, cable, machine); otherwise it follows from modality.',
   },
   muscleGroup, trainingKind, looksAfter, eachSide, equipment, cues,
+  weightStep: { type: 'string', pattern: '^\\d+(\\.\\d+)? ?(kg|lb)$', description: 'How far apart the weights are on the equipment, such as "5 kg" for a metric cable stack or "10 lb". Omit for the usual: 5 lb, or 4 kg for kettlebells.' },
+  weightUnit: { type: 'string', enum: ['lb', 'kg'], description: 'Unit its weights are shown in. Omit for lb, or kg for kettlebells.' },
 };
 
 const workout = object({

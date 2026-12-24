@@ -3,7 +3,7 @@ import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/balance/return_after_gap.dart';
 import 'package:workouts/balance/training_history.dart';
-import 'package:workouts/balance/zone_two_week.dart';
+import 'package:workouts/balance/cardio_points_week.dart';
 
 class const WelcomeBack(final ReturnAfterGap gap) extends StatelessWidget {
   @override
@@ -23,7 +23,8 @@ class const WelcomeBack(final ReturnAfterGap gap) extends StatelessWidget {
   }
 }
 
-class const ZoneTwoCard(final ZoneTwoWeek week) extends StatelessWidget {
+class const CardioPointsCard(final CardioPointsWeek week)
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ECard(
@@ -33,12 +34,12 @@ class const ZoneTwoCard(final ZoneTwoWeek week) extends StatelessWidget {
         children: [
           Text('Past 7 days', style: EText.caption),
           Text(week.label, style: EText.label.medium),
-          if (week.minutes case final minutes?) ...[
+          if (week.points case final points?) ...[
             ELayout.vSpace.sm,
             ClipRRect(
               borderRadius: ELayout.borderRadiusSm,
               child: LinearProgressIndicator(
-                value: (minutes / ZoneTwoWeek.goalMinutes).clamp(0.0, 1.0),
+                value: (points / CardioPointsWeek.goalPoints).clamp(0.0, 1.0),
                 minHeight: 5,
                 backgroundColor: EColors.surfaceRaised,
                 color: EColors.success,

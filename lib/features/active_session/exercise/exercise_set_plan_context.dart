@@ -40,7 +40,7 @@ class const ExerciseSetPlanContext({
       setupDuration > Duration.zero || workDuration > Duration.zero;
 
   /// True when the exercise has any timed phase (setup, work, or rest).
-  /// Drives whether the timer panel is visible at all.
+  /// Drives whether the exercise has a timer at all.
   bool get hasTiming => hasSetupOrWorkTiming || restDuration > Duration.zero;
 
   bool get showsCurrentSetEditor {
@@ -69,6 +69,17 @@ class const ExerciseSetPlanContext({
 
   SessionSetLog? get _mostRecentLog =>
       exerciseLogs.isEmpty ? null : exerciseLogs.last;
+
+  /// When this exercise's last set was done, unless another exercise in the
+  /// block came after it: that was not rest.
+  DateTime? get restStartedAt {
+    final DateTime? lastDoneAt = _mostRecentLog?.loggedAt;
+    if (lastDoneAt == null) return null;
+    final bool isLatestInBlock = !block.logs.any(
+      (log) => log.loggedAt?.isAfter(lastDoneAt) ?? false,
+    );
+    return isLatestInBlock ? lastDoneAt : null;
+  }
 
   SetLogInput get defaultSetLogInput => SetLogInput.forNextSet(
     exercise: exercise,

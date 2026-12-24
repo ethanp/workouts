@@ -1,4 +1,3 @@
-import 'package:workouts/balance/exercise_performance.dart';
 import 'package:workouts/balance/lift_suggestion.dart';
 import 'package:workouts/balance/strength_answer.dart';
 import 'package:workouts/balance/training_history.dart';

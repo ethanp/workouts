@@ -335,7 +335,10 @@ class _PolarizationChartState() extends State<PolarizationChart> {
           // Backed, so a bar behind a goal does not strike its name through.
           ColoredBox(
             color: EColors.backgroundLift.withValues(alpha: 0.9),
-            child: Text(label, style: EText.body.tiny.inChartFont.copyWith(color: color)),
+            child: Text(
+              label,
+              style: EText.body.tiny.inChartFont.copyWith(color: color),
+            ),
           ),
           Container(height: 1, color: color.withValues(alpha: 0.35)),
         ],
@@ -424,8 +427,10 @@ class _PolarizationChartState() extends State<PolarizationChart> {
     );
   }
 
-  Widget _unknownMark() =>
-      Text('?', style: EText.caption.inChartFont.copyWith(color: EColors.textTertiary));
+  Widget _unknownMark() => Text(
+    '?',
+    style: EText.caption.inChartFont.copyWith(color: EColors.textTertiary),
+  );
 
   Widget _zoneSegment(
     int seconds,

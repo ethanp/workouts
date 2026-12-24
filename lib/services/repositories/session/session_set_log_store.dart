@@ -25,7 +25,7 @@ class SessionSetLogStore(final PowerSyncDatabase _powerSync) {
         setLog.reps,
         setLog.duration?.inSeconds,
         setLog.unitRemaining,
-        now,
+        setLog.loggedAt?.toUtc().toIso8601String() ?? now,
       ],
     );
 

@@ -17,8 +17,14 @@ struct CarouselScrollView<Content: View>: View {
                 .padding(.horizontal, 6)
         }
         .clipped()
-        .padding(.bottom, 14)
-        .ignoresSafeArea(edges: .bottom)
+        .endingAbovePageDots()
+    }
+}
+
+extension View {
+    /// Uses the space down to the carousel's page dots, and no further.
+    func endingAbovePageDots() -> some View {
+        padding(.bottom, 14).ignoresSafeArea(edges: .bottom)
     }
 }
 

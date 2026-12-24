@@ -1,6 +1,7 @@
-import 'package:ethan_utils/ethan_utils.dart';
 import 'package:ethan_ui/ethan_ui.dart';
+import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:workouts/features/active_session/exercise/timer_reading.dart';
 
 enum TimerPhase() {
   idle,
@@ -14,146 +15,108 @@ enum TimerPhase() {
   complete,
 }
 
-class const ExerciseTimerPanel({
+/// An exercise's timer as its card shows it, and what the user can do to it.
+class const ExerciseCountdown({
   required final TimerPhase phase,
+
+  /// Null unless a phase is running or paused.
   required final Duration? remaining,
 
-  /// The current phase's configured full length. Shown alongside the live
-  /// countdown so the target duration stays visible while it ticks down.
-  final Duration? phaseLength,
+  /// The whole running phase, time added to it included.
+  required final Duration length,
   required final bool isPaused,
-  required final VoidCallback onStart,
-  required final VoidCallback onPause,
-  required final VoidCallback onResume,
+  required final VoidCallback onStarted,
+  required final VoidCallback onPaused,
+  required final VoidCallback onResumed,
   required final VoidCallback onReset,
-  required final void Function(int seconds) onAdjustTime,
-  required final bool canPause,
-  required final bool canResume,
-  required final bool canStart,
-  required final bool canReset,
-  required final bool canAdjust,
-  required final bool hasSetupPhase,
-  required final bool hasWorkPhase,
-  required final bool hasRestPhase,
+
+  /// Ends rest or getting ready now. Does nothing during a hold.
+  required final VoidCallback onSkipped,
+  required final ValueChanged<Duration> onTimeAdded,
+}) {
+  bool get isResting => phase == TimerPhase.rest;
+
+  bool get isTimingSet =>
+      phase == TimerPhase.setup ||
+      phase == TimerPhase.go ||
+      phase == TimerPhase.work;
+
+  double get fractionElapsed {
+    final Duration? left = remaining;
+    if (left == null || length <= Duration.zero) return 1;
+    return (1 - left.inMilliseconds / length.inMilliseconds).clamp(0.0, 1.0);
+  }
+}
+
+/// The timer of one timed set, shown under that set: getting ready, then the
+/// hold itself. Rest is drawn between the sets instead.
+class const ExerciseTimerPanel({
+  required final ExerciseCountdown countdown,
+
+  /// Length of the hold, shown before it starts.
+  required final Duration plannedWork,
 }) extends StatelessWidget {
-  String get _phaseLabel {
-    if (phase == TimerPhase.idle) {
-      return hasSetupPhase || hasWorkPhase || hasRestPhase ? 'Ready' : 'Timer';
-    }
-    return phase.nameAsCapitalizedWords;
-  }
-
-  String get _timeDisplay =>
-      remaining == null ? '--:--' : remaining!.formattedClock;
-
-  /// True while a timed phase is running/paused and has a configured length,
-  /// so the countdown can display its target duration.
-  bool get _showsPhaseLength =>
-      remaining != null && phaseLength != null && phaseLength! > Duration.zero;
-
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(ELayout.spaceMd),
-      decoration: BoxDecoration(
-        color: EColors.surface,
-        borderRadius: BorderRadius.circular(ELayout.radiusMd),
-        border: Border.all(color: EColors.borderStrong),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: ELayout.spaceSm,
+        runSpacing: ELayout.spaceXs,
         children: [
-          _headerRow(),
-          ELayout.vSpace.xs,
-          _countdownRow(),
-          ELayout.vSpace.sm,
-          _controlsRow(),
+          _reading(),
+          Wrap(spacing: ELayout.spaceSm, children: _controls()),
         ],
       ),
-    );
+      ELayout.vSpace.sm,
+      _elapsedBar(),
+    ],
+  );
+
+  Widget _reading() => switch (countdown.phase) {
+    TimerPhase.setup => TimerReading(
+      time: countdown.remaining ?? Duration.zero,
+      caption: 'get ready',
+    ),
+    TimerPhase.work => TimerReading(
+      time: countdown.remaining ?? Duration.zero,
+      caption: 'of ${countdown.length.formattedMinutesSeconds}',
+    ),
+    TimerPhase.go => Text('Go', style: TimerReading.timeStyle),
+    TimerPhase.idle || TimerPhase.rest || TimerPhase.complete => TimerReading(
+      time: plannedWork,
+      caption: 'timer',
+      isWaiting: true,
+    ),
+  };
+
+  List<Widget> _controls() {
+    if (countdown.phase == TimerPhase.go) return const [];
+    if (!countdown.isTimingSet) {
+      return [TimerButton(label: 'Start', onPressed: countdown.onStarted)];
+    }
+    if (countdown.isPaused) {
+      return [
+        TimerButton(label: 'Reset', onPressed: countdown.onReset),
+        TimerButton(label: 'Resume', onPressed: countdown.onResumed),
+      ];
+    }
+    return [
+      TimerButton(label: 'Pause', onPressed: countdown.onPaused),
+      if (countdown.phase == TimerPhase.setup)
+        TimerButton(label: 'Skip', onPressed: countdown.onSkipped),
+    ];
   }
 
-  Widget _countdownRow() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Text(
-          _timeDisplay,
-          style: EText.headline.small.copyWith(
-            letterSpacing: 1.2,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-        if (_showsPhaseLength) ...[
-          ELayout.hSpace.xs,
-          Text(
-            '/ ${phaseLength!.formattedClock}',
-            style: EText.caption.copyWith(
-              color: EColors.textMuted,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _headerRow() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          _phaseLabel,
-          style: EText.section.copyWith(color: EColors.textTertiary),
-        ),
-        Text(
-          isPaused ? 'Paused' : '',
-          style: EText.caption.copyWith(color: EColors.textMuted),
-        ),
-      ],
-    );
-  }
-
-  Widget _controlsRow() {
-    return Row(
-      children: [
-        if (canAdjust) ...[
-          _timerButton('-10s', () => onAdjustTime(-10)),
-          ELayout.hSpace.xs,
-          _timerButton('+10s', () => onAdjustTime(10)),
-          ELayout.hSpace.sm,
-        ],
-        Expanded(child: _primaryButton()),
-        ELayout.hSpace.xs,
-        Expanded(child: _resetButton()),
-      ],
-    );
-  }
-
-  Widget _primaryButton() => FilledButton(
-    onPressed: canPause
-        ? onPause
-        : canResume
-        ? onResume
-        : canStart
-        ? onStart
-        : null,
-    child: Text(
-      canPause
-          ? 'Pause'
-          : canResume
-          ? 'Resume'
-          : 'Start',
+  Widget _elapsedBar() => ClipRRect(
+    borderRadius: ELayout.borderRadiusPill,
+    child: LinearProgressIndicator(
+      value: countdown.isTimingSet ? countdown.fractionElapsed : 0,
+      minHeight: 4,
+      backgroundColor: EColors.surfaceRaised,
+      color: EColors.accent,
     ),
   );
-
-  Widget _resetButton() => FilledButton.tonal(
-    onPressed: canReset ? onReset : null,
-    child: const Text('Reset'),
-  );
-
-  Widget _timerButton(String label, VoidCallback onPressed) {
-    return FilledButton.tonal(onPressed: onPressed, child: Text(label));
-  }
 }

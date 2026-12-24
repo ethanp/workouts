@@ -8,23 +8,26 @@ extension RecordedHeartRate on CardioWorkout {
   bool get hasRecordedHeartRate => hasHrSamples || zoneTime.total > 0;
 }
 
-/// Zone 2 minutes in 7 days in a row against the goal: all cardio, weighed by
-/// heart rate ([HrZoneTime.zoneTwoEquivalentSeconds]).
-class const ZoneTwoWeek({
+/// Cardio points in 7 days in a row against the goal: all cardio, weighed by
+/// heart rate ([HrZoneTime.weightedCardioSeconds]).
+class const CardioPointsWeek({
   /// The first of the 7 days.
   required final DateTime weekStart,
 
   /// Null when the week has cardio but none of it has heart rate. With some
   /// missing, this is what the rest recorded.
-  final int? minutes,
+  final int? points,
   required final int workoutCount,
   required final int workoutsMissingHeartRate,
 }) {
-  static const goalMinutes = 150;
+  static const goalPoints = 150;
 
   /// The 7 days ending with the day of [moment], that day included.
   factory endingOn(TrainingHistory history, DateTime moment) =>
-      ZoneTwoWeek.fromHistory(history, moment.startOfDay.shiftedByDays(-6));
+      CardioPointsWeek.fromHistory(
+        history,
+        moment.startOfDay.shiftedByDays(-6),
+      );
 
   factory fromHistory(TrainingHistory history, DateTime weekStart) {
     final end = weekStart.shiftedByDays(7);
@@ -38,14 +41,13 @@ class const ZoneTwoWeek({
     final measured = workouts
         .where((workout) => workout.hasRecordedHeartRate)
         .toList();
-    return ZoneTwoWeek(
+    return CardioPointsWeek(
       weekStart: weekStart,
-      minutes: workouts.isNotEmpty && measured.isEmpty
+      points: workouts.isNotEmpty && measured.isEmpty
           ? null
           : (measured
                         .map(
-                          (workout) =>
-                              workout.zoneTime.zoneTwoEquivalentSeconds,
+                          (workout) => workout.zoneTime.weightedCardioSeconds,
                         )
                         .sum /
                     60)
@@ -55,10 +57,10 @@ class const ZoneTwoWeek({
     );
   }
 
-  /// "90 of 150 Zone 2 minutes".
-  String get label => minutes == null
-      ? 'Zone 2 minutes unknown: no heart rate recorded'
-      : '$minutes of $goalMinutes Zone 2 minutes'
+  /// "90 of 150 cardio points".
+  String get label => points == null
+      ? 'Cardio points unknown: no heart rate recorded'
+      : '$points of $goalPoints cardio points'
             '${workoutsMissingHeartRate == 0 ? '' : ', '
                       '$workoutsMissingHeartRate without heart rate'}';
 }

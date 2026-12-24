@@ -36,11 +36,7 @@ final _squat = WorkoutExercise(
   setMetricsStyle: ExerciseSetMetricsStyle.repsAndWeight,
   restDuration: const Duration(seconds: 90),
   plannedSets: [
-    PlannedSet(
-      type: PlannedSetType.warmup,
-      reps: 8,
-      weight: Weight.pounds(45),
-    ),
+    PlannedSet(type: PlannedSetType.warmup, reps: 8, weight: Weight.pounds(45)),
     for (var set = 0; set < 3; set++)
       PlannedSet(reps: 5, weight: Weight.pounds(115)),
   ],
@@ -270,6 +266,31 @@ void main() {
       [true, true],
     );
   });
+
+  test(
+    'undo is offered for the set done last, in whichever exercise',
+    () async {
+      expect((await onWatch())!['lastLoggedSet'], isNull);
+
+      activeSession.log([
+        _log('lift', 'plank', 0),
+        _log('lift', 'plank', 1),
+        _log('warm', 'bird-dog', 0),
+      ]);
+      expect((await onWatch())!['lastLoggedSet'], {
+        'blockId': 'warm',
+        'exerciseId': 'bird-dog',
+        'setIndex': 0,
+      });
+
+      activeSession.log([_log('lift', 'plank', 0), _log('lift', 'plank', 1)]);
+      expect((await onWatch())!['lastLoggedSet'], {
+        'blockId': 'lift',
+        'exerciseId': 'plank',
+        'setIndex': 1,
+      });
+    },
+  );
 
   test('the clock leaves out pauses', () async {
     final pausedAt = _startedAt.add(const Duration(minutes: 20));

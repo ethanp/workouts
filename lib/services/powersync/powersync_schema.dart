@@ -14,6 +14,8 @@ const schema = Schema([
     Column.text('training_kind'),
     Column.text('looks_after'),
     Column.text('muscle_group'),
+    Column.text('weight_step'),
+    Column.text('weight_unit'),
     Column.text('created_at'),
     Column.text('updated_at'),
   ]),

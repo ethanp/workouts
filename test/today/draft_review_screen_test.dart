@@ -270,7 +270,7 @@ void main() {
     expectations: (tester, rendered) async {
       expect(find.byType(TextField), findsNothing);
       expect(find.byTooltip('Start over'), findsOneWidget);
-      expect(find.text('45 of 150 Zone 2 minutes'), findsNothing);
+      expect(find.text('45 of 150 cardio points'), findsNothing);
       expect(find.text('2 x 6 each side · rest 30 s'), findsOneWidget);
       expect(find.text('1 x 120 s'), findsOneWidget);
     },

@@ -9,7 +9,7 @@ import 'cardio_import_controller.dart';
 part 'cardio_metrics_backfill.g.dart';
 
 /// Fills zone minutes for workouts that do not yet have an expanded
-/// heart-rate sample count or exactly weighed Zone 2 minutes. Apple Health sync awaits the same pass before
+/// heart-rate sample count or exactly weighed cardio points. Apple Health sync awaits the same pass before
 /// it reports done.
 @riverpod
 Future<void> cardioMetricsBackfill(Ref ref) async {

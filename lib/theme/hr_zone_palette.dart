@@ -1,4 +1,3 @@
-import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const HrZonePalette._() {
@@ -16,7 +15,5 @@ class const HrZonePalette._() {
     'Hard',
     'Very hard',
   ];
-  static final zoneNames = zoneShortNames.mapLWithIndex(
-    (shortName, zoneIndex) => 'Z${zoneIndex + 1} $shortName',
-  );
+  static const zoneNames = ['Zone 1', 'Zone 2', 'Zone 3', 'Zone 4', 'Zone 5'];
 }

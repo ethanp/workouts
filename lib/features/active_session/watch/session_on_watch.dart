@@ -36,6 +36,27 @@ class const SessionOnWatch({
       null => null,
       final current => _currentExercise(current),
     },
+    'lastLoggedSet': switch (session.lastLoggedSet) {
+      null => null,
+      final log => _lastLoggedSet(log),
+    },
+  };
+
+  /// The one set the Watch can undo. Undo removes an exercise's latest log, so
+  /// the index counts its logs, not [SessionSetLog.setIndex].
+  Map<String, Object?> _lastLoggedSet(SessionSetLog log) => {
+    'blockId': log.sessionBlockId,
+    'exerciseId': log.exerciseId,
+    'setIndex':
+        session.blocks
+            .expand((block) => block.logs)
+            .where(
+              (other) =>
+                  other.sessionBlockId == log.sessionBlockId &&
+                  other.exerciseId == log.exerciseId,
+            )
+            .length -
+        1,
   };
 
   Map<String, Object?> _block(SessionBlock block) {

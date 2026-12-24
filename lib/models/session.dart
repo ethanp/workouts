@@ -1,5 +1,6 @@
 // ignore_for_file: invalid_annotation_target
 
+import 'package:collection/collection.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'package:ethan_utils/ethan_utils.dart';
@@ -24,7 +25,7 @@ abstract class SessionSetLog with _$SessionSetLog {
     @NullableDurationSecondsConverter() Duration? duration,
     int? unitRemaining,
 
-    /// Stamped when the set is stored; null on sets logged before it was.
+    /// When the set was done; null on sets logged before this was kept.
     DateTime? loggedAt,
   }) = _SessionSetLog;
 
@@ -87,6 +88,13 @@ abstract class Session with _$Session {
   }) = _Session;
 
   const Session._();
+
+  /// The set done most recently, in whichever exercise.
+  SessionSetLog? get lastLoggedSet => blocks
+      .expand((block) => block.logs)
+      .where((log) => log.loggedAt != null)
+      .sortedBy((log) => log.loggedAt!)
+      .lastOrNull;
 
   factory Session.fromJson(Map<String, dynamic> json) =>
       _$SessionFromJson(json);

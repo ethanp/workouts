@@ -4,12 +4,14 @@ import 'package:workouts/features/active_session/active_session_provider.dart';
 import 'package:workouts/features/active_session/early_stopped_notifier.dart';
 import 'package:workouts/features/active_session/exercise/active_timer_store.dart';
 import 'package:workouts/features/active_session/exercise/current_set_draft_controller.dart';
+import 'package:workouts/features/active_session/exercise/equipment_weights_sheet.dart';
 import 'package:workouts/features/active_session/exercise/exercise_card_content.dart';
 import 'package:workouts/features/active_session/exercise/exercise_set_plan_context.dart';
 import 'package:workouts/features/active_session/exercise/set_log_input.dart';
 import 'package:workouts/features/active_session/exercise_chat/exercise_chat_screen.dart';
 import 'package:workouts/features/active_session/exercise_history/exercise_history_screen.dart';
 import 'package:workouts/features/active_session/replace_exercise/replace_exercise_picker_screen.dart';
+import 'package:workouts/models/equipment_weights.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/session_rounds.dart';
 import 'package:workouts/models/workout_exercise.dart';
@@ -62,11 +64,13 @@ class _ExerciseCardState() extends ConsumerState<ExerciseCard> {
       planContext: planContext,
       isNextRecommended: widget.isNextRecommended,
       currentSetInput: _currentSetDraftController.currentInput(planContext),
-      onCurrentSetChanged: _currentSetDraftController.update,
+      onCurrentSetChanged: (input) =>
+          setState(() => _currentSetDraftController.update(input)),
       onLogSet: _logSet,
       onUnlogSet: planContext.loggedSetCount == 0 ? null : _unlogSet,
       onTimerCompleted: _logSet,
       onExerciseSwapRequested: _runReplaceFlow,
+      onEquipmentWeightsRequested: _chooseEquipmentWeights,
       onExerciseHistoryRequested: _openHistory,
       onAiCoachRequested: _openAskAi,
       onAddWarmupSet: () => ref
@@ -98,6 +102,18 @@ class _ExerciseCardState() extends ConsumerState<ExerciseCard> {
     ref
         .read(earlyStoppedProvider.notifier)
         .toggle(blockId: widget.block.id, exerciseId: widget.exercise.id);
+  }
+
+  Future<void> _chooseEquipmentWeights() async {
+    final ActiveSessionNotifier activeSessionNotifier = ref.read(
+      activeSessionProvider.notifier,
+    );
+    final EquipmentWeights? chosen = await EquipmentWeightsSheet.show(
+      context,
+      widget.exercise,
+    );
+    if (chosen == null) return;
+    await activeSessionNotifier.setEquipmentWeights(widget.exercise, chosen);
   }
 
   void _openHistory() {

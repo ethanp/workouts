@@ -80,7 +80,7 @@ void main() {
 
     expect(
       label('Back Squat', const [_warmup, _warmup, _working, _working]),
-      '2 warmup + 2 x 5 @ 132.3lb, RIR 2',
+      '2 warmup + 2 x 5 @ 132lb, RIR 2',
     );
     expect(
       label('Kettlebell Swing', [swing(null), swing(null)]),

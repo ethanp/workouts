@@ -1,5 +1,4 @@
 import 'package:workouts/models/cardio_type.dart';
-import 'package:workouts/models/distance_bucket.dart';
 import 'package:workouts/models/distance_origin.dart';
 import 'package:workouts/models/fitness_signal_confidence.dart';
 import 'package:workouts/models/hr_zone_time.dart';
@@ -128,13 +127,6 @@ class const CardioWorkout({
     return '$sourceName · $namedDevice · $machineCaption';
   }
 
-  String get shortProvenanceCaption {
-    final machineCaption = machineLinked ? 'machine-linked' : 'Watch estimate';
-    final namedDevice = deviceName;
-    if (namedDevice == null || namedDevice.isEmpty) return machineCaption;
-    return '$namedDevice · $machineCaption';
-  }
-
   Duration get duration => Duration(seconds: durationSeconds);
 
   String? get metsCaption {
@@ -155,11 +147,6 @@ class const CardioWorkout({
     return '${flightsClimbed.round()} flights';
   }
 
-  bool get hasCyclingMachineStats =>
-      averageCyclingPowerWatts != null ||
-      averageCyclingCadenceRpm != null ||
-      averageCyclingSpeedMetersPerSecond != null;
-
   String? get cyclingPowerCaption {
     final watts = averageCyclingPowerWatts;
     if (watts == null || watts <= 0) return null;
@@ -170,13 +157,6 @@ class const CardioWorkout({
     final rpm = averageCyclingCadenceRpm;
     if (rpm == null || rpm <= 0) return null;
     return '${rpm.round()} rpm';
-  }
-
-  String? get cyclingSpeedCaption {
-    final metersPerSecond = averageCyclingSpeedMetersPerSecond;
-    if (metersPerSecond == null || metersPerSecond <= 0) return null;
-    final mph = metersPerSecond * 3600 / metersPerMile;
-    return '${mph.toStringAsFixed(1)} mph';
   }
 
   String? get elevationGainCaption {

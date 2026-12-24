@@ -1,4 +1,3 @@
-import 'package:collection/collection.dart';
 import 'package:workouts/features/active_session/block_progress.dart';
 import 'package:workouts/features/active_session/exercise/active_timer_store.dart';
 import 'package:workouts/features/active_session/exercise/exercise_set_plan_context.dart';
@@ -24,11 +23,7 @@ class const CurrentExercise({
     required BlockProgress Function(SessionBlock block) progressOf,
     required ActiveTimerRecord? activeTimer,
   }) {
-    final lastLog = session.blocks
-        .expand((block) => block.logs)
-        .where((log) => log.loggedAt != null)
-        .sortedBy((log) => log.loggedAt!)
-        .lastOrNull;
+    final SessionSetLog? lastLog = session.lastLoggedSet;
 
     CurrentExercise? unfinished({String? blockId, String? exerciseId}) {
       for (final block in session.blocks) {

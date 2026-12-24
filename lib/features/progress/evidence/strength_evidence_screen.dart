@@ -1,7 +1,6 @@
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:workouts/balance/exercise_performance.dart';
 import 'package:workouts/balance/strength_answer.dart';
 import 'package:workouts/balance/training_history.dart';
 import 'package:workouts/features/library/locations_provider.dart';

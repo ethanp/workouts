@@ -5,7 +5,7 @@ import 'package:workouts/theme/hr_zone_palette.dart';
 import 'package:workouts/models/hr_zone_time.dart';
 
 /// Read-only reference table of the fixed 5 zones: their bpm boundaries, and
-/// what a minute at each midpoint is worth in Zone 2 minutes.
+/// what a minute at each midpoint earns in cardio points.
 class const HrZonesReferenceTile() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -24,9 +24,9 @@ class const HrZonesReferenceTile() extends StatelessWidget {
           _zoneTable(context),
           ELayout.vSpace.sm,
           Text(
-            'Zone 2 minutes count every cardio minute by its exact heart '
-            'rate: these amounts at the middle of each zone, and a straight '
-            'line in between.',
+            'Each minute earns cardio points by its exact heart rate: these '
+            'amounts at the middle of each zone, and a straight line in '
+            'between.',
             style: EText.caption.copyWith(color: EColors.textMuted),
           ),
         ],

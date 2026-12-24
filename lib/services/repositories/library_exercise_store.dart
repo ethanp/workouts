@@ -5,6 +5,7 @@ import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/sqlite_async.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/care_area.dart';
+import 'package:workouts/models/equipment_weights.dart';
 import 'package:workouts/models/exercise_cue_edit.dart';
 import 'package:workouts/models/workout_exercise.dart';
 
@@ -42,6 +43,20 @@ class LibraryExerciseStore(final SqliteConnection _powerSync) {
         );
         return true;
       });
+
+  Future<void> setEquipmentWeights(
+    String exerciseId,
+    EquipmentWeights equipmentWeights,
+  ) => _powerSync.execute(
+    'UPDATE exercises SET weight_step = ?, weight_unit = ?, updated_at = ? '
+    'WHERE id = ?',
+    [
+      equipmentWeights.step?.label,
+      equipmentWeights.shownIn?.label,
+      DateTime.now().toUtc().toIso8601String(),
+      exerciseId,
+    ],
+  );
 
   /// [exercise] with the sets, reps, weight and rest it had when last planned:
   /// in the latest session holding it, else the latest changed template. Never
@@ -139,7 +154,7 @@ class LibraryExerciseStore(final SqliteConnection _powerSync) {
             UPDATE exercises SET name = ?, modality = ?, equipment = ?,
               set_metrics_style = ?, cues = ?, is_unilateral = ?,
               muscle_group = ?, training_kind = ?, looks_after = ?,
-              updated_at = ?
+              weight_step = ?, weight_unit = ?, updated_at = ?
             WHERE id = ?
             ''',
             [
@@ -152,6 +167,8 @@ class LibraryExerciseStore(final SqliteConnection _powerSync) {
               exercise.muscleGroup?.name,
               exercise.trainingKind?.name,
               _storedCareAreas(exercise.looksAfter),
+              exercise.equipmentWeights.step?.label,
+              exercise.equipmentWeights.shownIn?.label,
               now,
               exercise.id,
             ],
@@ -238,8 +255,8 @@ class LibraryExerciseStore(final SqliteConnection _powerSync) {
           '''
           INSERT INTO exercises (id, name, modality, equipment, set_metrics_style,
             cues, is_unilateral, muscle_group, created_at, updated_at,
-            training_kind, looks_after)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            training_kind, looks_after, weight_step, weight_unit)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ''',
           [
             newExerciseId,
@@ -247,6 +264,8 @@ class LibraryExerciseStore(final SqliteConnection _powerSync) {
             ...details,
             exercise.trainingKind?.name,
             _storedCareAreas(exercise.looksAfter),
+            exercise.equipmentWeights.step?.label,
+            exercise.equipmentWeights.shownIn?.label,
           ],
         );
         return newExerciseId;

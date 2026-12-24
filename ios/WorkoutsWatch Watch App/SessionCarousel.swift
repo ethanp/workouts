@@ -22,7 +22,7 @@ struct SessionCarousel: View {
     var body: some View {
         NavigationStack {
             TabView(selection: $page) {
-                CurrentSetPage(session: session).tag(Page.set)
+                CurrentSetPage(session: session, connectivity: connectivity).tag(Page.set)
                 CurrentExercisePage(session: session).tag(Page.exercise)
                 CurrentBlockPage(session: session).tag(Page.block)
                 CurrentSessionPage(session: session, workoutManager: workoutManager)

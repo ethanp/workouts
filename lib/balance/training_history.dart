@@ -6,10 +6,9 @@ import 'package:workouts/balance/movement_answer.dart';
 import 'package:workouts/balance/progress_answer.dart';
 import 'package:workouts/balance/return_after_gap.dart';
 import 'package:workouts/balance/session_improvements.dart';
-import 'package:workouts/balance/stamina_answer.dart';
 import 'package:workouts/balance/strength_answer.dart';
 import 'package:workouts/balance/training_mix.dart';
-import 'package:workouts/balance/zone_two_week.dart';
+import 'package:workouts/balance/cardio_points_week.dart';
 import 'package:workouts/features/history/charts/weekly_activity_aggregator.dart';
 import 'package:workouts/models/body_check_in.dart';
 import 'package:workouts/models/cardio_workout.dart';
@@ -118,13 +117,13 @@ class TrainingHistory({
 
   late final ComfortAnswer comfort = ComfortAnswer.fromHistory(this);
   late final StrengthAnswer strength = StrengthAnswer.fromHistory(this);
-  late final StaminaAnswer stamina = StaminaAnswer.fromHistory(this);
   late final MovementAnswer movement = MovementAnswer.fromHistory(this);
 
-  List<ProgressAnswer> get answers => [comfort, strength, stamina, movement];
+  List<ProgressAnswer> get answers => [strength, movement, comfort];
 
   /// Today and the 6 days before it, so a new week never starts at zero.
-  ZoneTwoWeek get zoneTwoPastSevenDays => ZoneTwoWeek.endingOn(this, now);
+  CardioPointsWeek get cardioPointsPastSevenDays =>
+      CardioPointsWeek.endingOn(this, now);
 
   /// One line for each exercise of [finished] that beat its previous time.
   /// Empty when none did.

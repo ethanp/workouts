@@ -61,7 +61,27 @@ void main() {
         _onCard('Strength', '135 lb x 5, from 115 lb x 5'),
         findsOneWidget,
       );
+      await _scrollTo(tester, _card('Comfort'));
       expect(_onCard('Comfort', 'Better'), findsOneWidget);
+    });
+  });
+
+  testWidgets('the cardio points chart leads and Comfort is the last answer', (
+    tester,
+  ) async {
+    await _showProgress(tester, MadeUpPerson.a(), (_) async {
+      expect(
+        tester
+            .widgetList<AnswerCard>(
+              find.byType(AnswerCard, skipOffstage: false),
+            )
+            .map((card) => card.answer.title),
+        ['Strength', 'Movement', 'Comfort'],
+      );
+      expect(
+        tester.getTopLeft(find.text('Cardio points')).dy,
+        lessThan(tester.getTopLeft(find.byType(AnswerCard).first).dy),
+      );
     });
   });
 
@@ -70,6 +90,7 @@ void main() {
       expect(_onCard('Strength', 'Steady'), findsOneWidget);
       expect(_onCard('Strength', '95 lb x 5 → 95 lb x 5'), findsOneWidget);
       expect(_onCard('Strength', 'Next time: try 100 lb'), findsOneWidget);
+      await _scrollTo(tester, _card('Comfort'));
       expect(_onCard('Comfort', 'Steady'), findsOneWidget);
     });
   });
@@ -108,7 +129,7 @@ void main() {
 
   testWidgets('no history reads as not enough yet everywhere', (tester) async {
     await _showProgress(tester, MadeUpPerson(), (rendered) async {
-      for (final title in ['Comfort', 'Strength', 'Stamina', 'Movement']) {
+      for (final title in ['Strength', 'Movement', 'Comfort']) {
         await _scrollTo(tester, _card(title));
         expect(_onCard(title, 'Not enough yet'), findsWidgets);
       }
@@ -126,6 +147,9 @@ void main() {
     await _showProgress(tester, MadeUpPerson(), checkIns: checkIns, (
       rendered,
     ) async {
+      await _scrollTo(tester, _card('Comfort'));
+      await tester.ensureVisible(_card('Comfort'));
+      await rendered.settle();
       await rendered.capture('comfort_card_no_check_ins');
       await tester.tap(_card('Comfort'));
       await rendered.settle();
@@ -138,31 +162,6 @@ void main() {
       expect(find.text('Bothering you, by week'), findsOneWidget);
       expect(find.textContaining('1 check-in so far'), findsOneWidget);
       await rendered.capture('comfort_first_check_in');
-    });
-  });
-
-  testWidgets('cardio without heart rate shows as missing, not zero', (
-    tester,
-  ) async {
-    final person = MadeUpPerson(
-      cardioWorkouts: [
-        for (var weeksBack = 1; weeksBack <= 8; weeksBack++)
-          MadeUpPerson.cardio(
-            daysAgo: 7 * weeksBack,
-            zoneTwoMinutes: weeksBack == 2 ? null : 90,
-          ),
-      ],
-    );
-    await _showProgress(tester, person, (rendered) async {
-      expect(_onCard('Stamina', 'no heart rate'), findsOneWidget);
-      await tester.tap(_card('Stamina'));
-      await rendered.settle();
-      expect(find.text('?'), findsOneWidget);
-      expect(
-        find.text('Week of 6/1: 1 of 1 workout without heart rate'),
-        findsOneWidget,
-      );
-      expect(find.text('Running ease'), findsNothing);
     });
   });
 

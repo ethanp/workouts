@@ -107,11 +107,15 @@ class const PolarizationScrubDetailPanel({required final WeekZoneData? week})
         children: [
           Text(
             label,
-            style: EText.caption.inChartFont.copyWith(color: EColors.textTertiary),
+            style: EText.caption.inChartFont.copyWith(
+              color: EColors.textTertiary,
+            ),
           ),
           Text(
             range,
-            style: EText.body.tiny.inChartFont.copyWith(color: EColors.textMuted),
+            style: EText.body.tiny.inChartFont.copyWith(
+              color: EColors.textMuted,
+            ),
           ),
         ],
       ),

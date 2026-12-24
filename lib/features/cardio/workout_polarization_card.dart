@@ -141,12 +141,16 @@ class const WorkoutPolarizationCard({
           const SizedBox(height: 2),
           Text(
             _formatZoneDuration(seconds),
-            style: EText.caption.inChartFont.copyWith(color: EColors.textTertiary),
+            style: EText.caption.inChartFont.copyWith(
+              color: EColors.textTertiary,
+            ),
           ),
           const SizedBox(height: 1),
           Text(
             HrZonePalette.zoneNames[zoneIndex],
-            style: EText.body.tiny.inChartFont.copyWith(color: EColors.textMuted),
+            style: EText.body.tiny.inChartFont.copyWith(
+              color: EColors.textMuted,
+            ),
             textAlign: TextAlign.center,
           ),
         ],

@@ -1,5 +1,6 @@
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:workouts/models/care_area.dart';
+import 'package:workouts/models/equipment_weights.dart';
 import 'package:workouts/models/exercise_set_metrics.dart';
 import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/training_kind.dart';
@@ -19,6 +20,8 @@ abstract final class LibraryExerciseSpec() {
     'eachSide',
     'equipment',
     'cues',
+    'weightStep',
+    'weightUnit',
   };
 
   /// Throws [ArgumentError] on a missing name or muscle group, an unknown
@@ -60,6 +63,7 @@ abstract final class LibraryExerciseSpec() {
       isUnilateral: _typed<bool>(spec, 'eachSide') ?? false,
       equipment: _typed<String>(spec, 'equipment'),
       cues: _strings(spec, 'cues'),
+      equipmentWeights: _equipmentWeights(spec),
     );
   }
 
@@ -75,6 +79,8 @@ abstract final class LibraryExerciseSpec() {
     if (exercise.equipment?.isNotEmpty ?? false)
       'equipment': exercise.equipment,
     if (exercise.cues.isNotEmpty) 'cues': exercise.cues,
+    'weightStep': ?exercise.equipmentWeights.step?.label,
+    'weightUnit': ?exercise.equipmentWeights.shownIn?.label,
   };
 
   /// [exercise] with only the fields in [changes] replaced; a null value
@@ -83,6 +89,21 @@ abstract final class LibraryExerciseSpec() {
     WorkoutExercise exercise,
     Map<String, dynamic> changes,
   ) => decode({...encode(exercise), ...changes}).copyWith(id: exercise.id);
+
+  static EquipmentWeights _equipmentWeights(Map<String, dynamic> spec) {
+    final String? step = _typed<String>(spec, 'weightStep');
+    final String? unit = _typed<String>(spec, 'weightUnit');
+    final weights = EquipmentWeights.stored(step: step, unit: unit);
+    if (step != null && weights.step == null) {
+      throw ArgumentError(
+        '"${spec['name']}" weightStep must read like "5 kg" or "10 lb"',
+      );
+    }
+    if (unit != null && weights.shownIn == null) {
+      throw ArgumentError('"${spec['name']}" weightUnit must be lb or kg');
+    }
+    return weights;
+  }
 
   static T? _choice<T extends Enum>(
     Map<String, dynamic> spec,

@@ -43,7 +43,10 @@ class const SessionHeartRateCard({
           ELayout.vSpace.md,
           SizedBox(
             height: 150,
-            child: HeartRateAndSpeedChart(samples: samples),
+            child: HeartRateAndSpeedChart(
+              samples: samples,
+              recordedAverageBpm: averageHeartRate,
+            ),
           ),
           if (samples.isNotEmpty) ...[
             ELayout.vSpace.md,

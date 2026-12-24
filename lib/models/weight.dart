@@ -31,11 +31,21 @@ class const Weight.kilograms(final double kilograms) {
     return inputPounds();
   }
 
-  String formatPounds() => '${_formatNumber(pounds)}lb';
+  String spacedLabel(WeightUnit unit) => '${inputValue(unit)} ${unit.label}';
+
+  String formatPounds() => '${inputPounds()}lb';
 
   String formatKilograms() => '${_formatNumber(kilograms)}kg';
 
-  String inputPounds() => _formatNumber(pounds);
+  /// A weight made in kilograms reads as whole pounds: the 35 kg plate of a
+  /// metric stack is `77`, where `77.2` would claim a precision nobody uses.
+  String inputPounds() =>
+      _isRoundInKilograms ? '${pounds.round()}' : _formatNumber(pounds);
+
+  bool get _isRoundInKilograms {
+    final double halfKilograms = kilograms * 2;
+    return (halfKilograms - halfKilograms.roundToDouble()).abs() < 1e-6;
+  }
 
   String inputKilograms() => _formatNumber(kilograms);
 

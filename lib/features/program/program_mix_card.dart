@@ -1,6 +1,6 @@
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:workouts/balance/zone_two_week.dart';
+import 'package:workouts/balance/cardio_points_week.dart';
 import 'package:workouts/models/training_kind.dart';
 
 /// The kinds of training in the plan and what each looks after. It leaves out
@@ -27,8 +27,8 @@ class const ProgramMixCard() extends StatelessWidget {
         ),
         _note(
           'Cardio is recorded on the Watch. The aim is about '
-          '${ZoneTwoWeek.goalMinutes} Zone 2 minutes over 7 days. Easier and '
-          'harder minutes count toward it too.',
+          '${CardioPointsWeek.goalPoints} cardio points over 7 days. Harder '
+          'minutes earn more, easier ones less.',
         ),
       ],
     );

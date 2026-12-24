@@ -62,14 +62,35 @@ void main() {
     }
   });
 
-  test('Zone 2 minutes tell apart heart rates in the same zone', () {
+  test('Cardio points tell apart heart rates in the same zone', () {
     final easy = _zoneTime(List.filled(61, 116));
     final hard = _zoneTime(List.filled(61, 144));
     expect(easy.zone2, 600);
     expect(hard.zone2, 600);
-    expect(easy.zoneTwoEquivalentMinutes, 7);
-    expect(hard.zoneTwoEquivalentMinutes, 11);
-    expect((easy + hard).zoneTwoEquivalentMinutes, 19);
+    expect(easy.cardioPoints, 7);
+    expect(hard.cardioPoints, 11);
+    expect((easy + hard).cardioPoints, 19);
+  });
+
+  test('the cardio points of the zones add up to the workout\'s', () {
+    double sumOverZones(HrZoneTime zoneTime) => HrZone.values.fold(
+      0,
+      (seconds, zone) => seconds + zoneTime.weightedCardioSecondsIn(zone),
+    );
+    for (final zoneTime in [
+      _zoneTime([100, 100, 118, 140, 150, 170, 180, 90]),
+      const HrZoneTime(zone1: 430, zone2: 146, zone4: 20),
+      _zoneTime([80, 80]),
+      HrZoneTime.zero,
+    ]) {
+      expect(
+        sumOverZones(zoneTime),
+        closeTo(zoneTime.weightedCardioSeconds, 1e-6),
+      );
+    }
+    const zoneTotalsOnly = HrZoneTime(zone1: 430, zone2: 146);
+    expect(zoneTotalsOnly.weightedCardioSecondsIn(HrZone.zone1), 215);
+    expect(zoneTotalsOnly.weightedCardioSecondsIn(HrZone.zone2), 146);
   });
 
   test('with only zone totals, each zone counts as at its midpoint', () {
@@ -81,8 +102,8 @@ void main() {
       zone5: 60,
     );
     const seconds = 60 * (0.5 + 1 + 1.25 + 1.5 + 2);
-    expect(minuteInEach.zoneTwoEquivalentSeconds, seconds);
+    expect(minuteInEach.weightedCardioSeconds, seconds);
     final exact = _zoneTime([130, 130], secondsApart: 20);
-    expect((minuteInEach + exact).zoneTwoEquivalentSeconds, seconds + 20);
+    expect((minuteInEach + exact).weightedCardioSeconds, seconds + 20);
   });
 }

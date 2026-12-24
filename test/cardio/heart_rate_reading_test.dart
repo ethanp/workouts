@@ -153,7 +153,7 @@ void main() {
     expect(ride.zoneTime.zone2, 10);
   });
 
-  group('a workout stored before Zone 2 minutes were weighed exactly', () {
+  group('a workout stored before cardio points were weighed exactly', () {
     late CardioRepositoryPowerSync repository;
 
     setUp(() async {
@@ -165,34 +165,34 @@ void main() {
       );
     });
 
-    Future<void> expectZoneTwoSeconds(int seconds) async {
+    Future<void> expectWeightedCardioSeconds(int seconds) async {
       final ride = (await repository.getWorkout('ride'))!;
       final day = (await repository.watchCalendarDays().first).single;
       expect(ride.zoneTime.zone2, 10);
-      expect(ride.zoneTime.zoneTwoEquivalentSeconds, seconds);
-      expect(day.zoneTime.zoneTwoEquivalentSeconds, seconds);
+      expect(ride.zoneTime.weightedCardioSeconds, seconds);
+      expect(day.zoneTime.weightedCardioSeconds, seconds);
     }
 
     test('is weighed again from Apple Health', () async {
       final health = _HealthBeforeAccess();
-      await repository.weighZoneTwoMinutesByExactHeartRate(health);
-      await expectZoneTwoSeconds(10);
+      await repository.weighCardioPointsByExactHeartRate(health);
+      await expectWeightedCardioSeconds(10);
 
       await health.requestAuthorization();
-      await repository.weighZoneTwoMinutesByExactHeartRate(health);
+      await repository.weighCardioPointsByExactHeartRate(health);
       // 10 seconds at 120 bpm.
-      await expectZoneTwoSeconds(8);
+      await expectWeightedCardioSeconds(8);
 
       final readsOnceWeighed = health.reads;
-      await repository.weighZoneTwoMinutesByExactHeartRate(health);
+      await repository.weighCardioPointsByExactHeartRate(health);
       expect(health.reads, readsOnceWeighed);
     });
 
     test(
       'keeps its zone totals when Apple Health answers with nothing',
       () async {
-        await repository.weighZoneTwoMinutesByExactHeartRate(_EmptyHealth());
-        await expectZoneTwoSeconds(10);
+        await repository.weighCardioPointsByExactHeartRate(_EmptyHealth());
+        await expectWeightedCardioSeconds(10);
       },
     );
   });

@@ -31,9 +31,9 @@ Settings is the gear in each of their headers.
   change in words; only that part changes, it is marked, and it can be undone.
   While a session is open, running or paused, Today is the way back into it
   instead, on every device and wherever it was started.
-- **Progress**: is it working? Comfort, Strength, Stamina and Movement each
-  read better, steady, down or not enough yet, followed by the charts,
-  calendar and history behind them.
+- **Progress**: is it working? The charts come first, led by cardio points
+  over 7 days, smoothed. Then Strength, Movement and Comfort each read better,
+  steady, down or not enough yet, followed by the calendar and history.
 - **Program**: how does the plan work? The mix of training kinds, what each
   looks after, then goals, templates, exercises (each with why you do it), and
   the context the coach works from.
@@ -51,13 +51,16 @@ session.
 **The Watch follows the session.** Swipe from the current set to its exercise,
 its block and the whole session. Heart rate and its zone number stay in the
 corner of every page. The current exercise is the one whose timer is running,
-else the one last logged, else the next unfinished one. Sets are logged on the
-iPhone or Mac. A pause on any device pauses the Watch too, and one made while the
+else the one last logged, else the next unfinished one. Complete a
+set, or undo the last one, on the current set page: the iPhone logs the values
+the Watch shows, starts the rest, and can stay locked. Out of reach, the set is
+kept and logged when the iPhone is back. To log other values, use the iPhone or
+Mac. A pause on any device pauses the Watch too, and one made while the
 Watch is out of reach takes effect when it is back.
 
 **A good week** is two gym sessions, one home session with kettlebells and
 clubs, short chi gong, Pilates or balance ball work on other days, and cardio
-building toward 150 Zone 2 minutes. Nothing in it is owed.
+building toward 150 cardio points. Nothing in it is owed.
 
 ## Rules that must stay true
 
@@ -65,11 +68,12 @@ building toward 150 Zone 2 minutes. Nothing in it is owed.
   holds in the UI, the repository and the agent API.
 - Nothing deletes saved sessions, exercises or library templates automatically.
 - Editing today's draft never changes the library template it came from.
-- "Zone 2 minutes" means one thing on every screen: each cardio minute counts
-  by its exact heart rate, on a straight line between the middles of the zones
-  (0.5, 1, 1.25, 1.5 and 2 from Zone 1 to Zone 5). A minute at 130 bpm is one;
-  harder minutes count for more, easier ones for less, and under 93 bpm for
-  nothing. Time spent inside Zone 2 is called that instead.
+- "Cardio points" means one thing on every screen: each minute of cardio earns
+  points by its exact heart rate, on a straight line between the middles of the
+  zones (0.5, 1, 1.25, 1.5 and 2 from Zone 1 to Zone 5). A minute at 130 bpm is
+  one point; harder minutes earn more, easier ones less, and under 93 bpm
+  nothing. Time spent inside Zone 2 is called Zone 2 time instead. Written
+  short, `10m` is minutes and `9p` is cardio points.
 - Zone minutes come from recorded heart rate. Missing heart rate reads as
   missing, never as zero.
 - A suggested weight shows the past sets it came from.
@@ -189,6 +193,8 @@ plan stores:
 
 - `exercises.training_kind` and `exercises.looks_after`: which part of the mix
   an exercise belongs to and what it looks after.
+- `exercises.weight_step` and `exercises.weight_unit`: how far apart the weights are
+  on its equipment (`5 kg` on a metric stack) and whether they are shown in lb or kg.
 - `workout_templates.request`: the request a session was built for. Null means
   a library template; the library hides the rest.
 - `todays_workout.request` and `todays_workout.reason`: what was asked and the

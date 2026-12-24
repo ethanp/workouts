@@ -175,7 +175,7 @@ class _TodayScreenState() extends ConsumerState<TodayScreen> {
       TodayOpen() => [
         if (today.history.returnAfterGap case final gap?) WelcomeBack(gap),
         _requestField(build, RequestPrompt.firstOfTheDay),
-        ZoneTwoCard(today.history.zoneTwoPastSevenDays),
+        CardioPointsCard(today.history.cardioPointsPastSevenDays),
         _botheringEntry(today.history),
       ],
     };

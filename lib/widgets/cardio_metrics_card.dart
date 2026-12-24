@@ -3,6 +3,7 @@ import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workouts/models/heart_rate_sample.dart';
+import 'package:workouts/models/heart_rate_summary.dart';
 import 'package:workouts/models/cardio_route_point.dart';
 import 'package:workouts/models/speed_sample.dart';
 
@@ -11,6 +12,7 @@ import 'heart_rate_and_speed_chart.dart';
 class const CardioMetricsCard({
   required final List<HeartRateSample> samples,
   final List<CardioRoutePoint> routePoints = const [],
+  final double? recordedAverageBpm,
 }) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,9 +29,22 @@ class const CardioMetricsCard({
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CardioMetricsHeader(samples: samples, speedSamples: speedSamples),
-          ELayout.vSpace.md,
-          CardioMetricsTimeline(samples: samples, speedSamples: speedSamples),
+          Text(
+            speedSamples.isEmpty ? 'Heart rate' : 'Heart rate and speed',
+            style: EText.sectionTitle,
+          ),
+          ELayout.vSpace.xs,
+          CardioMetricsHeader(
+            samples: samples,
+            speedSamples: speedSamples,
+            recordedAverageBpm: recordedAverageBpm,
+          ),
+          ELayout.vSpace.sm,
+          CardioMetricsTimeline(
+            samples: samples,
+            speedSamples: speedSamples,
+            recordedAverageBpm: recordedAverageBpm,
+          ),
         ],
       ),
     );
@@ -39,42 +54,46 @@ class const CardioMetricsCard({
 class const CardioMetricsHeader({
   required final List<HeartRateSample> samples,
   required final List<SpeedSample> speedSamples,
+  final double? recordedAverageBpm,
   final bool showLatest = false,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    return Wrap(
+      spacing: ELayout.spaceMd,
+      runSpacing: ELayout.spaceXs,
       children: [
-        if (samples.isNotEmpty) ..._heartRateSection() else ..._waitingState(),
-        if (speedSamples.isNotEmpty) ...[ELayout.hSpace.md, _speedSection()],
+        samples.isEmpty ? _waitingState() : _heartRateSection(),
+        if (speedSamples.isNotEmpty) _speedSection(),
       ],
     );
   }
 
-  List<Widget> _heartRateSection() {
-    final bpmValues = samples.mapL((heartRateSample) => heartRateSample.bpm);
-    final avg = (bpmValues.reduce((a, b) => a + b) / bpmValues.length).round();
-    final max = bpmValues.reduce((a, b) => a > b ? a : b);
-
-    return [
-      CardioChartLegendDot(color: CardioChartSeries.heartRate.color),
-      ELayout.hSpace.xs,
-      Text(
-        '${showLatest ? '${bpmValues.last} bpm · ' : ''}Avg $avg · Max $max',
-        style: EText.caption.inChartFont.copyWith(color: EColors.textTertiary),
-      ),
-    ];
+  Widget _heartRateSection() {
+    final summary = HeartRateSummary(
+      samples,
+      recordedAverageBpm: recordedAverageBpm,
+    );
+    final averageAndMax = 'Avg ${summary.averageBpm} · Max ${summary.peak.bpm}';
+    return _legendEntry(
+      CardioChartSeries.heartRate,
+      showLatest
+          ? '${summary.latestBpm} bpm · $averageAndMax'
+          : '$averageAndMax bpm',
+    );
   }
 
-  List<Widget> _waitingState() => [
-    const Icon(Icons.favorite_border, color: EColors.textTertiary, size: 20),
-    ELayout.hSpace.xs,
-    Text(
-      'No heart rate data',
-      style: EText.caption.copyWith(color: EColors.textTertiary),
-    ),
-  ];
+  Widget _waitingState() => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const Icon(Icons.favorite_border, color: EColors.textTertiary, size: 20),
+      ELayout.hSpace.xs,
+      Text(
+        'No heart rate data',
+        style: EText.caption.copyWith(color: EColors.textTertiary),
+      ),
+    ],
+  );
 
   Widget _speedSection() {
     final speeds = speedSamples.mapL(
@@ -83,19 +102,23 @@ class const CardioMetricsHeader({
     final avgKmh = speeds.reduce((a, b) => a + b) / speeds.length;
     final maxKmh = speeds.reduce((a, b) => a > b ? a : b);
 
-    return Row(
-      children: [
-        CardioChartLegendDot(color: CardioChartSeries.speed.color),
-        ELayout.hSpace.xs,
-        Text(
-          'Avg ${_mphCaption(avgKmh)} · Max ${_mphCaption(maxKmh)}',
-          style: EText.caption.inChartFont.copyWith(
-            color: EColors.textTertiary,
-          ),
-        ),
-      ],
+    return _legendEntry(
+      CardioChartSeries.speed,
+      'Avg ${_mphCaption(avgKmh)} · Max ${_mphCaption(maxKmh)}',
     );
   }
+
+  Widget _legendEntry(CardioChartSeries series, String words) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      CardioChartLegendDot(color: series.color),
+      ELayout.hSpace.xs,
+      Text(
+        words,
+        style: EText.caption.inChartFont.copyWith(color: EColors.textTertiary),
+      ),
+    ],
+  );
 
   String _mphCaption(double speedKmh) =>
       '${(speedKmh * 0.621371).toStringAsFixed(1)} mph';
@@ -116,6 +139,7 @@ class const CardioChartLegendDot({required final Color color})
 class const CardioMetricsTimeline({
   required final List<HeartRateSample> samples,
   required final List<SpeedSample> speedSamples,
+  final double? recordedAverageBpm,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -124,6 +148,7 @@ class const CardioMetricsTimeline({
       child: HeartRateAndSpeedChart(
         samples: samples,
         speedSamples: speedSamples,
+        recordedAverageBpm: recordedAverageBpm,
       ),
     );
   }

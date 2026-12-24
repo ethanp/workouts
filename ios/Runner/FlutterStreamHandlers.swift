@@ -46,8 +46,18 @@ final class HeartRateStreamHandler: NSObject, FlutterStreamHandler {
 final class WatchCommandStreamHandler: NSObject, FlutterStreamHandler {
   private var eventSink: FlutterEventSink?
 
+  /// Sets marked on the watch before Flutter listened. iOS can launch the app
+  /// in the background just to receive one, and quit it before it is opened, so
+  /// they are kept on disk. Main queue only.
+  private var waitingSetMarks: [[String: Any]] {
+    get { UserDefaults.standard.array(forKey: "waitingSetMarks") as? [[String: Any]] ?? [] }
+    set { UserDefaults.standard.set(newValue, forKey: "waitingSetMarks") }
+  }
+
   func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
     self.eventSink = events
+    waitingSetMarks.forEach { events($0) }
+    waitingSetMarks = []
     return nil
   }
 
@@ -56,8 +66,16 @@ final class WatchCommandStreamHandler: NSObject, FlutterStreamHandler {
     return nil
   }
 
-  func send(command: String) {
-    eventSink?(command)
+  /// The other commands name no session, so one that waited could stop or pause
+  /// a later session. Only set marks wait.
+  func send(command: [String: Any]) {
+    DispatchQueue.main.async { [self] in
+      if let eventSink {
+        eventSink(command)
+      } else if command["command"] as? String == "markSet" {
+        waitingSetMarks.append(command)
+      }
+    }
   }
 }
 

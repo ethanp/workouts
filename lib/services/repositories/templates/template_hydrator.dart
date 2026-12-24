@@ -2,6 +2,7 @@ import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/sqlite_async.dart';
 import 'package:workouts/models/care_area.dart';
 import 'package:workouts/models/training_kind.dart';
+import 'package:workouts/models/equipment_weights.dart';
 import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/workout_block.dart';
 import 'package:workouts/models/workout_exercise.dart';
@@ -50,6 +51,10 @@ class TemplateHydrator(final SqliteConnection _powerSync) {
         muscleGroup: MuscleGroup.fromName(
           exerciseRow['muscle_group'] as String?,
         ),
+        equipmentWeights: EquipmentWeights.stored(
+          step: exerciseRow['weight_step'] as String?,
+          unit: exerciseRow['weight_unit'] as String?,
+        ),
       );
     });
     return exercises;
@@ -95,6 +100,8 @@ class TemplateHydrator(final SqliteConnection _powerSync) {
         e.training_kind as e_training_kind,
         e.looks_after as e_looks_after,
         e.muscle_group as e_muscle_group,
+        e.weight_step as e_weight_step,
+        e.weight_unit as e_weight_unit,
         wbe.prescription as wbe_prescription,
         wbe.planned_sets as wbe_planned_sets,
         wbe.setup_duration_seconds as wbe_setup_duration_seconds,

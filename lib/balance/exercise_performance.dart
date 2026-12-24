@@ -40,10 +40,6 @@ class const PerformedSet({
   }
 }
 
-extension SpacedWeightLabel on Weight {
-  String spacedLabel(WeightUnit unit) => '${inputValue(unit)} ${unit.label}';
-}
-
 /// The working sets of one exercise in one session, across all its rounds.
 /// Warmup sets are never part of it.
 class const ExercisePerformance({

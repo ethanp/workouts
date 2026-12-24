@@ -30,8 +30,6 @@ class const LiftSuggestion({
   /// One sentence on why.
   required final String why,
 }) {
-  static const _barbellStepPounds = 5.0;
-
   /// Kilogram storage makes equal weights differ in the last digits.
   static const _sameWeightKilograms = 0.05;
 
@@ -76,7 +74,8 @@ class const LiftSuggestion({
       );
       final lighter = usesFixedWeights
           ? _heaviestAtOrBelow(availableWeights, target, lastWeight)
-          : _roundedDown(target, exercise.weightUnit);
+          : exercise.equipmentWeights.step?.atOrBelow(target) ??
+                _roundedDown(target, exercise.weightUnit);
       if (lighter == null ||
           lighter.kilograms >= lastWeight.kilograms - _sameWeightKilograms) {
         return suggest(
@@ -100,7 +99,7 @@ class const LiftSuggestion({
     final heavier = usesFixedWeights
         ? _nextUp(availableWeights, lastWeight)
         : _barbell.hasMatch(gear)
-        ? Weight.pounds(lastWeight.pounds + _barbellStepPounds)
+        ? exercise.weightStep.above(lastWeight)
         : null;
     if (heavier == null) {
       return suggest(LiftChange.same, lastWeight, 'Every rep went in.');

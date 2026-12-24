@@ -10,7 +10,7 @@ enum AnswerVerdict({final String? _sentenceLabel}) {
   String get label => _sentenceLabel ?? nameAsCapitalizedWords;
 }
 
-/// One of the four answers on Progress, with its evidence on the subclass.
+/// One of the three answers on Progress, with its evidence on the subclass.
 abstract class const ProgressAnswer({
   required final AnswerVerdict verdict,
 

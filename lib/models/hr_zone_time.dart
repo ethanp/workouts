@@ -1,7 +1,7 @@
 import 'package:workouts/models/timestamped_heart_rate.dart';
 
-/// The five heart-rate zones. [effortWeight] is how many Zone 2 minutes a
-/// minute at [midpointBpm] is worth.
+/// The five heart-rate zones. [effortWeight] is how many cardio points a
+/// minute at [midpointBpm] earns.
 enum HrZone {
   zone1(lowerBpm: 93, upperBpm: 114, effortWeight: 0.5),
   zone2(lowerBpm: 115, upperBpm: 145, effortWeight: 1),
@@ -25,7 +25,7 @@ enum HrZone {
 
   double get midpointBpm => (lowerBpm + upperBpm) / 2;
 
-  /// What a minute at [bpm] is worth in Zone 2 minutes: a straight line
+  /// What a minute at [bpm] is worth in cardio points: a straight line
   /// between the midpoints of neighboring zones. Flat beyond the outermost two
   /// midpoints, and nothing below Zone 1.
   static double effortWeightAt(int bpm) {
@@ -63,9 +63,9 @@ class const HrZoneTime({
   final int zone4 = 0,
   final int zone5 = 0,
 
-  /// Zone 2 seconds this time is worth, weighed reading by reading with
+  /// The cardio points this time earned, times 60, weighed reading by reading with
   /// [HrZone.effortWeightAt]. Null when only the zone totals are known.
-  final int? exactZoneTwoEquivalentSeconds,
+  final int? exactWeightedCardioSeconds,
 }) {
   static const zero = HrZoneTime();
 
@@ -80,7 +80,7 @@ class const HrZoneTime({
     if (samples.length < 2) return HrZoneTime.zero;
 
     final zoneTotals = List.filled(HrZone.values.length, 0);
-    var zoneTwoEquivalentSeconds = 0.0;
+    var weightedCardioSeconds = 0.0;
     for (var sampleIndex = 0; sampleIndex < samples.length - 1; sampleIndex++) {
       final gapSeconds = samples[sampleIndex + 1].timestamp
           .difference(samples[sampleIndex].timestamp)
@@ -88,7 +88,7 @@ class const HrZoneTime({
           .clamp(0, maxGapSeconds);
       if (gapSeconds <= 0) continue;
       final bpm = samples[sampleIndex].bpm;
-      zoneTwoEquivalentSeconds += gapSeconds * HrZone.effortWeightAt(bpm);
+      weightedCardioSeconds += gapSeconds * HrZone.effortWeightAt(bpm);
       final zone = HrZone.forBpm(bpm);
       if (zone != null) zoneTotals[zone.index] += gapSeconds;
     }
@@ -99,7 +99,7 @@ class const HrZoneTime({
       zone3: zoneTotals[2],
       zone4: zoneTotals[3],
       zone5: zoneTotals[4],
-      exactZoneTwoEquivalentSeconds: zoneTwoEquivalentSeconds.round(),
+      exactWeightedCardioSeconds: weightedCardioSeconds.round(),
     );
   }
 
@@ -114,13 +114,13 @@ class const HrZoneTime({
     zone3: (row['${prefix}3$suffix'] as int?) ?? 0,
     zone4: (row['${prefix}4$suffix'] as int?) ?? 0,
     zone5: (row['${prefix}5$suffix'] as int?) ?? 0,
-    exactZoneTwoEquivalentSeconds: (row['${prefix}2_equivalent$suffix'] as num?)
+    exactWeightedCardioSeconds: (row['${prefix}2_equivalent$suffix'] as num?)
         ?.round(),
   );
 
-  /// SQL for [zoneTwoEquivalentSeconds] of one row of a computed-metrics table
+  /// SQL for [weightedCardioSeconds] of one row of a computed-metrics table
   /// aliased [metricsAlias], so days can be summed in the query.
-  static String zoneTwoEquivalentSecondsSql(String metricsAlias) {
+  static String weightedCardioSecondsSql(String metricsAlias) {
     final atZoneMidpoints = [
       for (final zone in HrZone.values)
         '$metricsAlias.zone${zone.index + 1}_seconds * ${zone.effortWeight}',
@@ -136,7 +136,7 @@ class const HrZoneTime({
     'zone3_seconds': zone3,
     'zone4_seconds': zone4,
     'zone5_seconds': zone5,
-    'zone2_equivalent_seconds': exactZoneTwoEquivalentSeconds,
+    'zone2_equivalent_seconds': exactWeightedCardioSeconds,
   };
 
   int get gteZone2 => zone2 + zone3 + zone4 + zone5;
@@ -144,18 +144,29 @@ class const HrZoneTime({
   int get hardAerobicSeconds => zone4 + zone5;
   int get total => zone1 + zone2 + zone3 + zone4 + zone5;
 
-  /// "Zone 2 minutes" everywhere in the app, in seconds: all recorded time,
+  /// "Cardio points" everywhere in the app, times 60: all recorded time,
   /// harder heart rates counting for more. Not the same as [zone2], the time
-  /// spent inside that zone. Without [exactZoneTwoEquivalentSeconds], each
+  /// spent inside that zone. Without [exactWeightedCardioSeconds], each
   /// zone's time counts as if it were all at the zone's midpoint.
-  double get zoneTwoEquivalentSeconds =>
-      exactZoneTwoEquivalentSeconds?.toDouble() ??
-      HrZone.values.fold(
-        0,
-        (seconds, zone) => seconds + this[zone.index] * zone.effortWeight,
-      );
+  double get weightedCardioSeconds =>
+      exactWeightedCardioSeconds?.toDouble() ?? _cardioSecondsAtZoneMidpoints;
 
-  int get zoneTwoEquivalentMinutes => (zoneTwoEquivalentSeconds / 60).round();
+  double get _cardioSecondsAtZoneMidpoints => HrZone.values.fold(
+    0,
+    (seconds, zone) => seconds + this[zone.index] * zone.effortWeight,
+  );
+
+  /// The part of [weightedCardioSeconds] earned in [zone]; the five parts add
+  /// up to it. The exact total is not recorded per zone, so it is shared out
+  /// by what each zone's time is worth at the zone's midpoint.
+  double weightedCardioSecondsIn(HrZone zone) {
+    if (this[zone.index] == 0) return 0;
+    return weightedCardioSeconds *
+        (this[zone.index] * zone.effortWeight) /
+        _cardioSecondsAtZoneMidpoints;
+  }
+
+  int get cardioPoints => (weightedCardioSeconds / 60).round();
 
   int get dominantZoneIndex {
     var dominantZoneIndex = 0;
@@ -189,11 +200,11 @@ class const HrZoneTime({
     zone3: zone3 + other.zone3,
     zone4: zone4 + other.zone4,
     zone5: zone5 + other.zone5,
-    exactZoneTwoEquivalentSeconds:
-        exactZoneTwoEquivalentSeconds == null &&
-            other.exactZoneTwoEquivalentSeconds == null
+    exactWeightedCardioSeconds:
+        exactWeightedCardioSeconds == null &&
+            other.exactWeightedCardioSeconds == null
         ? null
-        : (zoneTwoEquivalentSeconds + other.zoneTwoEquivalentSeconds).round(),
+        : (weightedCardioSeconds + other.weightedCardioSeconds).round(),
   );
 
   @override
@@ -204,7 +215,7 @@ class const HrZoneTime({
       other.zone3 == zone3 &&
       other.zone4 == zone4 &&
       other.zone5 == zone5 &&
-      other.exactZoneTwoEquivalentSeconds == exactZoneTwoEquivalentSeconds;
+      other.exactWeightedCardioSeconds == exactWeightedCardioSeconds;
 
   @override
   int get hashCode => Object.hash(
@@ -213,6 +224,6 @@ class const HrZoneTime({
     zone3,
     zone4,
     zone5,
-    exactZoneTwoEquivalentSeconds,
+    exactWeightedCardioSeconds,
   );
 }

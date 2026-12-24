@@ -1,7 +1,7 @@
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:workouts/balance/zone_two_week.dart';
+import 'package:workouts/balance/cardio_points_week.dart';
 import 'package:workouts/models/cardio_workout.dart';
 import 'package:workouts/models/heart_rate_unreadable.dart';
 import 'package:workouts/providers/health_kit_provider.dart';

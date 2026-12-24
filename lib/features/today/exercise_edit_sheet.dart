@@ -68,17 +68,18 @@ class _ExerciseEditSheetState() extends State<ExerciseEditSheet> {
           spacing: ELayout.spaceSm,
           children: [
             _heading(),
-            _numberRow('Sets', _sets, step: 1),
-            if (_before.reps != null) _numberRow('Reps', _reps, step: 1),
+            _countRow('Sets', _sets, step: 1),
+            if (_before.reps != null) _countRow('Reps', _reps, step: 1),
             if (_before.seconds != null)
-              _numberRow('Seconds', _seconds, step: 5),
+              _countRow('Seconds', _seconds, step: 5),
             if (_before.weight != null || widget.exercise.supportsAddedWeight)
               _numberRow(
                 'Weight, ${widget.exercise.weightUnit.label}',
                 _weight,
-                step: widget.exercise.weightUnit == WeightUnit.pounds ? 5 : 4,
+                onLess: () => _moveWeight(widget.exercise.weightStep.below),
+                onMore: () => _moveWeight(widget.exercise.weightStep.above),
               ),
-            _numberRow('Rest, seconds', _rest, step: 15),
+            _countRow('Rest, seconds', _rest, step: 15),
             FilledButton(onPressed: _keepNumbers, child: const Text('Done')),
             _rowActions(),
             _changeInWords(),
@@ -102,16 +103,28 @@ class _ExerciseEditSheetState() extends State<ExerciseEditSheet> {
     ],
   );
 
-  Widget _numberRow(
+  Widget _countRow(
     String label,
     TextEditingController controller, {
     required int step,
+  }) => _numberRow(
+    label,
+    controller,
+    onLess: () => _stepped(controller, -step),
+    onMore: () => _stepped(controller, step),
+  );
+
+  Widget _numberRow(
+    String label,
+    TextEditingController controller, {
+    required VoidCallback onLess,
+    required VoidCallback onMore,
   }) => Row(
     children: [
       Expanded(child: Text(label, style: EText.body.medium)),
       IconButton(
         tooltip: 'Less',
-        onPressed: () => _stepped(controller, -step),
+        onPressed: onLess,
         icon: const Icon(Icons.remove_circle_outline),
       ),
       SizedBox(
@@ -126,18 +139,22 @@ class _ExerciseEditSheetState() extends State<ExerciseEditSheet> {
       ),
       IconButton(
         tooltip: 'More',
-        onPressed: () => _stepped(controller, step),
+        onPressed: onMore,
         icon: const Icon(Icons.add_circle_outline),
       ),
     ],
   );
 
+  void _moveWeight(Weight Function(Weight from) nextWeight) {
+    final Weight from =
+        widget.exercise.weightFromInput(_weight.text) ??
+        const Weight.kilograms(0);
+    _weight.text = nextWeight(from).inputValue(widget.exercise.weightUnit);
+  }
+
   void _stepped(TextEditingController controller, int by) {
-    final next = (double.tryParse(controller.text) ?? 0) + by;
-    final kept = next < 0 ? 0.0 : next;
-    controller.text = kept == kept.roundToDouble()
-        ? '${kept.round()}'
-        : '$kept';
+    final int next = (int.tryParse(controller.text) ?? 0) + by;
+    controller.text = '${next < 0 ? 0 : next}';
   }
 
   Widget _rowActions() => Row(
@@ -216,7 +233,7 @@ class _ExerciseEditSheetState() extends State<ExerciseEditSheet> {
               _weight.text ==
                   (_before.weight?.inputValue(widget.exercise.weightUnit) ?? '')
               ? _before.weight
-              : Weight.fromInput(_weight.text, widget.exercise.weightUnit),
+              : widget.exercise.weightFromInput(_weight.text),
           restSeconds: int.tryParse(_rest.text) ?? _before.restSeconds,
         ),
       ),

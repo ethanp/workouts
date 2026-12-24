@@ -8,12 +8,13 @@ import 'package:workouts/balance/stamina_contribution.dart';
 import 'package:workouts/models/cardio_workout.dart';
 import 'package:workouts/models/hr_zone_time.dart';
 import 'package:workouts/models/same_type_workout_comparison.dart';
+import 'package:workouts/theme/cardio_points_palette.dart';
 import 'package:workouts/theme/hr_zone_palette.dart';
 
-/// Recent workouts of one type, each as tall as it was long and colored by
-/// effort. Easier time stands on the same bar as the rest because it builds
-/// stamina too. Tapping or hovering over a workout reads it out in place of the
-/// title.
+/// Recent workouts of one type, each as tall as the cardio points it earned
+/// and colored by the heart-rate zones that earned them. Above each bar stand its session
+/// minutes, then its cardio points. Tapping or hovering over a workout reads it
+/// out in place of the legend.
 class const StaminaByWorkoutChart({
   required final SameTypeWorkoutComparison comparison,
 }) extends StatefulWidget {
@@ -24,12 +25,13 @@ class const StaminaByWorkoutChart({
 class _StaminaByWorkoutChartState() extends State<StaminaByWorkoutChart> {
   static const _barsHeight = 100.0;
   static const _widestBar = 36.0;
-  static const _minutesLabelHeight = 18.0;
+  static const _numberHeight = 16.0;
+
+  /// Keeps the tail of the "p" off the bar.
+  static const _gapAboveBar = 3.0;
 
   /// Narrower than this, "12/21" would run into its neighbor.
   static const _narrowestDatedColumn = 36.0;
-  static const _harderColor = HrZonePalette.zone3;
-  static const _easierColor = HrZonePalette.zone1;
 
   late final List<StaminaContribution> _contributions = widget.comparison.peers
       .map(StaminaContribution.new)
@@ -44,8 +46,6 @@ class _StaminaByWorkoutChartState() extends State<StaminaByWorkoutChart> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _titleOrPickedWorkout(),
-      ELayout.vSpace.xs,
       LayoutBuilder(
         builder: (context, constraints) => _workoutBars(
           datesEvery:
@@ -56,43 +56,58 @@ class _StaminaByWorkoutChartState() extends State<StaminaByWorkoutChart> {
         ),
       ),
       ELayout.vSpace.sm,
-      _effortLegend(),
+      _zoneLegendOrPickedWorkout(),
     ],
   );
 
-  Widget _effortLegend() => Wrap(
+  Widget _zoneLegend() => Wrap(
     spacing: ELayout.spaceMd,
     children: [
-      _legendEntry(
-        HrZonePalette.zone2,
-        'Zone 2, about ${HrZone.zone2.lowerBpm} to '
-        '${HrZone.zone2.upperBpm} bpm',
-      ),
-      if (_contributions.any((each) => each.harderSeconds > 0))
-        _legendEntry(_harderColor, 'Harder'),
-      _legendEntry(_easierColor, 'Easier'),
+      for (final zone in HrZone.values)
+        if (_contributions.any(
+          (each) => each.workout.zoneTime.weightedCardioSecondsIn(zone) > 0,
+        ))
+          _legendEntry(
+            HrZonePalette.zoneColors[zone.index],
+            HrZonePalette.zoneNames[zone.index],
+          ),
     ],
   );
 
-  Widget _titleOrPickedWorkout() {
+  /// The legend keeps its space while a workout is read out over it, so
+  /// nothing below moves.
+  Widget _zoneLegendOrPickedWorkout() {
     final picked = _contributions
         .where((each) => each.workout.id == _pickedWorkoutId)
         .firstOrNull;
-    final typeName = widget.comparison.thisWorkout.activityType.displayName;
-    return Text(
-      picked == null
-          ? '$typeName minutes, workout by workout'
-          : '${picked.workout.startedAt.toLocal().monthDayCaption}: '
-                '${picked.caption}',
-      style: EText.body.small.copyWith(color: EColors.textPrimary),
+    return Stack(
+      children: [
+        Visibility.maintain(visible: picked == null, child: _zoneLegend()),
+        if (picked != null)
+          Text(
+            '${picked.workout.startedAt.toLocal().monthDayCaption}: '
+            '${picked.caption}',
+            style: EText.label.small.inChartFont.copyWith(
+              color: EColors.textPrimary,
+            ),
+          ),
+      ],
     );
   }
 
+  TextStyle get _sessionMinutesStyle =>
+      EText.body.tiny.inChartFont.copyWith(color: EColors.textTertiary);
+
+  TextStyle get _cardioPointsStyle => EText.body.tiny.inChartFont.copyWith(
+    color: CardioPointsPalette.count,
+    fontWeight: FontWeight.w700,
+  );
+
   Widget _workoutBars({required int datesEvery}) {
-    final longestSeconds = _contributions
-        .map((each) => each.workout.durationSeconds)
+    final mostCardioSeconds = _contributions
+        .map((each) => each.workout.zoneTime.weightedCardioSeconds)
         .max;
-    final heightPerSecond = _barsHeight / math.max(longestSeconds, 1);
+    final heightPerCardioSecond = _barsHeight / math.max(mostCardioSeconds, 1);
     final thisIndex = _contributions.indexWhere(
       (each) => _isThisWorkout(each.workout),
     );
@@ -103,7 +118,7 @@ class _StaminaByWorkoutChartState() extends State<StaminaByWorkoutChart> {
           Expanded(
             child: _workoutColumn(
               contribution,
-              heightPerSecond: heightPerSecond,
+              heightPerCardioSecond: heightPerCardioSecond,
               showsDate: (index - thisIndex) % datesEvery == 0,
             ),
           ),
@@ -113,7 +128,7 @@ class _StaminaByWorkoutChartState() extends State<StaminaByWorkoutChart> {
 
   Widget _workoutColumn(
     StaminaContribution contribution, {
-    required double heightPerSecond,
+    required double heightPerCardioSecond,
     required bool showsDate,
   }) {
     final workout = contribution.workout;
@@ -140,19 +155,32 @@ class _StaminaByWorkoutChartState() extends State<StaminaByWorkoutChart> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                height: _minutesLabelHeight + _barsHeight,
+                height: 2 * _numberHeight + _gapAboveBar + _barsHeight,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     SizedBox(
-                      height: _minutesLabelHeight,
-                      child: Text('${contribution.minutes}', style: label),
+                      height: _numberHeight,
+                      child: Text(
+                        '${contribution.minutes}m',
+                        style: _sessionMinutesStyle,
+                      ),
                     ),
+                    SizedBox(
+                      height: _numberHeight,
+                      child: Text(
+                        contribution.isEffortKnown
+                            ? '${workout.zoneTime.cardioPoints}p'
+                            : '–',
+                        style: _cardioPointsStyle,
+                      ),
+                    ),
+                    const SizedBox(height: _gapAboveBar),
                     Opacity(
                       opacity: stands ? 1 : 0.6,
                       child: _bar(
                         contribution,
-                        heightPerSecond: heightPerSecond,
+                        heightPerCardioSecond: heightPerCardioSecond,
                       ),
                     ),
                   ],
@@ -177,39 +205,30 @@ class _StaminaByWorkoutChartState() extends State<StaminaByWorkoutChart> {
     );
   }
 
-  /// An outline when the effort is unknown.
+  /// Nothing when the effort is unknown: a dash stands above instead.
   Widget _bar(
     StaminaContribution contribution, {
-    required double heightPerSecond,
+    required double heightPerCardioSecond,
   }) => Container(
-    height: contribution.workout.durationSeconds * heightPerSecond,
     constraints: const BoxConstraints(maxWidth: _widestBar),
     margin: const EdgeInsets.symmetric(horizontal: 3),
     clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
-      border: contribution.isEffortKnown
-          ? null
-          : Border.all(color: EColors.textMuted),
+    decoration: const BoxDecoration(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
     ),
-    child: contribution.isEffortKnown
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _effort(contribution.easierSeconds, _easierColor),
-              _effort(contribution.harderSeconds, _harderColor),
-              _effort(contribution.zoneTwoSeconds, HrZonePalette.zone2),
-            ],
-          )
-        : null,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final zone in HrZone.values.reversed)
+          Container(
+            height:
+                contribution.workout.zoneTime.weightedCardioSecondsIn(zone) *
+                heightPerCardioSecond,
+            color: HrZonePalette.zoneColors[zone.index],
+          ),
+      ],
+    ),
   );
-
-  Widget _effort(int seconds, Color color) => seconds <= 0
-      ? const SizedBox.shrink()
-      : Expanded(
-          flex: seconds,
-          child: ColoredBox(color: color),
-        );
 
   Widget _legendEntry(Color color, String text) => Row(
     mainAxisSize: MainAxisSize.min,

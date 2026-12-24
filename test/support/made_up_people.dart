@@ -16,7 +16,7 @@ import 'package:workouts/models/workout_exercise.dart';
 /// Wednesday noon). None of them has a today's workout.
 ///
 /// - [MadeUpPerson.a] and [MadeUpPerson.b]: 16 gym sessions in 8 weeks and 90
-///   Zone 2 minutes a week. A's squat goes 95 to 135 lb and weekly complaints
+///   cardio points a week. A's squat goes 95 to 135 lb and weekly complaints
 ///   fall from 5 to 2; B's stay at 95 lb and 5.
 /// - [MadeUpPerson.c]: trained for 8 weeks, then nothing for 10.
 /// - [MadeUpPerson.d]: two weeks of gym sessions only.

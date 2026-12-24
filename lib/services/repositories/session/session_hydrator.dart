@@ -74,6 +74,8 @@ class SessionHydrator(final SqliteQueries _powerSync) {
         e.training_kind as e_training_kind,
         e.looks_after as e_looks_after,
         e.muscle_group as e_muscle_group,
+        e.weight_step as e_weight_step,
+        e.weight_unit as e_weight_unit,
         sbe.prescription as sbe_prescription,
         sbe.planned_sets as sbe_planned_sets,
         sbe.setup_duration_seconds as sbe_setup_duration_seconds,
@@ -142,7 +144,7 @@ class SessionHydrator(final SqliteQueries _powerSync) {
           COALESCE(SUM(m.zone3_seconds), 0) AS total_zone3_seconds,
           COALESCE(SUM(m.zone4_seconds), 0) AS total_zone4_seconds,
           COALESCE(SUM(m.zone5_seconds), 0) AS total_zone5_seconds,
-          SUM(${HrZoneTime.zoneTwoEquivalentSecondsSql('m')}) AS total_zone2_equivalent_seconds,
+          SUM(${HrZoneTime.weightedCardioSecondsSql('m')}) AS total_zone2_equivalent_seconds,
           COUNT(s.id)                       AS session_count
         FROM sessions s
         LEFT JOIN session_computed_metrics m ON m.id = s.id

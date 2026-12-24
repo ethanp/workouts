@@ -4,13 +4,19 @@ import 'package:ethan_ui/ethan_ui.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/models/heart_rate_sample.dart';
+import 'package:workouts/models/heart_rate_summary.dart';
 import 'package:workouts/models/hr_zone_time.dart';
 import 'package:workouts/models/speed_sample.dart';
 import 'package:workouts/theme/hr_zone_palette.dart';
 
+import 'heart_rate_average_and_peak_marks.dart';
+
 class const HeartRateAndSpeedChart({
   required final List<HeartRateSample> samples,
   final List<SpeedSample> speedSamples = const [],
+
+  /// See [HeartRateSummary]: the stored average, when the workout has one.
+  final num? recordedAverageBpm,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -40,6 +46,10 @@ class const HeartRateAndSpeedChart({
         painter: _HeartRateAndSpeedPainter(
           samples: samples,
           speedSamples: speedSamples,
+          summary: HeartRateSummary(
+            samples,
+            recordedAverageBpm: recordedAverageBpm,
+          ),
         ),
         child: const SizedBox.expand(),
       ),
@@ -55,12 +65,12 @@ enum CardioChartSeries({required final Color color}) {
 class _HeartRateAndSpeedPainter({
   required final List<HeartRateSample> samples,
   required final List<SpeedSample> speedSamples,
+  required final HeartRateSummary summary,
 }) extends CustomPainter {
   static const _bpmAxisWidth = 38.0;
-  static const _topPadding = 8.0;
+  static const _topPadding = HeartRateAverageAndPeakMarks.heightAbovePlot;
   static const _bottomAxisHeight = 22.0;
   static const _axisLabelFontSize = 10.0;
-  static const _heartRateSmoothingWindowSize = 5;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -72,8 +82,8 @@ class _HeartRateAndSpeedPainter({
     if (heartRateScale == null) return;
 
     _paintHeartRateZonesAndElapsedTimeAxes(canvas, plot, heartRateScale);
-    _strokeSmoothedHeartRateOverElapsedTime(canvas, plot, heartRateScale);
     _strokeSpeedOverElapsedTime(canvas, plot);
+    _strokeHeartRateWithAverageAndPeak(canvas, plot, heartRateScale);
   }
 
   _TimeDomain? _resolveTimeDomain() {
@@ -280,66 +290,38 @@ class _HeartRateAndSpeedPainter({
     textPainter.paint(canvas, labelOffset);
   }
 
-  void _strokeSmoothedHeartRateOverElapsedTime(
+  /// Every sample is drawn as recorded: averaging neighbors would lower the
+  /// line's highest point below the maximum it is labeled with.
+  void _strokeHeartRateWithAverageAndPeak(
     Canvas canvas,
     _ElapsedTimePlot plot,
     _HeartRateScale heartRateScale,
   ) {
-    final heartRatePaint = Paint()
-      ..color = CardioChartSeries.heartRate.color
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke;
+    Offset pointOf(HeartRateSample sample) => Offset(
+      plot.xForTime(sample.timestamp),
+      plot.yForNormalizedValue(heartRateScale.normalize(sample.bpm)),
+    );
 
-    final heartRatePath = Path();
-    final smoothedHeartRatePoints = _smoothedHeartRatePoints();
-    for (
-      var pointIndex = 0;
-      pointIndex < smoothedHeartRatePoints.length;
-      pointIndex++
-    ) {
-      final smoothedHeartRatePoint = smoothedHeartRatePoints[pointIndex];
-      final pointX = plot.xForTime(smoothedHeartRatePoint.timestamp);
-      final pointY = plot.yForNormalizedValue(
-        heartRateScale.normalize(smoothedHeartRatePoint.bpm),
-      );
-      if (pointIndex == 0) {
-        heartRatePath.moveTo(pointX, pointY);
-      } else {
-        heartRatePath.lineTo(pointX, pointY);
-      }
-    }
-    canvas.drawPath(heartRatePath, heartRatePaint);
-  }
-
-  List<_SmoothedHeartRatePoint> _smoothedHeartRatePoints() {
-    if (samples.length <= _heartRateSmoothingWindowSize) {
-      return samples
-          .map(
-            (sample) => _SmoothedHeartRatePoint(
-              timestamp: sample.timestamp,
-              bpm: sample.bpm.toDouble(),
-            ),
-          )
-          .toList();
-    }
-
-    final halfWindow = _heartRateSmoothingWindowSize ~/ 2;
-    return List.generate(samples.length, (sampleIndex) {
-      final windowStart = math.max(0, sampleIndex - halfWindow);
-      final windowEnd = math.min(samples.length, sampleIndex + halfWindow + 1);
-      var bpmTotal = 0;
-      for (
-        var windowIndex = windowStart;
-        windowIndex < windowEnd;
-        windowIndex++
-      ) {
-        bpmTotal += samples[windowIndex].bpm;
-      }
-      return _SmoothedHeartRatePoint(
-        timestamp: samples[sampleIndex].timestamp,
-        bpm: bpmTotal / (windowEnd - windowStart),
-      );
-    });
+    final heartRateLine = samples.mapL(pointOf);
+    canvas.drawPath(
+      Path()..addPolygon(heartRateLine, false),
+      Paint()
+        ..color = CardioChartSeries.heartRate.color
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.round
+        ..style = PaintingStyle.stroke,
+    );
+    HeartRateAverageAndPeakMarks(
+      plotArea: Rect.fromLTRB(plot.left, plot.top, plot.right, plot.bottom),
+      heartRateLine: heartRateLine,
+      peak: pointOf(summary.peak),
+      peakBpm: summary.peak.bpm,
+      averageY: plot.yForNormalizedValue(
+        heartRateScale.normalize(summary.averageBpm),
+      ),
+      averageBpm: summary.averageBpm,
+      color: CardioChartSeries.heartRate.color,
+    ).paint(canvas);
   }
 
   void _strokeSpeedOverElapsedTime(Canvas canvas, _ElapsedTimePlot plot) {
@@ -380,7 +362,8 @@ class _HeartRateAndSpeedPainter({
   @override
   bool shouldRepaint(covariant _HeartRateAndSpeedPainter oldDelegate) {
     return oldDelegate.samples != samples ||
-        oldDelegate.speedSamples != speedSamples;
+        oldDelegate.speedSamples != speedSamples ||
+        oldDelegate.summary.averageBpm != summary.averageBpm;
   }
 }
 
@@ -530,11 +513,6 @@ class const _HeartRateScale({
 class const _VisibleHeartRateZoneBand({
   required final int lowerBpm,
   required final int upperBpm,
-});
-
-class const _SmoothedHeartRatePoint({
-  required final DateTime timestamp,
-  required final double bpm,
 });
 
 class const _TimeDomain({

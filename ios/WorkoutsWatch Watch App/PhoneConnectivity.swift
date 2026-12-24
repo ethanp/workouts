@@ -6,6 +6,7 @@
 import Combine
 import Foundation
 import WatchConnectivity
+import WatchKit
 
 /// Handles communication with the iPhone app via WatchConnectivity.
 final class PhoneConnectivity: NSObject, ObservableObject {
@@ -23,6 +24,16 @@ final class PhoneConnectivity: NSObject, ObservableObject {
     /// said something about that one.
     var activeSession: SessionFromPhone? {
         latestSession?.sessionId == activeSessionId ? latestSession : nil
+    }
+
+    /// A set completed or undone here that the phone has not recorded yet.
+    @Published private(set) var unconfirmedMark: SetMark?
+
+    struct SetMark: Equatable {
+        let set: SessionFromPhone.SetReference
+        /// False when the set was undone.
+        let isDone: Bool
+        let markedAt: Date
     }
 
     private override init() {
@@ -85,6 +96,44 @@ final class PhoneConnectivity: NSObject, ObservableObject {
         }
     }
 
+    /// Asks the phone to log the set, or to remove its log. The page changes only
+    /// once the phone answers with the new session. A mark made out of reach is
+    /// queued by the system and arrives later; the phone ignores repeats.
+    func markSet(_ set: SessionFromPhone.SetReference, isDone: Bool) {
+        guard let sessionId = activeSessionId else { return }
+        let mark = SetMark(set: set, isDone: isDone, markedAt: .now)
+        unconfirmedMark = mark
+        let message: [String: Any] = [
+            "command": "markSet",
+            "sessionId": sessionId,
+            "blockId": set.blockId,
+            "exerciseId": set.exerciseId,
+            "setIndex": set.setIndex,
+            "isDone": isDone,
+            "markedAt": mark.markedAt.timeIntervalSince1970
+        ]
+        let session = WCSession.default
+        guard canSendMessages(on: session) else {
+            session.transferUserInfo(message)
+            return
+        }
+        session.sendMessage(message, replyHandler: nil) { error in
+            print("Queued a set mark: \(error.localizedDescription)")
+            session.transferUserInfo(message)
+        }
+        giveUpOnUnconfirmedMarkAfterDelay()
+    }
+
+    /// The phone answers within a second or so. If it does not, or ignored the
+    /// mark, let the user try again instead of waiting forever.
+    private func giveUpOnUnconfirmedMarkAfterDelay() {
+        guard let waitingFor = unconfirmedMark else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+            guard self.isConnected, self.unconfirmedMark == waitingFor else { return }
+            self.unconfirmedMark = nil
+        }
+    }
+
     /// Send buffered samples (e.g., after reconnect).
     func sendBufferedSamples(_ samples: [[String: Any]]) {
         let session = WCSession.default
@@ -106,6 +155,7 @@ extension PhoneConnectivity: WCSessionDelegate {
     func sessionReachabilityDidChange(_ session: WCSession) {
         DispatchQueue.main.async {
             self.isConnected = session.isReachable
+            if self.isConnected { self.giveUpOnUnconfirmedMarkAfterDelay() }
         }
     }
 
@@ -121,12 +171,17 @@ extension PhoneConnectivity: WCSessionDelegate {
         let previousPausedAt = activeSession?.pausedAt
         guard let json = message["session"] as? String else {
             latestSession = nil
+            unconfirmedMark = nil
             return
         }
         do {
             latestSession = try JSONDecoder().decode(SessionFromPhone.self, from: Data(json.utf8))
         } catch {
             print("Failed to read the session from the phone: \(error)")
+        }
+        if let mark = unconfirmedMark, activeSession?.isLogged(mark.set) == mark.isDone {
+            unconfirmedMark = nil
+            WKInterfaceDevice.current().play(mark.isDone ? .success : .click)
         }
         // Only a change counts: a session sent before the phone heard about a
         // pause made here still says running, and must not undo that pause.

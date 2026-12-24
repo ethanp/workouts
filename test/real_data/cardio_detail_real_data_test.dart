@@ -66,8 +66,14 @@ void main() {
               .overrideWith((ref) => Stream.value(const [])),
         ],
         body: (rendered) async {
-          expect(find.byType(StaminaByWorkoutChart), findsOneWidget);
           await rendered.capture('real_${type.name}');
+          await tester.scrollUntilVisible(
+            find.byType(StaminaByWorkoutChart),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await rendered.settle();
+          await rendered.capture('real_${type.name}_compare_recent');
         },
       );
     }, skip: isNotExported);

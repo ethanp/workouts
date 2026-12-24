@@ -20,13 +20,11 @@ class const CardioPrimaryWorkMetric({
 class const CardioSessionVerdict({
   required final CardioAerobicJob aerobicJob,
   required final CardioPrimaryWorkMetric primaryWork,
-  required final int dominantZoneIndex,
 }) {
   factory fromWorkout(CardioWorkout workout) {
     return CardioSessionVerdict(
       aerobicJob: _aerobicJob(workout.zoneTime),
       primaryWork: _primaryWork(workout),
-      dominantZoneIndex: workout.zoneTime.dominantZoneIndex,
     );
   }
 

@@ -1,7 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:workouts/balance/exercise_performance.dart';
 import 'package:workouts/balance/lift_suggestion.dart';
 import 'package:workouts/balance/training_history.dart';
 import 'package:workouts/features/active_session/active_session_provider.dart';

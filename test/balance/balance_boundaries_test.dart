@@ -3,7 +3,6 @@ import 'package:workouts/balance/lift_suggestion.dart';
 import 'package:workouts/balance/progress_answer.dart';
 import 'package:workouts/balance/training_history.dart';
 import 'package:workouts/models/body_check_in.dart';
-import 'package:workouts/models/cardio_type.dart';
 import 'package:workouts/models/fitness_goal.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/training_kind.dart';
@@ -28,8 +27,7 @@ void main() {
     expect(history.mix.mostDueFirst, hasLength(TrainingKind.values.length));
     expect(history.mix.mostDue(), TrainingKind.gymStrength);
     expect(history.mix.mostDue(canBeDone: (kind) => false), isNull);
-    expect(history.zoneTwoPastSevenDays.minutes, 0);
-    expect(history.stamina.weeks, isEmpty);
+    expect(history.cardioPointsPastSevenDays.points, 0);
     expect(history.hasSoreAnkle, isFalse);
   });
 
@@ -288,8 +286,8 @@ void main() {
       cardioWorkouts: [MadeUpPerson.cardio(daysAgo: 1, zoneTwoMinutes: null)],
     ).history;
 
-    expect(history.zoneTwoPastSevenDays.minutes, isNull);
-    expect(history.zoneTwoPastSevenDays.workoutsMissingHeartRate, 1);
+    expect(history.cardioPointsPastSevenDays.points, isNull);
+    expect(history.cardioPointsPastSevenDays.workoutsMissingHeartRate, 1);
   });
 
   test('the past 7 days are today and the 6 before it', () {
@@ -301,57 +299,7 @@ void main() {
       ],
     ).history;
 
-    expect(history.zoneTwoPastSevenDays.minutes, 30);
-  });
-
-  test('missing heart rate cannot make Stamina read worse', () {
-    final history = MadeUpPerson(
-      cardioWorkouts: [
-        for (var weeksBack = 1; weeksBack <= 8; weeksBack++) ...[
-          MadeUpPerson.cardio(daysAgo: 7 * weeksBack + 2, zoneTwoMinutes: 40),
-          if (weeksBack <= 4)
-            MadeUpPerson.cardio(
-              daysAgo: 7 * weeksBack + 1,
-              zoneTwoMinutes: null,
-            )
-          else
-            MadeUpPerson.cardio(daysAgo: 7 * weeksBack + 1, zoneTwoMinutes: 40),
-        ],
-      ],
-    ).history;
-
-    expect(history.stamina.verdict, AnswerVerdict.notEnoughYet);
-  });
-
-  test('a week with no cardio counts as zero once cardio has started', () {
-    final history = MadeUpPerson(
-      cardioWorkouts: [
-        for (var weeksBack = 4; weeksBack <= 8; weeksBack++)
-          MadeUpPerson.cardio(daysAgo: 7 * weeksBack + 2, zoneTwoMinutes: 60),
-      ],
-    ).history;
-
-    expect(history.stamina.weeklyMinutesInLastFourWeeks, 15);
-    expect(history.stamina.verdict, AnswerVerdict.worse);
-  });
-
-  test('running ease comes only from runs', () {
-    StaminaEase easeFor(CardioType type) => StaminaEase(
-      MadeUpPerson(
-        cardioWorkouts: [
-          for (final daysAgo in [1, 8, 15, 30, 37, 44])
-            MadeUpPerson.cardio(
-              daysAgo: daysAgo,
-              zoneTwoMinutes: 30,
-              type: type,
-              metersPerHeartbeat: daysAgo < 28 ? 1.3 : 1.1,
-            ),
-        ],
-      ).history,
-    );
-
-    expect(easeFor(CardioType.outdoorRun).verdict, AnswerVerdict.better);
-    expect(easeFor(CardioType.indoorCycle).points, 0);
+    expect(history.cardioPointsPastSevenDays.points, 30);
   });
 
   test('a sore ankle lasts until a check-in without one', () {
@@ -425,9 +373,4 @@ void main() {
     expect(historyOf([before, same]).improvementsIn(same), isEmpty);
     expect(historyOf([same]).improvementsIn(same), isEmpty);
   });
-}
-
-class StaminaEase(final TrainingHistory history) {
-  AnswerVerdict get verdict => history.stamina.runEaseVerdict;
-  int get points => history.stamina.runEase.length;
 }

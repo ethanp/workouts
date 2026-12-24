@@ -28,7 +28,7 @@ class CardioMetricsStore(final SqliteQueries _powerSync) {
     AND (m.id IS NULL OR m.hr_sample_count IS NULL)
   ''';
 
-  /// Zone totals are stored, but not the Zone 2 minutes of each reading.
+  /// Zone totals are stored, but not the cardio points of each reading.
   static String get workoutsWeighedByZoneTotalsWhere =>
       '''
     $workoutsSinceFirstDayWhere

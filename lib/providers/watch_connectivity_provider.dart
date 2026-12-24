@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:workouts/services/watch_command.dart';
 import 'package:workouts/services/watch_connectivity_bridge.dart';
 
 const _watchBridge = WatchConnectivityBridge();
@@ -22,6 +23,6 @@ final watchConnectionStatusProvider = StreamProvider<bool>((ref) {
   return connectionStatusController.stream;
 });
 
-final watchCommandStreamProvider = StreamProvider<String>((ref) {
+final watchCommandStreamProvider = StreamProvider<WatchCommand>((ref) {
   return _watchBridge.commandStream();
 });

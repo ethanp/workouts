@@ -7,6 +7,7 @@ import 'package:workouts/agent_api/agent_api_exercise_routes.dart';
 import 'package:workouts/agent_api/agent_api_template_routes.dart';
 import 'package:workouts/agent_api/real_home_directory.dart';
 import 'package:workouts/app/workouts_home.dart';
+import 'package:workouts/features/active_session/exercise/rest_after_set_provider.dart';
 import 'package:workouts/features/active_session/watch/session_to_watch_provider.dart';
 import 'package:workouts/services/backend/workouts_sync_hooks.dart';
 import 'package:workouts/services/notifications/timer_notification_service_provider.dart';
@@ -56,6 +57,7 @@ void main() {
       // Not watched from a widget: Riverpod pauses a widget's providers while
       // another screen covers it, and the Watch would miss a pause until then.
       container.listen(sessionToWatchProvider, (_, _) {});
+      container.listen(restAfterSetProvider, (_, _) {});
     },
   ).launch();
 }

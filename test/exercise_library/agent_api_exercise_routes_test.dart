@@ -9,6 +9,7 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 import 'package:workouts/agent_api/agent_api_exercise_routes.dart';
 import 'package:workouts/providers/exercise_cues_provider.dart';
+import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/services/powersync/powersync_schema.dart';
 import 'package:workouts/services/repositories/library_exercise_store.dart';
 import 'package:workouts/services/repositories/templates/template_repository_powersync.dart';
@@ -114,6 +115,40 @@ void main() {
         'muscleGroup': 'shoulders',
       }..remove('cues'),
     );
+  });
+
+  test('the weight step is kept by other edits and saves, and can be '
+      'cleared', () async {
+    await add([press]);
+    await edit('Made-up Press', {'weightStep': '5 kg', 'weightUnit': 'lb'});
+    await edit('Made-up Press', {'equipment': 'Cable stack'});
+    await database.writeTransaction(
+      (transaction) => LibraryExerciseStore.saveInTransaction(
+        transaction,
+        const WorkoutExercise(
+          id: '',
+          name: 'Made-up Press',
+          modality: ExerciseModality.reps,
+          prescription: '',
+        ),
+        now: '2026-01-01T00:00:00Z',
+      ),
+    );
+    final listed = (await send('GET')).single;
+    expect(listed, containsPair('weightStep', '5 kg'));
+    expect(listed, containsPair('weightUnit', 'lb'));
+
+    for (final Map<String, Object?> rejected in [
+      {'weightStep': '5'},
+      {'weightStep': '0 kg'},
+      {'weightUnit': 'stone'},
+    ]) {
+      await expectLater(edit('Made-up Press', rejected), throwsArgumentError);
+    }
+    await edit('Made-up Press', {'weightStep': null, 'weightUnit': null});
+    final row = await database.get('SELECT * FROM exercises');
+    expect(row['weight_step'], isNull);
+    expect(row['weight_unit'], isNull);
   });
 
   test('an unclassified exercise can be classified', () async {

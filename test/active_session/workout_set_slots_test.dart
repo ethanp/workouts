@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:workouts/features/active_session/exercise/active_timer_store.dart';
 import 'package:workouts/features/active_session/exercise/exercise_card_content.dart';
 import 'package:workouts/features/active_session/exercise/exercise_set_plan_context.dart';
+import 'package:workouts/features/active_session/exercise/log_set_button.dart';
 import 'package:workouts/features/active_session/exercise/set_log_input.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/workout_block.dart';
@@ -30,24 +31,24 @@ const _block = SessionBlock(
 );
 
 void main() {
-  testWidgets('planned sides and extra sets log without shifting the card', (
+  testWidgets('logging sides and extra sets keeps the card its size', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     const first = 'Set 1 · Side 1 · Working';
-    const second = 'Set 1 · Side 2 · Working';
+    final Finder logButton = find.byType(LogSetButton);
 
     await tester.pumpWidget(_workout([]));
     final double belowCard = tester
         .getTopLeft(find.text('Following exercise'))
         .dy;
     final double firstSlot = tester.getTopLeft(find.text(first)).dy;
-    final double secondSlot = tester.getTopLeft(find.text(second)).dy;
     expect(find.byTooltip('Next'), findsOneWidget);
     expect(find.byTooltip('Logged'), findsNothing);
-    _expectFullText(tester, 'Planned 5 reps');
+    _expectFullText(tester, 'Log side 1, 5 reps');
+    late double afterLastPlannedSet;
 
     for (var logged = 1; logged <= 3; logged++) {
       await tester.pumpWidget(
@@ -63,15 +64,18 @@ void main() {
         ]),
       );
       expect(tester.getTopLeft(find.text(first)).dy, firstSlot);
-      expect(tester.getTopLeft(find.text(second)).dy, secondSlot);
       expect(tester.getTopLeft(find.text('Following exercise')).dy, belowCard);
+      final double logButtonTop = tester.getTopLeft(logButton).dy;
       if (logged == 1) {
-        _expectFullText(tester, 'Current set · Side 2 of 2');
+        _expectFullText(tester, 'Log side 2, 5 reps');
+        afterLastPlannedSet = logButtonTop;
       }
+      expect(logButtonTop, afterLastPlannedSet);
+      expect(find.text('Undo'), findsOneWidget);
     }
 
     expect(find.byTooltip('Logged'), findsNWidgets(2));
-    expect(find.text('Extra set · Side 2 of 2'), findsOneWidget);
+    expect(find.text('Log extra set, side 2, 5 reps'), findsOneWidget);
     await tester.tap(find.text('1 extra'));
     await tester.pumpAndSettle();
     expect(find.text('Extra 1 · Side 1'), findsOneWidget);

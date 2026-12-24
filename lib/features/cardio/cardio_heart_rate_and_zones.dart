@@ -39,6 +39,7 @@ class const CardioHeartRateAndZones({
                 ),
               ),
               routePoints: routePoints,
+              recordedAverageBpm: workout.averageHeartRateBpm,
             ),
             ELayout.vSpace.md,
             WorkoutPolarizationCard(samples: cardioHeartRateSamples),

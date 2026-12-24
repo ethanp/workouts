@@ -1,21 +1,27 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart'
     show ProviderSubscription;
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:workouts/features/active_session/exercise/active_timer_store_provider.dart';
+import 'package:workouts/features/active_session/exercise/exercise_set_plan_context.dart';
+import 'package:workouts/features/active_session/exercise/set_log_input.dart';
 import 'package:workouts/services/notifications/timer_notification_service_provider.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:uuid/uuid.dart';
+import 'package:workouts/models/equipment_weights.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/weight.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/providers/health_kit_provider.dart';
 import 'package:workouts/features/history/history_provider.dart';
 import 'package:workouts/providers/watch_connectivity_provider.dart';
+import 'package:workouts/services/repositories/library_exercise_store.dart';
 import 'package:workouts/services/repositories/session/session_repository_powersync.dart';
+import 'package:workouts/services/watch_command.dart';
 import 'package:workouts/services/watch_connectivity_bridge.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 
@@ -27,17 +33,26 @@ const _watchBridge = WatchConnectivityBridge();
 
 @riverpod
 class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
+  /// Done when every set marked on the Watch so far has been applied. Each
+  /// waits for the one before, whose result it is checked against.
+  Future<void> _setMarksApplied = Future.value();
+  DateTime? _latestSetMarkedAt;
+
   @override
   Future<Session?> build() async {
     ref.listen(watchCommandStreamProvider, (_, next) {
-      if (state.value == null) return;
       switch (next.value) {
-        case 'workoutStopped':
+        case WorkoutStoppedOnWatch():
           complete();
-        case 'workoutPaused':
+        case WorkoutPausedOnWatch():
           pause();
-        case 'workoutResumed':
+        case WorkoutResumedOnWatch():
           resume();
+        case final SetMarkedOnWatch mark:
+          _setMarksApplied = _setMarksApplied.then(
+            (_) => _applySetMarkFromWatch(mark),
+          );
+        case null:
       }
     });
     _followActiveSession();
@@ -163,6 +178,53 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
     );
   }
 
+  /// Logs the values the Watch showed for the set, or removes that log. Does
+  /// nothing unless the set is still the next one to log, or the last one
+  /// logged, so a mark that arrives twice or late changes nothing.
+  Future<void> _applySetMarkFromWatch(SetMarkedOnWatch mark) async {
+    final DateTime? latestMarkedAt = _latestSetMarkedAt;
+    if (latestMarkedAt != null && !mark.markedAt.isAfter(latestMarkedAt)) {
+      return;
+    }
+    _latestSetMarkedAt = mark.markedAt;
+    try {
+      // A mark made while this app was not running arrives before the session.
+      final Session? session = await future;
+      if (!ref.mounted || session?.id != mark.sessionId) return;
+      final SessionBlock? block = session!.blocks.firstWhereOrNull(
+        (block) => block.id == mark.blockId,
+      );
+      final WorkoutExercise? exercise = block?.exercises.firstWhereOrNull(
+        (exercise) => exercise.id == mark.exerciseId,
+      );
+      if (block == null || exercise == null) return;
+      final plan = ExerciseSetPlanContext(block: block, exercise: exercise);
+      if (!mark.isDone) {
+        if (plan.loggedSetCount != mark.setIndex + 1) return;
+        await unlogSet(block: block, exercise: exercise);
+        return;
+      }
+      if (plan.loggedSetCount != mark.setIndex) return;
+      final SetLogInput shownOnWatch = plan.defaultSetLogInput;
+      await logSet(
+        block: block,
+        exercise: exercise,
+        weight: shownOnWatch.weight,
+        reps: shownOnWatch.reps,
+        duration: shownOnWatch.duration,
+        unitRemaining: shownOnWatch.unitRemaining,
+        doneAt: mark.markedAt,
+      );
+    } catch (error, stackTrace) {
+      _log.error(
+        'Could not apply a set marked on the Watch',
+        error,
+        stackTrace,
+      );
+    }
+  }
+
+  /// [doneAt] is now unless given.
   Future<void> logSet({
     required SessionBlock block,
     required WorkoutExercise exercise,
@@ -170,6 +232,7 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
     int? reps,
     Duration? duration,
     int? unitRemaining,
+    DateTime? doneAt,
   }) async {
     final activeSession = state.value;
     if (activeSession == null) {
@@ -187,6 +250,7 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
       reps: reps,
       duration: duration,
       unitRemaining: unitRemaining,
+      loggedAt: doneAt ?? DateTime.now(),
     );
     final repository = ref.read(sessionRepositoryPowerSyncProvider);
     await repository.logSet(session: activeSession, setLog: sessionSetLog);
@@ -208,6 +272,21 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
       exercise: exercise,
     );
     await _refreshSetProgress(repository, activeSession.id);
+  }
+
+  /// Saves how [exercise] is loaded for every workout that uses it, and shows
+  /// it in this session at once.
+  Future<void> setEquipmentWeights(
+    WorkoutExercise exercise,
+    EquipmentWeights equipmentWeights,
+  ) async {
+    final String? sessionId = state.value?.id;
+    if (sessionId == null) throw StateError('No active session');
+    final repository = ref.read(sessionRepositoryPowerSyncProvider);
+    final database = await ref.read(powerSyncDatabaseProvider.future);
+    await LibraryExerciseStore(database)
+        .setEquipmentWeights(exercise.id, equipmentWeights);
+    await _refreshSetProgress(repository, sessionId);
   }
 
   Future<void> _refreshSetProgress(

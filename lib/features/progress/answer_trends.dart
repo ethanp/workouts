@@ -3,7 +3,6 @@ import 'package:ethan_ui/ethan_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/balance/comfort_answer.dart';
 import 'package:workouts/balance/training_history.dart';
-import 'package:workouts/balance/zone_two_week.dart';
 import 'package:workouts/features/progress/answer_sparkline.dart';
 import 'package:workouts/features/progress/strength_value_scale.dart';
 import 'package:workouts/models/body_check_in.dart';
@@ -76,27 +75,6 @@ class const AnswerTrends(final TrainingHistory _history) {
           : lately == null
           ? '${move.name} best set, 4 weeks before: $before'
           : '${move.name} best set by month: $before → $lately',
-    );
-  }
-
-  /// Finished weeks only: a week still under way would read as a drop.
-  AnswerTrend? stamina() {
-    final currentWeek = TrainingHistory.weekStartOf(_history.now);
-    final weeks = _history.stamina.weeks
-        .where((week) => week.weekStart != currentWeek)
-        .toList();
-    // Eight empty bars say nothing the sentence does not.
-    if (weeks.every((week) => week.minutes == 0)) return null;
-    final missingNote = weeks.any((week) => week.minutes == null)
-        ? ' · ?: no heart rate'
-        : '';
-    return AnswerTrend(
-      sparkline: AnswerSparkline.bars(
-        weeks.map((week) => week.minutes?.toDouble()).toList(),
-        goal: ZoneTwoWeek.goalMinutes.toDouble(),
-      ),
-      caption:
-          'Zone 2 by week · dashes: ${ZoneTwoWeek.goalMinutes} min$missingNote',
     );
   }
 

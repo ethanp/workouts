@@ -1,3 +1,4 @@
+import 'package:workouts/models/equipment_weights.dart';
 import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/care_area.dart';
 import 'package:workouts/models/exercise_set_metrics.dart';
@@ -115,6 +116,10 @@ WorkoutExercise _exerciseFromJoinRow({
     isUnilateral: _boolFromInt(row[_prefixed(exercisePrefix, 'is_unilateral')]),
     muscleGroup: MuscleGroup.fromName(
       row[_prefixed(exercisePrefix, 'muscle_group')] as String?,
+    ),
+    equipmentWeights: EquipmentWeights.stored(
+      step: row[_prefixed(exercisePrefix, 'weight_step')] as String?,
+      unit: row[_prefixed(exercisePrefix, 'weight_unit')] as String?,
     ),
     setupDuration: _durationFromSeconds(
       row[_prefixed(linkPrefix, 'setup_duration_seconds')],

@@ -111,7 +111,7 @@ class CardioRepositoryPowerSync(final SqliteQueries _powerSync) {
           COALESCE(SUM(m.zone3_seconds), 0) AS total_zone3_seconds,
           COALESCE(SUM(m.zone4_seconds), 0) AS total_zone4_seconds,
           COALESCE(SUM(m.zone5_seconds), 0) AS total_zone5_seconds,
-          SUM(${HrZoneTime.zoneTwoEquivalentSecondsSql('m')}) AS total_zone2_equivalent_seconds,
+          SUM(${HrZoneTime.weightedCardioSecondsSql('m')}) AS total_zone2_equivalent_seconds,
           MAX(COALESCE(m.has_hr_samples, 0)) AS has_hr_data,
           COUNT(w.id)                       AS workout_count
         FROM cardio_workouts w
@@ -253,10 +253,10 @@ class CardioRepositoryPowerSync(final SqliteQueries _powerSync) {
   }
 
   /// Reads heart rate again for workouts whose zone totals were stored before
-  /// [HrZoneTime.exactZoneTwoEquivalentSeconds] was. Reads that fail, come back
+  /// [HrZoneTime.exactWeightedCardioSeconds] was. Reads that fail, come back
   /// empty or are less complete than the stored one change nothing, so those
   /// workouts keep counting by their zone totals.
-  Future<void> weighZoneTwoMinutesByExactHeartRate(
+  Future<void> weighCardioPointsByExactHeartRate(
     HealthKitBridge healthKit,
   ) async {
     final workoutRows = await _powerSync.execute('''
