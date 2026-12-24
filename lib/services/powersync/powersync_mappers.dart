@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:workouts/models/equipment_weights.dart';
 import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/care_area.dart';
 import 'package:workouts/models/exercise_set_metrics.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/training_kind.dart';
+import 'package:workouts/models/uncounted_stretch.dart';
 import 'package:workouts/models/weight.dart';
 import 'package:workouts/models/workout_block.dart';
 import 'package:workouts/models/workout_exercise.dart';
@@ -254,6 +257,13 @@ SessionBlock sessionBlockFromRow(
   );
 }
 
+/// Reads `sessions.uncounted_stretches`, a JSON array; NULL holds none.
+List<UncountedStretch> uncountedStretchesFromColumn(Object? column) => [
+  if (column is String)
+    for (final stretch in jsonDecode(column) as List<dynamic>)
+      UncountedStretch.fromJson(stretch as Map<String, dynamic>),
+];
+
 /// Map normalized sessions row to Session model.
 Session sessionFromRow(
   Map<String, dynamic> sessionRow,
@@ -278,6 +288,9 @@ Session sessionFromRow(
     pausedAt: pausedAt,
     totalPausedDuration: Duration(
       seconds: sessionRow['total_paused_duration_seconds'] as int? ?? 0,
+    ),
+    uncountedStretches: uncountedStretchesFromColumn(
+      sessionRow['uncounted_stretches'],
     ),
     updatedAt: _nullableLocalDateTimeFromRow(sessionRow['updated_at']),
   );

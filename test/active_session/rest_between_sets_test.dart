@@ -15,7 +15,6 @@ import 'package:workouts/features/active_session/exercise_timer_panel.dart';
 import 'package:workouts/features/active_session/session_resume_screen.dart';
 import 'package:workouts/models/equipment_weights.dart';
 import 'package:workouts/models/exercise_set_metrics.dart';
-import 'package:workouts/models/heart_rate_sample.dart';
 import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/training_kind.dart';
@@ -118,7 +117,7 @@ void main() {
       timerNotificationServiceProvider.overrideWithValue(
         TimerNotificationService(),
       ),
-      heartRateTimelineProvider.overrideWith(_NoHeartRate.new),
+      watchHeartRateRecordingProvider.overrideWith((ref) {}),
       heartRateSamplesStreamProvider('session')
           .overrideWith((ref) => Stream.value(const [])),
       watchConnectionStatusProvider.overrideWith((ref) => Stream.value(false)),
@@ -412,9 +411,4 @@ class _SessionInProgress(
       state.value!.copyWith(blocks: [_block(changed, _setsLoggedAgo)]),
     );
   }
-}
-
-class _NoHeartRate() extends HeartRateTimelineNotifier {
-  @override
-  List<HeartRateSample> build() => const [];
 }

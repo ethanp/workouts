@@ -9,8 +9,8 @@ class const WatchConnectionIndicator({required final bool isConnected})
     final background = isConnected
         ? EColors.success.withValues(alpha: 0.15)
         : EColors.surface;
-    final icon = isConnected ? Icons.check_circle : Icons.warning;
-    final label = isConnected ? 'Watch connected' : 'Watch offline';
+    final icon = isConnected ? Icons.watch : Icons.watch_off;
+    final label = isConnected ? 'Connected' : 'Offline';
 
     return Container(
       padding: const EdgeInsets.symmetric(

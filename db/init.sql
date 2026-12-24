@@ -129,6 +129,7 @@ CREATE TABLE sessions (
     notes TEXT,
     paused_at TIMESTAMPTZ,
     total_paused_duration_seconds INTEGER NOT NULL DEFAULT 0,
+    uncounted_stretches TEXT, -- JSON array of finished pauses and cut time
     average_heart_rate INTEGER,
     max_heart_rate INTEGER,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()

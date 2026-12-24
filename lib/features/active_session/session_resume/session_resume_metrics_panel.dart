@@ -11,6 +11,7 @@ class const SessionResumeMetricsPanel({
   required final bool? watchConnected,
   required final VoidCallback onTogglePause,
   required final VoidCallback onAddNote,
+  required final VoidCallback onClockCutRequested,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
@@ -21,10 +22,13 @@ class const SessionResumeMetricsPanel({
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (watchConnected == true || heartRateSamples.isNotEmpty) ...[
-          MinimizableHeartRateCard(samples: heartRateSamples),
+        if (watchConnected != null || heartRateSamples.isNotEmpty) ...[
+          MinimizableHeartRateCard(
+            samples: heartRateSamples,
+            watchConnected: watchConnected,
+          ),
           ELayout.vSpace.sm,
-        ] else if (watchConnected == null) ...[
+        ] else ...[
           Text(
             'For Apple Watch heart rate, open this workout in History → List on your iPhone.',
             style: EText.caption.copyWith(color: EColors.textTertiary),
@@ -33,8 +37,8 @@ class const SessionResumeMetricsPanel({
         ],
         SessionResumeActionRow(
           isPaused: session.isPaused,
-          watchConnected: watchConnected,
           onTogglePause: onTogglePause,
+          onClockCutRequested: onClockCutRequested,
           onAddNote: onAddNote,
         ),
       ],

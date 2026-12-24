@@ -149,7 +149,7 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
 
   void _invalidateSessionStreamsIfMounted() {
     if (ref.mounted) {
-      ref.invalidate(heartRateTimelineProvider);
+      ref.invalidate(watchHeartRateRecordingProvider);
       ref.invalidate(sessionHistoryProvider);
     }
   }
@@ -159,7 +159,7 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
     final session = await repository.startSession(templateId);
     if (ref.mounted) {
       state = AsyncValue.data(session);
-      ref.invalidate(heartRateTimelineProvider);
+      ref.invalidate(watchHeartRateRecordingProvider);
       ref.read(sessionUIVisibilityProvider.notifier).show();
       _sendWatchCommand(
         () => _watchBridge.startWatchWorkout(sessionId: session.id),
@@ -347,6 +347,16 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
     state = AsyncValue.data(
       await repository.fetchSessionById(activeSession.id),
     );
+  }
+
+  /// Cuts the last [length] from the session clock and its heart rate; see
+  /// `SessionRepositoryPowerSync.cutFromClock`.
+  Future<void> cutFromClock(Duration length) async {
+    final activeSession = state.value;
+    if (activeSession == null || activeSession.isComplete) return;
+    final repository = ref.read(sessionRepositoryPowerSyncProvider);
+    await repository.cutFromClock(activeSession, length);
+    await _refreshSetProgress(repository, activeSession.id);
   }
 
   Future<void> discard() async {

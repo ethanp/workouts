@@ -76,6 +76,7 @@ void main() {
                     watchConnected: null,
                     onTogglePause: () {},
                     onAddNote: () {},
+                    onClockCutRequested: () {},
                   ),
                 ),
               ),

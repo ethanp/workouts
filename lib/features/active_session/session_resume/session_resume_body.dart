@@ -15,6 +15,7 @@ import 'package:workouts/features/active_session/session_resume/block_navigation
 import 'package:workouts/features/active_session/session_resume/keyboard_enter_accessory.dart';
 import 'package:workouts/features/active_session/session_resume/session_ending_screen.dart';
 import 'package:workouts/features/active_session/session_resume/session_finish_sheet.dart';
+import 'package:workouts/features/active_session/session_resume/session_resume_action_row.dart';
 import 'package:workouts/features/active_session/session_resume/session_resume_metrics_panel.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/providers/health_kit_provider.dart';
@@ -90,10 +91,9 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
     final Session? activeSession = ref.watch(activeSessionProvider).value;
     final Session session = activeSession ?? widget.session;
     final bool usesPairedWatch = defaultTargetPlatform == TargetPlatform.iOS;
-    final heartRateSamples = usesPairedWatch
-        ? ref.watch(heartRateTimelineProvider)
-        : ref.watch(heartRateSamplesStreamProvider(session.id)).value ??
-              const [];
+    if (usesPairedWatch) ref.watch(watchHeartRateRecordingProvider);
+    final heartRateSamples =
+        ref.watch(heartRateSamplesStreamProvider(session.id)).value ?? const [];
     final bool? watchConnected = usesPairedWatch
         ? ref.watch(watchConnectionStatusProvider).value ?? false
         : null;
@@ -128,6 +128,7 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
                       watchConnected: watchConnected,
                       onTogglePause: () => _togglePause(session),
                       onAddNote: () => _showAddNoteSheet(context, session),
+                      onClockCutRequested: _confirmClockCut,
                     ),
                   ),
                   if (session.blocks.isNotEmpty) blockNavigation(session),
@@ -253,6 +254,27 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
       return;
     }
     await activeSessionNotifier.pause();
+  }
+
+  Future<void> _confirmClockCut() async {
+    final ActiveSessionNotifier activeSessionNotifier = ref.read(
+      activeSessionProvider.notifier,
+    );
+    final int minutes = SessionResumeActionRow.clockCut.inMinutes;
+    final bool confirmed = await confirmDeleteDialog(
+      context,
+      title: 'Cut the last $minutes minutes?',
+      content:
+          'The session clock goes back $minutes minutes and the heart rate '
+          'from that time is deleted. Logged sets stay.',
+      confirmLabel: 'Cut',
+    );
+    if (!confirmed) return;
+    try {
+      await activeSessionNotifier.cutFromClock(SessionResumeActionRow.clockCut);
+    } catch (error, stackTrace) {
+      errorBus.add(AppError('Cut session time', error, stackTrace));
+    }
   }
 
   /// Saves before the ending shows, so nothing there has to be answered.

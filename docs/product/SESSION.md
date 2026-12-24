@@ -4,6 +4,8 @@
 
 Swipe between blocks or use the arrows. Completing a block advances once, so you can return to inspect it. **Hide session** returns to the tabs while time continues. **Pause** excludes the pause from active time. Reopen from Today or the banner on the other tabs.
 
+**Cut 15 min** takes back time spent away from the workout, after you confirm. The session clock goes back 15 minutes, or to zero if it shows less, and the heart rate from that time is deleted, including readings an out-of-reach Watch sends later. Earlier pauses do not count toward the 15 minutes, and cutting twice takes 30. While paused it takes the time before the pause. Logged sets stay. It cannot be undone. The Watch's own Health recording keeps that time.
+
 Check the current row before logging. Enter the weight in the unit shown and record the reps or hold. For one-sided work log each side. Undo the latest set where offered to correct it, then log again. A ready countdown on a lift is only a prompt. Timed work logs when the work interval runs out. Skipping a running hold does not log it. Only one exercise timer can run at a time.
 
 When rest is due, logging starts the countdown. Add 30 seconds or skip to continue. Ready when you are means rest has ended. It does not record the next set. The final set needs no further rest. A timer can catch up after reopening. Timer notifications depend on iPhone permission.

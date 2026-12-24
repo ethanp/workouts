@@ -9,6 +9,7 @@ import 'package:workouts/models/heart_rate_sample.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/workout_block.dart';
 import 'package:workouts/providers/health_kit_provider.dart';
+import 'package:workouts/providers/heart_rate_samples_provider.dart';
 import 'package:workouts/providers/watch_connectivity_provider.dart';
 import 'package:workouts/widgets/heart_rate_and_speed_chart.dart';
 
@@ -65,7 +66,9 @@ void main() {
     overrides: [
       sharedPreferencesProvider.overrideWithValue(preferences),
       activeSessionProvider.overrideWith(() => _OpenSession(session)),
-      heartRateTimelineProvider.overrideWith(() => _WatchHeartRate(samples)),
+      watchHeartRateRecordingProvider.overrideWith((ref) {}),
+      heartRateSamplesStreamProvider(session.id)
+          .overrideWith((ref) => Stream.value(samples)),
       watchConnectionStatusProvider.overrideWith((ref) => Stream.value(true)),
     ],
     body: body,
@@ -118,10 +121,4 @@ void main() {
 class _OpenSession(final Session _session) extends ActiveSessionNotifier {
   @override
   Future<Session?> build() async => _session;
-}
-
-class _WatchHeartRate(final List<HeartRateSample> _samples)
-    extends HeartRateTimelineNotifier {
-  @override
-  List<HeartRateSample> build() => _samples;
 }

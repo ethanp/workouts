@@ -6,10 +6,13 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:workouts/models/exercise_history_entry.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/session_calendar_day.dart';
+import 'package:workouts/models/uncounted_stretch.dart';
 import 'package:workouts/models/warmup_sets.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:ethan_sync/ethan_sync.dart';
+import 'package:workouts/services/powersync/powersync_mappers.dart';
 import 'package:workouts/services/repositories/session/exercise_history_store.dart';
+import 'package:workouts/services/repositories/session/session_clock_store.dart';
 import 'package:workouts/services/repositories/session/session_exercise_store.dart';
 import 'package:workouts/services/repositories/session/session_hydrator.dart';
 import 'package:workouts/services/repositories/session/session_materializer.dart';
@@ -40,6 +43,7 @@ class SessionRepositoryPowerSync(
   late final SessionSetLogStore _setLogStore;
   late final SessionExerciseStore _exerciseStore;
   late final SessionMaterializer _materializer;
+  late final SessionClockStore _clockStore = SessionClockStore(_powerSync);
   late final SessionMetricsStore _metricsStore = SessionMetricsStore(
     _powerSync,
   );
@@ -95,6 +99,7 @@ class SessionRepositoryPowerSync(
         endedAt: completedAt,
         pausedAt: session.pausedAt,
         totalPaused: session.totalPausedDuration,
+        uncountedStretches: session.uncountedStretches,
       ),
       notes: notes ?? '',
     );
@@ -107,10 +112,15 @@ class SessionRepositoryPowerSync(
     required DateTime endedAt,
     required DateTime? pausedAt,
     required Duration totalPaused,
+    required List<UncountedStretch> uncountedStretches,
   }) {
     var activeDuration = endedAt.difference(startedAt);
+    var pausedWithin = totalPaused;
+    for (final stretch in uncountedStretches) {
+      pausedWithin -= stretch.after(endedAt);
+    }
     // Pauses longer than the session itself came after [endedAt].
-    if (totalPaused <= activeDuration) activeDuration -= totalPaused;
+    if (pausedWithin <= activeDuration) activeDuration -= pausedWithin;
     if (pausedAt != null && pausedAt.isBefore(endedAt)) {
       activeDuration -= endedAt.difference(pausedAt);
     }
@@ -225,22 +235,10 @@ class SessionRepositoryPowerSync(
     );
   }
 
-  Future<void> resumeSession(Session session) async {
-    final now = DateTime.now().toUtc().toIso8601String();
-    if (session.pausedAt == null) return;
+  Future<void> resumeSession(Session session) => _clockStore.resume(session);
 
-    final pauseDuration = DateTime.now().difference(session.pausedAt!);
-    final totalPausedDuration = session.totalPausedDuration + pauseDuration;
-
-    await _powerSync.execute(
-      '''
-      UPDATE sessions
-      SET paused_at = NULL, total_paused_duration_seconds = ?, updated_at = ?
-      WHERE id = ?
-      ''',
-      [totalPausedDuration.inSeconds, now, session.id],
-    );
-  }
+  Future<void> cutFromClock(Session session, Duration length) =>
+      _clockStore.cut(session, length);
 
   Future<Session> addExercise(
     Session session,
@@ -395,7 +393,7 @@ class LeftOpenSessions(final SqliteConnection _powerSync) {
   }) async {
     final openRows = await _powerSync.getAll('''
       SELECT id, started_at, updated_at, paused_at,
-             total_paused_duration_seconds,
+             total_paused_duration_seconds, uncounted_stretches,
              EXISTS (
                SELECT 1 FROM session_blocks
                JOIN session_set_logs
@@ -442,6 +440,9 @@ class LeftOpenSessions(final SqliteConnection _powerSync) {
                 : DateTime.parse(pausedAtText),
             totalPaused: Duration(
               seconds: openRow['total_paused_duration_seconds'] as int? ?? 0,
+            ),
+            uncountedStretches: uncountedStretchesFromColumn(
+              openRow['uncounted_stretches'],
             ),
           ),
         );

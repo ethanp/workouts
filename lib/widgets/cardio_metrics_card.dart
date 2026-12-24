@@ -113,9 +113,13 @@ class const CardioMetricsHeader({
     children: [
       CardioChartLegendDot(color: series.color),
       ELayout.hSpace.xs,
-      Text(
-        words,
-        style: EText.caption.inChartFont.copyWith(color: EColors.textTertiary),
+      Flexible(
+        child: Text(
+          words,
+          style: EText.caption.inChartFont.copyWith(
+            color: EColors.textTertiary,
+          ),
+        ),
       ),
     ],
   );

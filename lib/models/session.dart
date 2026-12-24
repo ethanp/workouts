@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'package:ethan_utils/ethan_utils.dart';
+import 'package:workouts/models/uncounted_stretch.dart';
 import 'package:workouts/models/weight.dart';
 import 'package:workouts/models/workout_block.dart';
 import 'package:workouts/models/workout_exercise.dart';
@@ -84,6 +85,10 @@ abstract class Session with _$Session {
     @Default(Duration.zero)
     @DurationSecondsConverter()
     Duration totalPausedDuration,
+
+    /// Disjoint. Their lengths are part of [totalPausedDuration], which also
+    /// counts pauses finished before stretches were kept.
+    @Default(<UncountedStretch>[]) List<UncountedStretch> uncountedStretches,
     DateTime? updatedAt,
   }) = _Session;
 
@@ -111,6 +116,37 @@ abstract class Session with _$Session {
     final DateTime clockReadAt = isPaused ? pausedAt ?? now : now;
     final Duration elapsed = clockReadAt.difference(clockStartedAt);
     return elapsed.isNegative ? Duration.zero : elapsed;
+  }
+
+  /// This session with the last [length] of its clock cut off: the time before
+  /// [now], or before the pause while paused. Earlier pauses and cuts are
+  /// stepped over, so cutting twice removes twice as much. Cuts no more than
+  /// the clock shows. The new cut is the last of [uncountedStretches].
+  Session withClockCut(Duration length, {required DateTime now}) {
+    final Duration elapsed = elapsedAt(now);
+    final Duration cut = length < elapsed ? length : elapsed;
+    final DateTime end = isPaused ? pausedAt ?? now : now;
+    final earlier = uncountedStretches.sortedBy((stretch) => stretch.from);
+    DateTime from = end;
+    Duration stillToCut = cut;
+    while (earlier.isNotEmpty &&
+        earlier.last.to.isAfter(from.subtract(stillToCut))) {
+      final UncountedStretch absorbed = earlier.removeLast();
+      final Duration countedSince = from.difference(absorbed.to);
+      if (!countedSince.isNegative) stillToCut -= countedSince;
+      if (absorbed.from.isBefore(from)) from = absorbed.from;
+    }
+    return copyWith(
+      totalPausedDuration: totalPausedDuration + cut,
+      uncountedStretches: [
+        ...earlier,
+        UncountedStretch(
+          from: from.subtract(stillToCut),
+          to: end,
+          removesHeartRate: true,
+        ),
+      ],
+    );
   }
 
   /// Looks up a block by id. Throws when not found rather than returning

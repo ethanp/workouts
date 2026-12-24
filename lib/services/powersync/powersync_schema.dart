@@ -54,6 +54,7 @@ const schema = Schema([
     Column.text('notes'),
     Column.text('paused_at'),
     Column.integer('total_paused_duration_seconds'),
+    Column.text('uncounted_stretches'),
     Column.integer('average_heart_rate'),
     Column.integer('max_heart_rate'),
     Column.text('updated_at'),
