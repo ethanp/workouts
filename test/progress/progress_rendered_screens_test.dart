@@ -115,6 +115,7 @@ CardioWorkout _madeUpRun(DateTime day, int runsBack) => CardioWorkout(
   durationSeconds: 30 * 60,
   distanceMeters: 4000 + 40.0 * (40 - runsBack) + 600 * (runsBack % 3),
   averageHeartRateBpm: 140,
+  metersPerHeartbeat: 1.3 - 0.005 * runsBack + 0.03 * (runsBack % 3),
   zoneTime: const HrZoneTime(zone2: 24 * 60),
   hasHrSamples: true,
   routeAvailable: false,

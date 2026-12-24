@@ -26,6 +26,7 @@ class const OutdoorRunTrends() {
     return [
       ..._bestEffortPaces(bestEfforts),
       _runDistances(chronologicalWorkouts),
+      _runningEase(chronologicalWorkouts),
       _averageHeartRates(chronologicalWorkouts),
       _maxHeartRates(chronologicalWorkouts),
       _calories(chronologicalWorkouts),
@@ -87,6 +88,26 @@ class const OutdoorRunTrends() {
           )
           .toList(),
       formatValue: (distanceValue) => '${distanceValue.toStringAsFixed(1)}mi',
+    );
+  }
+
+  /// Distance covered per heartbeat: higher is easier. Runs without heart rate
+  /// have none.
+  MetricTrend _runningEase(List<CardioWorkout> workouts) {
+    return MetricTrend(
+      label: 'Running ease',
+      color: const Color(0xFFBF5AF2),
+      points: workouts
+          .where((workout) => workout.metersPerHeartbeat != null)
+          .map(
+            (workout) => TrendPoint(
+              date: workout.startedAt,
+              value: workout.metersPerHeartbeat!,
+            ),
+          )
+          .toList(),
+      formatValue: (metersPerHeartbeat) =>
+          '${metersPerHeartbeat.toStringAsFixed(2)} m/beat',
     );
   }
 
