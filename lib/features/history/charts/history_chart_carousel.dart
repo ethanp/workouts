@@ -387,9 +387,8 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
   }) {
     if (fullRange == null) return null;
     return Padding(
-      padding: const EdgeInsets.only(
-        left: RollingDailyPainter.leftPadding,
-        right: RollingDailyPainter.rightPadding,
+      padding: const EdgeInsets.symmetric(
+        horizontal: RollingDailyPainter.valueAxisWidth,
       ),
       child: HistoryChartRangeScrubber(
         fullRange: fullRange,
@@ -421,7 +420,9 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
   }) {
     if (fullRange == null) return null;
     return Padding(
-      padding: const EdgeInsets.only(left: PolarizationMinuteAxis.width),
+      padding: const EdgeInsets.symmetric(
+        horizontal: PolarizationMinuteAxis.width,
+      ),
       child: HistoryChartRangeScrubber(
         fullRange: fullRange,
         windowColor: EColors.accent,

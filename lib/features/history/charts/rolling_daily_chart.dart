@@ -197,12 +197,10 @@ class _RollingDailyChartState() extends State<RollingDailyChart> {
     final minDate = widget.displayStart ?? visiblePoints.first.date;
     final maxDate = widget.displayEnd ?? visiblePoints.last.date;
     final chartWidth =
-        constraints.maxWidth -
-        RollingDailyPainter.leftPadding -
-        RollingDailyPainter.rightPadding;
+        constraints.maxWidth - 2 * RollingDailyPainter.valueAxisWidth;
     if (chartWidth <= 0) return visiblePoints.last;
 
-    final chartX = (position.dx - RollingDailyPainter.leftPadding).clamp(
+    final chartX = (position.dx - RollingDailyPainter.valueAxisWidth).clamp(
       0.0,
       chartWidth,
     );

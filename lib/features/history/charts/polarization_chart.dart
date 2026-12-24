@@ -52,7 +52,9 @@ class _PolarizationChartState() extends State<PolarizationChart> {
           _barsSection(),
           ELayout.vSpace.sm,
           Padding(
-            padding: const EdgeInsets.only(left: PolarizationMinuteAxis.width),
+            padding: const EdgeInsets.symmetric(
+              horizontal: PolarizationMinuteAxis.width,
+            ),
             child: _labels(),
           ),
           ..._rangeScrubber(),
@@ -149,7 +151,10 @@ class _PolarizationChartState() extends State<PolarizationChart> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            PolarizationMinuteAxis(scale: minuteScale),
+            PolarizationMinuteAxis(
+              scale: minuteScale,
+              side: EChartYLabelsSide.left,
+            ),
             Expanded(
               child: DecoratedBox(
                 decoration: _barsAreaDecoration(),
@@ -158,6 +163,10 @@ class _PolarizationChartState() extends State<PolarizationChart> {
                   child: _barsWithScrub(minuteScale),
                 ),
               ),
+            ),
+            PolarizationMinuteAxis(
+              scale: minuteScale,
+              side: EChartYLabelsSide.right,
             ),
           ],
         ),
@@ -178,7 +187,7 @@ class _PolarizationChartState() extends State<PolarizationChart> {
     List<int> yearBoundaryIndices,
   ) {
     final barSpacing = _barSpacing();
-    final plotWidth = constraints.maxWidth - PolarizationMinuteAxis.width;
+    final plotWidth = constraints.maxWidth - 2 * PolarizationMinuteAxis.width;
     final barWidth = _chartBarWidth(plotWidth, barSpacing);
     return Stack(
       children: [

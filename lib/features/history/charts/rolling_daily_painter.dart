@@ -20,8 +20,7 @@ class RollingDailyPainter({
   final DateTime? displayEnd,
   final RollingDailyPoint? inspectedPoint,
 }) extends CustomPainter {
-  static const leftPadding = 36.0;
-  static const rightPadding = 12.0;
+  static const valueAxisWidth = 36.0;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -44,8 +43,7 @@ class RollingDailyPainter({
   ) {
     return EChartPlot(
       size: size,
-      leftPadding: leftPadding,
-      rightPadding: rightPadding,
+      leftPadding: valueAxisWidth,
       topPadding: 8,
       bottomPadding: 24,
       start: displayStart ?? visiblePoints.first.date,
@@ -226,10 +224,10 @@ class RollingDailyPainter({
   }
 
   void _paintValueTicks(Canvas canvas, EChartPlot plot) {
+    final chrome = EChartChrome(plot);
     for (final tick in plot.valueScale.ticks) {
       final textPainter = TextPainter(
         text: TextSpan(text: formatValue(tick), style: EChartAxis.tickLabel),
-        textAlign: TextAlign.right,
         textDirection: TextDirection.ltr,
         maxLines: 1,
       )..layout(maxWidth: plot.left - 4);
@@ -237,10 +235,7 @@ class RollingDailyPainter({
         plot.top,
         plot.bottom - textPainter.height,
       );
-      textPainter.paint(
-        canvas,
-        Offset(plot.left - textPainter.width - 4, tickY),
-      );
+      chrome.paintCaptionBesideBothEdges(canvas, textPainter, top: tickY);
     }
   }
 

@@ -56,8 +56,7 @@ class _HeartRateAndSpeedPainter({
   required final List<HeartRateSample> samples,
   required final List<SpeedSample> speedSamples,
 }) extends CustomPainter {
-  static const _leftAxisWidth = 38.0;
-  static const _rightPadding = 8.0;
+  static const _bpmAxisWidth = 38.0;
   static const _topPadding = 8.0;
   static const _bottomAxisHeight = 22.0;
   static const _axisLabelFontSize = 10.0;
@@ -146,6 +145,12 @@ class _HeartRateAndSpeedPainter({
         textAlign: TextAlign.right,
         anchor: _LabelAnchor.centerRight,
       );
+      _paintElapsedTimeOrBpmLabel(
+        canvas,
+        '$tickBpm',
+        Offset(plot.right + 6, gridLineY),
+        anchor: _LabelAnchor.centerLeft,
+      );
     }
 
     canvas.drawLine(
@@ -153,11 +158,13 @@ class _HeartRateAndSpeedPainter({
       Offset(plot.right, plot.bottom),
       axisPaint,
     );
-    canvas.drawLine(
-      Offset(plot.left, plot.top),
-      Offset(plot.left, plot.bottom),
-      axisPaint,
-    );
+    for (final edgeX in [plot.left, plot.right]) {
+      canvas.drawLine(
+        Offset(edgeX, plot.top),
+        Offset(edgeX, plot.bottom),
+        axisPaint,
+      );
+    }
 
     _paintElapsedTimeTickMarks(canvas, plot, axisPaint);
     _paintElapsedTimeLabels(canvas, plot);
@@ -254,6 +261,10 @@ class _HeartRateAndSpeedPainter({
     final labelOffset = switch (anchor) {
       _LabelAnchor.centerRight => Offset(
         anchorPoint.dx - textPainter.width,
+        anchorPoint.dy - textPainter.height / 2,
+      ),
+      _LabelAnchor.centerLeft => Offset(
+        anchorPoint.dx,
         anchorPoint.dy - textPainter.height / 2,
       ),
       _LabelAnchor.topLeft => anchorPoint,
@@ -375,6 +386,7 @@ class _HeartRateAndSpeedPainter({
 
 enum _LabelAnchor() {
   centerRight,
+  centerLeft,
   topLeft,
   topCenter,
   topRight,
@@ -397,8 +409,8 @@ class _ElapsedTimePlot({
   required final _TimeDomain timeDomain,
 }) {
   this {
-    left = _HeartRateAndSpeedPainter._leftAxisWidth;
-    right = size.width - _HeartRateAndSpeedPainter._rightPadding;
+    left = _HeartRateAndSpeedPainter._bpmAxisWidth;
+    right = size.width - _HeartRateAndSpeedPainter._bpmAxisWidth;
     top = _HeartRateAndSpeedPainter._topPadding;
     bottom = size.height - _HeartRateAndSpeedPainter._bottomAxisHeight;
     width = right - left;
