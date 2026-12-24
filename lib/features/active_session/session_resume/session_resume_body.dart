@@ -12,11 +12,12 @@ import 'package:workouts/features/active_session/block_progress.dart';
 import 'package:workouts/features/active_session/block_view.dart';
 import 'package:workouts/features/active_session/early_stopped_notifier.dart';
 import 'package:workouts/features/active_session/session_resume/block_navigation_bar.dart';
+import 'package:workouts/features/active_session/session_resume/cut_time_sheet.dart';
 import 'package:workouts/features/active_session/session_resume/keyboard_enter_accessory.dart';
 import 'package:workouts/features/active_session/session_resume/session_ending_screen.dart';
 import 'package:workouts/features/active_session/session_resume/session_finish_sheet.dart';
-import 'package:workouts/features/active_session/session_resume/session_resume_action_row.dart';
 import 'package:workouts/features/active_session/session_resume/session_resume_metrics_panel.dart';
+import 'package:workouts/models/heart_rate_sample.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/providers/health_kit_provider.dart';
 import 'package:workouts/providers/heart_rate_samples_provider.dart';
@@ -128,7 +129,8 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
                       watchConnected: watchConnected,
                       onTogglePause: () => _togglePause(session),
                       onAddNote: () => _showAddNoteSheet(context, session),
-                      onClockCutRequested: _confirmClockCut,
+                      onClockCutRequested: () =>
+                          _showCutTimeSheet(session, heartRateSamples),
                     ),
                   ),
                   if (session.blocks.isNotEmpty) blockNavigation(session),
@@ -256,22 +258,21 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
     await activeSessionNotifier.pause();
   }
 
-  Future<void> _confirmClockCut() async {
+  Future<void> _showCutTimeSheet(
+    Session session,
+    List<HeartRateSample> heartRateSamples,
+  ) async {
     final ActiveSessionNotifier activeSessionNotifier = ref.read(
       activeSessionProvider.notifier,
     );
-    final int minutes = SessionResumeActionRow.clockCut.inMinutes;
-    final bool confirmed = await confirmDeleteDialog(
+    final DateTime? since = await CutTimeSheet.show(
       context,
-      title: 'Cut the last $minutes minutes?',
-      content:
-          'The session clock goes back $minutes minutes and the heart rate '
-          'from that time is deleted. Logged sets stay.',
-      confirmLabel: 'Cut',
+      session: session,
+      heartRateSamples: heartRateSamples,
     );
-    if (!confirmed) return;
+    if (since == null) return;
     try {
-      await activeSessionNotifier.cutFromClock(SessionResumeActionRow.clockCut);
+      await activeSessionNotifier.cutFromClock(since: since);
     } catch (error, stackTrace) {
       errorBus.add(AppError('Cut session time', error, stackTrace));
     }

@@ -7,12 +7,9 @@ class const SessionResumeActionRow({
   required final VoidCallback onClockCutRequested,
   required final VoidCallback onAddNote,
 }) extends StatelessWidget {
-  /// How much time the cut button takes off the session.
-  static const clockCut = Duration(minutes: 15);
-
   @override
   Widget build(BuildContext context) => Wrap(
-    spacing: ELayout.spaceSm,
+    spacing: ELayout.spaceMd,
     runSpacing: ELayout.spaceSm,
     children: [_pauseButton(), _cutButton(), _addNoteButton()],
   );
@@ -26,7 +23,7 @@ class const SessionResumeActionRow({
   Widget _cutButton() => FilledButton.tonalIcon(
     onPressed: onClockCutRequested,
     icon: const Icon(Icons.content_cut, size: 16),
-    label: Text('Cut ${clockCut.inMinutes} min'),
+    label: const Text('Cut'),
   );
 
   Widget _addNoteButton() => FilledButton.tonalIcon(

@@ -349,13 +349,13 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
     );
   }
 
-  /// Cuts the last [length] from the session clock and its heart rate; see
-  /// `SessionRepositoryPowerSync.cutFromClock`.
-  Future<void> cutFromClock(Duration length) async {
+  /// Cuts everything from [since] off the session clock and heart rate; see
+  /// `SessionClockStore.cut`.
+  Future<void> cutFromClock({required DateTime since}) async {
     final activeSession = state.value;
     if (activeSession == null || activeSession.isComplete) return;
     final repository = ref.read(sessionRepositoryPowerSyncProvider);
-    await repository.cutFromClock(activeSession, length);
+    await repository.cutFromClock(activeSession, since: since);
     await _refreshSetProgress(repository, activeSession.id);
   }
 

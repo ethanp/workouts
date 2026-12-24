@@ -237,8 +237,8 @@ class SessionRepositoryPowerSync(
 
   Future<void> resumeSession(Session session) => _clockStore.resume(session);
 
-  Future<void> cutFromClock(Session session, Duration length) =>
-      _clockStore.cut(session, length);
+  Future<void> cutFromClock(Session session, {required DateTime since}) =>
+      _clockStore.cut(session, since: since);
 
   Future<Session> addExercise(
     Session session,

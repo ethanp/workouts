@@ -118,33 +118,76 @@ abstract class Session with _$Session {
     return elapsed.isNegative ? Duration.zero : elapsed;
   }
 
-  /// This session with the last [length] of its clock cut off: the time before
-  /// [now], or before the pause while paused. Earlier pauses and cuts are
-  /// stepped over, so cutting twice removes twice as much. Cuts no more than
-  /// the clock shows. The new cut is the last of [uncountedStretches].
-  Session withClockCut(Duration length, {required DateTime now}) {
+  /// The last instant the clock counts: [now], or the start of the running
+  /// pause.
+  DateTime clockEndAt(DateTime now) => isPaused ? pausedAt ?? now : now;
+
+  /// How much of the clock shown at [now] was counted after [instant].
+  Duration countedSince(DateTime instant, {required DateTime now}) {
+    final DateTime end = clockEndAt(now);
+    Duration counted = end.difference(instant);
+    for (final stretch in uncountedStretches) {
+      counted -= stretch.after(instant) - stretch.after(end);
+    }
+    if (counted.isNegative) return Duration.zero;
     final Duration elapsed = elapsedAt(now);
-    final Duration cut = length < elapsed ? length : elapsed;
-    final DateTime end = isPaused ? pausedAt ?? now : now;
+    return counted < elapsed ? counted : elapsed;
+  }
+
+  /// The instant since which the clock has counted [length], stepping over
+  /// pauses and earlier cuts; the start when it shows less.
+  DateTime instantCountingBack(Duration length, {required DateTime now}) {
+    final Duration elapsed = elapsedAt(now);
+    Duration stillToCount = length < elapsed ? length : elapsed;
     final earlier = uncountedStretches.sortedBy((stretch) => stretch.from);
-    DateTime from = end;
-    Duration stillToCut = cut;
+    DateTime instant = clockEndAt(now);
     while (earlier.isNotEmpty &&
-        earlier.last.to.isAfter(from.subtract(stillToCut))) {
-      final UncountedStretch absorbed = earlier.removeLast();
-      final Duration countedSince = from.difference(absorbed.to);
-      if (!countedSince.isNegative) stillToCut -= countedSince;
-      if (absorbed.from.isBefore(from)) from = absorbed.from;
+        earlier.last.to.isAfter(instant.subtract(stillToCount))) {
+      final UncountedStretch passed = earlier.removeLast();
+      final Duration countedAfterIt = instant.difference(passed.to);
+      if (!countedAfterIt.isNegative) stillToCount -= countedAfterIt;
+      if (passed.from.isBefore(instant)) instant = passed.from;
+    }
+    return instant.subtract(stillToCount);
+  }
+
+  /// The instant in this session when the wall clock read [hour]:[minute], or
+  /// null when it never did. The start's own minute means the start.
+  DateTime? instantAtClockTime(int hour, int minute, {required DateTime now}) {
+    final DateTime end = clockEndAt(now).toLocal();
+    DateTime instant = DateTime(end.year, end.month, end.day, hour, minute);
+    if (instant.isAfter(end)) {
+      instant = DateTime(end.year, end.month, end.day - 1, hour, minute);
+    }
+    if (!instant.add(const Duration(minutes: 1)).isAfter(startedAt)) {
+      return null;
+    }
+    return instant.isBefore(startedAt) ? startedAt : instant;
+  }
+
+  /// This session with the clock cut back to what it showed at [instant]. The
+  /// cut absorbs any pause or earlier cut it reaches, and is the last of
+  /// [uncountedStretches].
+  Session withClockCutSince(DateTime instant, {required DateTime now}) {
+    final DateTime end = clockEndAt(now);
+    DateTime from = instant.isBefore(startedAt) ? startedAt : instant;
+    if (from.isAfter(end)) from = end;
+    final Duration cut = countedSince(from, now: now);
+    final kept = <UncountedStretch>[];
+    for (final stretch in uncountedStretches.sortedBy(
+      (stretch) => stretch.from,
+    )) {
+      if (!stretch.to.isAfter(from)) {
+        kept.add(stretch);
+      } else if (stretch.from.isBefore(from)) {
+        from = stretch.from;
+      }
     }
     return copyWith(
       totalPausedDuration: totalPausedDuration + cut,
       uncountedStretches: [
-        ...earlier,
-        UncountedStretch(
-          from: from.subtract(stillToCut),
-          to: end,
-          removesHeartRate: true,
-        ),
+        ...kept,
+        UncountedStretch(from: from, to: end, removesHeartRate: true),
       ],
     );
   }

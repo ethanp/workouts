@@ -26,12 +26,13 @@ class SessionClockStore(final SqliteConnection _powerSync) {
     );
   }
 
-  /// Takes the last [length] off the session clock and deletes the heart rate
-  /// recorded since the cut began. Logged sets stay. Readings from that time
-  /// that arrive later are refused by `HeartRateSamplesRepository.addSample`.
-  Future<void> cut(Session session, Duration length) async {
-    final Session cutSession = session.withClockCut(
-      length,
+  /// Cuts the session clock back to what it showed at [since] and deletes the
+  /// heart rate recorded from then on. Logged sets stay. Readings from that
+  /// time that arrive later are refused by
+  /// `HeartRateSamplesRepository.addSample`.
+  Future<void> cut(Session session, {required DateTime since}) async {
+    final Session cutSession = session.withClockCutSince(
+      since,
       now: DateTime.now(),
     );
     await _powerSync.writeTransaction((transaction) async {
