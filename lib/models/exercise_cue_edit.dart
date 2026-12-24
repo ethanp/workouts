@@ -2,7 +2,7 @@ class const ExerciseCueEdit({
   required final String cue,
   required final String? replaces,
 }) {
-  static const maxCharacters = 120;
+  static const maxCharacters = 160;
 
   List<String>? applyTo(List<String> cues) {
     if (cues.any(

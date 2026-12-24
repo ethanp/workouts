@@ -18,7 +18,7 @@ When rest is due, logging starts the countdown. Add 30 seconds or skip to contin
 | Swap exercise | Search the library, adjust the muscle group or consider suggestions. Confirming replaces the exercise across rounds and removes the old movement's logs there. |
 | Swipe away and confirm removal | Removes the exercise **and its logs across rounds**. Cancel to keep them. |
 | Note | Attaches a note to this session. |
-| Exercise actions | Open History for previous performance, adjust the equipment step and display unit, or ask the online coach. A form clarification can save a shared cue automatically. An ordinary answer leaves cues alone. |
+| Exercise actions | Open History for previous performance, adjust the equipment step and display unit, or ask the online coach. A form clarification can save a shared cue automatically. It is added beside the cues already there unless it only rewords one. An ordinary answer leaves cues alone. |
 
 For example, if you logged rows in round one and want to skip them in round two, removing the exercise can erase round one's work. Keep the exercise and stop early if you want that work to count.
 

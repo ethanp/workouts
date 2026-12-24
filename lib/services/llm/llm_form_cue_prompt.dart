@@ -20,11 +20,13 @@ Questions about benefits, programming, replacements, or symptoms alone do not
 qualify. Never save personal symptoms, medical advice, or temporary modifications.
 
 Otherwise return {"edit":{"cue":"a short coaching cue","replaces":null}}.
-Write one actionable sentence or phrase, at most ${ExerciseCueEdit.maxCharacters}
-characters. If a current cue already covers the same aspect, put its exact text
-in "replaces" and retain its useful instruction in the revised cue. Use null
-only for a genuinely new cue. Return no edit if the clarification is already
-expressed. The answer must justify the cue. Do not invent advice.
+Write one short actionable sentence or phrase of about 12 words. A cue over
+${ExerciseCueEdit.maxCharacters} characters is thrown away. Replace a current cue only to reword that
+same instruction while keeping all of it, starting position included: put its
+exact text in "replaces". Anything else is a new cue: use null, leave every
+current cue as it is and write only the clarification. Return no edit if the
+clarification is already expressed. The answer must justify the cue. Do not
+invent advice.
 ''';
 
   String get userPrompt => jsonEncode({
