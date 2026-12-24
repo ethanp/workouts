@@ -2,7 +2,8 @@ import 'package:collection/collection.dart';
 import 'package:workouts/balance/comfort_answer.dart';
 import 'package:workouts/balance/exercise_performance.dart';
 import 'package:workouts/balance/lift_suggestion.dart';
-import 'package:workouts/balance/movement_answer.dart';
+import 'package:workouts/balance/physical_freedom.dart';
+import 'package:workouts/models/freedom_observation.dart';
 import 'package:workouts/balance/progress_answer.dart';
 import 'package:workouts/balance/return_after_gap.dart';
 import 'package:workouts/balance/session_improvements.dart';
@@ -18,7 +19,7 @@ import 'package:workouts/models/session.dart';
 import 'package:workouts/models/weight.dart';
 import 'package:workouts/models/workout_exercise.dart';
 
-/// Everything the balancing and the four answers are derived from, as of [now].
+/// Everything the balancing and progress are derived from, as of [now].
 ///
 /// Takes records in any order. Anything dated after the day of [now] is
 /// ignored, and all day arithmetic is on local calendar days.
@@ -27,6 +28,7 @@ class TrainingHistory({
   List<CardioWorkout> cardioWorkouts = const [],
   List<BodyCheckIn> checkIns = const [],
   List<MovementSelfCheck> selfChecks = const [],
+  final List<FreedomObservation> observations = const [],
   final List<FitnessGoal> goals = const [],
   required final DateTime now,
 }) {
@@ -117,9 +119,9 @@ class TrainingHistory({
 
   late final ComfortAnswer comfort = ComfortAnswer.fromHistory(this);
   late final StrengthAnswer strength = StrengthAnswer.fromHistory(this);
-  late final MovementAnswer movement = MovementAnswer.fromHistory(this);
+  late final PhysicalFreedom freedom = PhysicalFreedom(this, observations);
 
-  List<ProgressAnswer> get answers => [strength, movement, comfort];
+  List<ProgressAnswer> get answers => [strength, comfort];
 
   /// Today and the 6 days before it, so a new week never starts at zero.
   CardioPointsWeek get cardioPointsPastSevenDays =>

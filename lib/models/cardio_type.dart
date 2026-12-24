@@ -60,6 +60,12 @@ enum CardioType({
   final bool hasDistance;
   final bool hasRoute;
 
+  bool get isRunOrWalk =>
+      this == indoorWalk ||
+      this == outdoorWalk ||
+      this == indoorRun ||
+      this == outdoorRun;
+
   String get displayName => nameAsCapitalizedWords;
 
   String get dbKey => name;

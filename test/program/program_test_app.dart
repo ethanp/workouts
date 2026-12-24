@@ -1,3 +1,4 @@
+import 'package:workouts/services/repositories/freedom_repository.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -93,9 +94,14 @@ class _NoActiveSession() extends ActiveSessionNotifier {
 
 /// Every stream the three destinations read, fed from [person] and the made-up
 /// library above. [ready] puts [builtTemplate] on Today.
-List<Override> appRecordsOf(MadeUpPerson person, {bool ready = false}) => [
+List<Override> appRecordsOf(
+  MadeUpPerson person, {
+  bool ready = false,
+  FreedomRepository? freedom,
+}) => [
   ...recordsOf(
     person,
+    freedom: freedom,
     locations: const [
       TrainingLocation(
         id: 'made-up-home',

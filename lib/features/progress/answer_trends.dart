@@ -1,4 +1,3 @@
-import 'package:collection/collection.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/balance/comfort_answer.dart';
@@ -75,38 +74,6 @@ class const AnswerTrends(final TrainingHistory _history) {
           : lately == null
           ? '${move.name} best set, 4 weeks before: $before'
           : '${move.name} best set by month: $before → $lately',
-    );
-  }
-
-  /// Seconds on one leg, both sides averaged, over every self-check.
-  AnswerTrend? movement() {
-    final selfChecks = _history.selfChecks;
-    if (selfChecks.length < 2) return null;
-    final seconds = [
-      for (final selfCheck in selfChecks)
-        (selfCheck.leftLegBalanceSeconds + selfCheck.rightLegBalanceSeconds) /
-            2,
-    ];
-    final previous = selfChecks[selfChecks.length - 2];
-    final latest = selfChecks.last;
-    final left =
-        '${previous.leftLegBalanceSeconds} → '
-        '${latest.leftLegBalanceSeconds} s';
-    final right =
-        '${previous.rightLegBalanceSeconds} → '
-        '${latest.rightLegBalanceSeconds} s';
-    return AnswerTrend(
-      sparkline: AnswerSparkline.line(
-        [
-          for (final (index, value) in seconds.indexed)
-            SparklinePoint(across: index / (seconds.length - 1), value: value),
-        ],
-        bottom: 0,
-        top: seconds.max,
-      ),
-      caption: left == right
-          ? 'One-leg balance $left a side'
-          : 'Balance: left $left · right $right',
     );
   }
 }

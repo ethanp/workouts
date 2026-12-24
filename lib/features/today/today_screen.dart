@@ -1,3 +1,4 @@
+import 'package:workouts/features/progress/ankle_question.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -170,12 +171,16 @@ class _TodayScreenState() extends ConsumerState<TodayScreen> {
       TodayOpen(finishedToday: true) => [
         const DoneForTodayCard(),
         _requestField(build, RequestPrompt.somethingElse),
+        if (today.history.freedom.ask)
+          AnkleQuestion(today.history.freedom.yesterday!),
         _botheringEntry(today.history),
       ],
       TodayOpen() => [
         if (today.history.returnAfterGap case final gap?) WelcomeBack(gap),
         _requestField(build, RequestPrompt.firstOfTheDay),
         CardioPointsCard(today.history.cardioPointsPastSevenDays),
+        if (today.history.freedom.ask)
+          AnkleQuestion(today.history.freedom.yesterday!),
         _botheringEntry(today.history),
       ],
     };

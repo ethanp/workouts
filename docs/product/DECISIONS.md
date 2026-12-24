@@ -1,0 +1,8 @@
+# Why these choices matter
+
+- **Start with today's intent.** A routine week can include two gym visits, home kettlebells and clubs, shorter movement work and cardio. Making that a schedule would turn time away into missed obligations. [Today](WORKFLOWS.md) waits for a request.
+- **Show evidence for progress.** Two people can train just as often and get different results. [Strength and Comfort](RULES.md#progress-verdicts) answer separate questions. Longevity has no score. A change in comfort alongside exercise does not establish a cause.
+- **Measure freedom from real life.** The balance, squat and shoulder test asked for movements that were already easy. [Physical freedom](FREEDOM.md) compares walks and runs with your own history and asks about the next day, because noticing your ankles differs from being sore. Mobility is recorded before and after stretching separately, to tell lasting change from temporary relief. It gives counts without a verdict or a cause.
+- **Credit easy and hard effort.** The [points curve](PROGRESS.md#cardio-points) gives different intensities credit without making one zone the only worthwhile one. Missing readings stay visible so a gap cannot masquerade as low effort.
+- **Record cardio once.** The Watch already measures heart rate, pace and route. Keeping cardio separate avoids counting it again as a session block.
+- **Protect the reusable plan.** Adjusting a workout to how you feel today should leave the original available next time. [Today edits](WORKFLOWS.md#change-this-plan) separate the plan from its library source. Actual results still inform later suggestions.

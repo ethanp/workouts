@@ -1,3 +1,4 @@
+import 'package:workouts/features/cardio/recent_outings.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +26,7 @@ class const WorkoutsHome() extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(powerSyncDatabaseProvider);
     ref.watch(cardioMetricsBackfillProvider);
+    ref.watch(recentOutingsProvider);
 
     final activeSession = ref.watch(activeSessionProvider);
     final bool sessionUIVisible = ref.watch(sessionUIVisibilityProvider);

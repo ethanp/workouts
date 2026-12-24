@@ -1,5 +1,7 @@
 # Workouts
 
+[Product guide](docs/product/PRODUCT.md) · [Screen walkthrough](docs/product/SCREENS.md)
+
 ## Why
 
 To keep moving in healthy ways and stay positive about it, for a long life in
@@ -32,8 +34,9 @@ Settings is the gear in each of their headers.
   While a session is open, running or paused, Today is the way back into it
   instead, on every device and wherever it was started.
 - **Progress**: is it working? The charts come first, led by cardio points
-  over 7 days, smoothed. Then Strength, Movement and Comfort each read better,
-  steady, down or not enough yet, followed by the calendar and history.
+  over 7 days, smoothed. Strength and Comfort each read better, steady, down or
+  not enough yet. Physical freedom compares walks, runs and mobility with your
+  own history. Then the calendar and history.
 - **Program**: how does the plan work? The mix of training kinds, what each
   looks after, then goals, templates, exercises (each with why you do it), and
   the context the coach works from.
@@ -66,7 +69,8 @@ building toward 150 cardio points. Nothing in it is owed.
 
 - Today's workout exists only after a request in the person's own words. This
   holds in the UI, the repository and the agent API.
-- Nothing deletes saved sessions, exercises or library templates automatically.
+- Completed sessions, exercises and library templates stay saved until deleted.
+  [Left-open sessions](docs/product/SESSION.md#finish-or-come-back-later) have separate recovery rules.
 - Editing today's draft never changes the library template it came from.
 - "Cardio points" means one thing on every screen: each minute of cardio earns
   points by its exact heart rate, on a straight line between the middles of the
@@ -86,21 +90,10 @@ building toward 150 cardio points. Nothing in it is owed.
 
 ## How the app decides
 
-The logic is in `lib/balance/`, derived from the history each time and never
-stored.
-
-- **What is due**: the kind of training that has gone longest without
-  attention, within the place, time and latest check-in. A session counts
-  toward every kind with a logged set. A warm-up or cooldown does not count
-  beside other work.
-- **A sore ankle** in the latest check-in rules out jumping, running and hard
-  balance work until a later check-in has none.
-- **The next weight**: every planned rep done adds 5 lb to a barbell lift;
-  otherwise it repeats. Three weeks or more away lowers it, more for longer
-  gaps. Kettlebells and clubs step between weights the place has. A first time
-  starts at the empty bar or the lightest bell or club.
-- **Better, steady or down** compares the last 4 weeks with the 4 before.
-  Fewer than 3 data points in either reads "Not enough yet".
+See [Planning and comparison rules](docs/product/RULES.md) for the mix,
+weight suggestions and verdicts. Strength and Comfort compare two four-week
+periods. [Physical freedom](docs/product/FREEDOM.md) gives counts, no verdict.
+[Progress](docs/product/PROGRESS.md) explains cardio points and missing data.
 
 The made-up people in `test/support/made_up_people.dart` hold this to account.
 A and B train equally often, but only A gets stronger and more comfortable, and
@@ -145,9 +138,9 @@ After setup, build with `flutter build macos --release` and open
 `build/macos/Build/Products/Release/Workouts.app`. The Mac app uses the
 existing Workouts sync configuration.
 
-To see Apple Watch heart rate on the Mac, start the workout on the Mac and open
-Workouts on the paired iPhone, where the same session appears in a banner above
-the tabs; open it from there. Open Workouts on the Watch so it can receive the start command.
+To see Apple Watch heart rate on the Mac, start the workout on the Mac.
+On the paired iPhone, open the same session from Today or the banner on
+Progress or Program. Open Workouts on the Watch to receive the start command.
 The iPhone records samples for that session and syncs them to the Mac.
 
 ## Agent API and MCP
@@ -200,4 +193,6 @@ plan stores:
 - `todays_workout.request` and `todays_workout.reason`: what was asked and the
   sentence shown with the session.
 - `body_check_ins`: answers to "Anything bothering you?".
-- `movement_self_checks`: the occasional movement test.
+- `freedom_observations`: ankle answers and posture and mobility checks, one per
+  check, day and phase.
+- `movement_self_checks`: results of the retired movement test, read-only.

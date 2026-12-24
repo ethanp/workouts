@@ -1,6 +1,7 @@
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:workouts/features/cardio/recent_outings.dart';
 import 'package:workouts/features/history/activity_provider.dart';
 import 'package:workouts/providers/health_kit_provider.dart';
 import 'package:workouts/services/backend/service_urls.dart';
@@ -53,13 +54,71 @@ class CardioImportController() extends _$CardioImportController {
 
   static const _idleResetDelay = Duration(seconds: 3);
 
+  Future<void>? _recentOutingsCheck;
+
+  /// Riverpod keeps the last progress as the value of a later error, so a
+  /// failed import still carries `inProgress`. It must not block a retry.
+  bool get _isImporting => !state.hasError && state.value?.inProgress == true;
+
+  /// Adds walks and runs recorded since yesterday that this phone has not seen
+  /// yet. Never deletes, never asks for Health access, and stays silent: a
+  /// failure is only logged, and the next foreground tries again.
+  Future<void> addRecentOutings() {
+    if (_isImporting) return Future.value();
+    return _recentOutingsCheck ??= _addUnseenOutings().whenComplete(
+      () => _recentOutingsCheck = null,
+    );
+  }
+
+  Future<void> _addUnseenOutings() async {
+    final database = ref.read(powerSyncDatabaseProvider).value;
+    if (database == null) return;
+    final pin = ref.keepAlive();
+    try {
+      final repository = CardioRepositoryPowerSync(database);
+      final stored = await repository.storedAppleHealthFingerprints();
+      // Nothing imported yet: the first import is the person's to start.
+      if (stored.fingerprints.isEmpty) return;
+      final seenOutings = await SeenOutingsStore.load();
+      final recent = RecentOutings(DateTime.now(), {
+        ...seenOutings.ids,
+        for (final workout in stored.fingerprints) workout.normalizedExternalId,
+      });
+      final listed = <Map<String, dynamic>>[];
+      // Write only after the listing ends. A failed write inside the callback
+      // would leave Apple Health waiting for an acknowledgement.
+      await ref
+          .read(healthKitBridgeProvider)
+          .importCardioWorkouts(
+            maxWorkouts: 20,
+            includeRoute: false,
+            includeHeartRateSeries: false,
+            includeAssociatedSeries: false,
+            skipUnchanged: stored.fingerprints,
+            onProgress: (_) {},
+            onWorkout: (header) async => listed.add(header),
+          );
+      final additions = listed.where(recent.includes).toList();
+      for (final header in additions) {
+        await repository.insertImportedWorkout(header);
+      }
+      await seenOutings.replaceWith(recent.outingIdsIn(listed));
+      if (additions.isEmpty) return;
+      await ref.read(metricsBackfillControllerProvider.notifier).runBackfill();
+    } catch (error, stackTrace) {
+      _log.error('Could not add recent walks and runs', error, stackTrace);
+    } finally {
+      pin.close();
+    }
+  }
+
   Future<void> importRecentWorkouts({
     int maxWorkouts = 0,
     int maxRoutePoints = 1500,
     bool replaceStored = false,
   }) async {
     final powerSyncDatabase = ref.read(powerSyncDatabaseProvider).value;
-    if (powerSyncDatabase == null) return;
+    if (powerSyncDatabase == null || _isImporting) return;
     final keepImportAlive = ref.keepAlive();
     try {
       await _requestHealthKitAuthorization();
@@ -86,7 +145,7 @@ class CardioImportController() extends _$CardioImportController {
 
   Future<void> storeRoutes() async {
     final powerSyncDatabase = ref.read(powerSyncDatabaseProvider).value;
-    if (powerSyncDatabase == null) return;
+    if (powerSyncDatabase == null || _isImporting) return;
     final keepImportAlive = ref.keepAlive();
     try {
       await _requestHealthKitAuthorization();
@@ -152,11 +211,11 @@ class CardioImportController() extends _$CardioImportController {
   /// sees the updated status; the notifier self-pins via `ref.keepAlive()`
   /// during the dialog await, so this `ref.read(...).method()` pattern is
   /// safe despite auto-dispose.
-  Future<void> _requestHealthKitAuthorization() {
+  Future<void> _requestHealthKitAuthorization() async {
     _publishProgress(status: 'Requesting Apple Health access…');
-    return ref
-        .read(healthKitPermissionProvider.notifier)
-        .requestAuthorization();
+    // Apple Health streams one listing at a time.
+    await _recentOutingsCheck;
+    await ref.read(healthKitPermissionProvider.notifier).requestAuthorization();
   }
 
   Future<_AppleHealthSyncOutcome> _syncWorkoutsOneByOne(
@@ -174,6 +233,7 @@ class CardioImportController() extends _$CardioImportController {
         : await cardioRepository.storedAppleHealthFingerprints();
     var writtenCount = 0;
     var skippedCount = 0;
+    final listed = <Map<String, dynamic>>[];
     final listing = await ref
         .read(healthKitBridgeProvider)
         .importCardioWorkouts(
@@ -191,6 +251,7 @@ class CardioImportController() extends _$CardioImportController {
             skippedUnchanged: skippedCount,
           ),
           onWorkout: (workout) async {
+            listed.add(workout);
             if (workout['skippedUnchanged'] == true) {
               skippedCount++;
               return;
@@ -207,6 +268,9 @@ class CardioImportController() extends _$CardioImportController {
             listing.seenExternalIds.toSet(),
           );
     }
+    await (await SeenOutingsStore.load()).replaceWith(
+      RecentOutings(DateTime.now(), const {}).outingIdsIn(listed),
+    );
     return _AppleHealthSyncOutcome(
       listedCount: listing.listedCount,
       writtenCount: writtenCount,
@@ -333,8 +397,9 @@ class CardioImportController() extends _$CardioImportController {
   }
 
   void _scheduleResetToIdle() {
+    final completed = state;
     Future.delayed(_idleResetDelay, () {
-      if (!ref.mounted) return;
+      if (!ref.mounted || !identical(completed, state)) return;
       state = const AsyncValue.data(CardioImportProgress.idle());
     });
   }

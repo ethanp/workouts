@@ -6,7 +6,7 @@ import 'package:workouts/features/progress/answer_card.dart';
 import 'package:workouts/features/progress/answer_trends.dart';
 import 'package:workouts/models/body_check_in.dart';
 import 'package:workouts/models/cardio_type.dart';
-import 'package:workouts/models/movement_self_check.dart';
+
 import 'package:workouts/models/training_kind.dart';
 import 'package:workouts/models/training_location.dart';
 import 'package:workouts/models/weight.dart';
@@ -76,7 +76,7 @@ void main() {
               find.byType(AnswerCard, skipOffstage: false),
             )
             .map((card) => card.answer.title),
-        ['Strength', 'Movement', 'Comfort'],
+        ['Strength', 'Comfort'],
       );
       expect(
         tester.getTopLeft(find.text('Cardio points')).dy,
@@ -129,7 +129,7 @@ void main() {
 
   testWidgets('no history reads as not enough yet everywhere', (tester) async {
     await _showProgress(tester, MadeUpPerson(), (rendered) async {
-      for (final title in ['Strength', 'Movement', 'Comfort']) {
+      for (final title in ['Strength', 'Comfort']) {
         await _scrollTo(tester, _card(title));
         expect(_onCard(title, 'Not enough yet'), findsWidgets);
       }
@@ -192,41 +192,17 @@ void main() {
     });
   });
 
-  testWidgets('saving a self-check updates Movement', (tester) async {
-    final selfChecks = _SelfChecksInMemory([
-      MadeUpPerson.selfCheck(daysAgo: 30, balanceSeconds: 10),
-    ]);
-    addTearDown(selfChecks.close);
-    await _showProgress(tester, MadeUpPerson(), selfChecks: selfChecks, (
-      rendered,
-    ) async {
-      await _scrollTo(tester, _card('Movement'));
-      expect(_onCard('Movement', 'Not enough yet'), findsOneWidget);
-      await tester.tap(_card('Movement'));
+  testWidgets('old checks remain readable without a new test', (tester) async {
+    await _showProgress(tester, MadeUpPerson.a(), (rendered) async {
+      await _scrollTo(tester, find.text('Physical freedom'));
+      await tester.tap(find.text('Physical freedom'));
       await rendered.settle();
-      await tester.tap(find.text('Do the movement check'));
+      final archive = find.text('Earlier movement checks');
+      await tester.ensureVisible(archive);
       await rendered.settle();
-
-      final save = find.widgetWithText(FilledButton, 'Save');
-      expect(tester.widget<FilledButton>(save).onPressed, isNull);
-      await tester.enterText(find.widgetWithText(TextField, 'Left leg'), '25');
-      await tester.enterText(find.widgetWithText(TextField, 'Right leg'), '24');
-      for (final choice in [
-        'Easy',
-        'Easy',
-        'Easy',
-      ].indexed.map((entry) => find.text(entry.$2).at(entry.$1))) {
-        await tester.ensureVisible(choice);
-        await tester.tap(choice);
-        await tester.pump();
-      }
-      await tester.ensureVisible(save);
-      await tester.tap(save);
+      await tester.tap(archive);
       await rendered.settle();
-
-      expect(find.byType(TextField), findsNothing);
-      expect(find.text('Better'), findsWidgets);
-      expect(find.text('10 s → 25 s'), findsOneWidget);
+      expect(find.textContaining('Balance L/R'), findsWidgets);
     });
   });
 }
@@ -245,25 +221,6 @@ class _CheckInsInMemory() extends Fake implements BodyCheckInsRepository {
   Future<void> save(BodyCheckIn checkIn) async {
     stored.insert(0, checkIn);
     _changes.add([...stored]);
-  }
-
-  Future<void> close() => _changes.close();
-}
-
-class _SelfChecksInMemory(final List<MovementSelfCheck> _stored)
-    implements MovementSelfChecksRepository {
-  final _changes = StreamController<List<MovementSelfCheck>>.broadcast();
-
-  @override
-  Stream<List<MovementSelfCheck>> watchAll() async* {
-    yield [..._stored];
-    yield* _changes.stream;
-  }
-
-  @override
-  Future<void> save(MovementSelfCheck selfCheck) async {
-    _stored.insert(0, selfCheck);
-    _changes.add([..._stored]);
   }
 
   Future<void> close() => _changes.close();

@@ -23,8 +23,6 @@ void main() {
     );
     expect(a.history.comfort.verdict, AnswerVerdict.better);
     expect(b.history.comfort.verdict, AnswerVerdict.steady);
-    expect(a.history.movement.verdict, AnswerVerdict.better);
-    expect(b.history.movement.verdict, AnswerVerdict.steady);
   });
 
   test('ankle complaints are grouped by spot and the goal is tracked', () {

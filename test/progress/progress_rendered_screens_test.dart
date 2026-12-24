@@ -63,11 +63,13 @@ void main() {
           body: (rendered) async {
             await openProgressTab(rendered, tester);
             await rendered.captureScrolled('${window}_$name');
-            for (final answer in ['Strength', 'Comfort', 'Movement']) {
-              final card = find.ancestor(
-                of: find.text(answer),
-                matching: find.byType(AnswerCard),
-              );
+            for (final answer in ['Strength', 'Comfort', 'Physical freedom']) {
+              final card = answer == 'Physical freedom'
+                  ? find.text(answer)
+                  : find.ancestor(
+                      of: find.text(answer),
+                      matching: find.byType(AnswerCard),
+                    );
               await tester.scrollUntilVisible(
                 card,
                 200,
@@ -81,13 +83,10 @@ void main() {
               await rendered.captureScrolled(
                 '${window}_${name}_${answer.toLowerCase()}',
               );
-              if (answer == 'Movement') break;
+              if (answer == 'Physical freedom') break;
               await tester.tap(find.byTooltip('Back'));
               await rendered.settle();
             }
-            await tester.tap(find.text('Do the movement check'));
-            await rendered.settle();
-            await rendered.captureScrolled('${window}_${name}_self_check');
           },
         );
       });

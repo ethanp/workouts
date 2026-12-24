@@ -478,3 +478,11 @@ CREATE TRIGGER update_body_check_ins_updated_at
 CREATE TRIGGER update_movement_self_checks_updated_at
     BEFORE UPDATE ON movement_self_checks
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TABLE IF NOT EXISTS freedom_observations (
+    id TEXT PRIMARY KEY,
+    day TEXT NOT NULL,
+    measure TEXT NOT NULL,
+    phase TEXT NOT NULL,
+    reading TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

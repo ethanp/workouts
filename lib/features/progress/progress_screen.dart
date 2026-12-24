@@ -13,7 +13,7 @@ import 'package:workouts/features/library/locations_provider.dart';
 import 'package:workouts/features/progress/answer_card.dart';
 import 'package:workouts/features/progress/answer_trends.dart';
 import 'package:workouts/features/progress/evidence/comfort_evidence_screen.dart';
-import 'package:workouts/features/progress/evidence/movement_evidence_screen.dart';
+import 'package:workouts/features/progress/physical_freedom_screen.dart';
 import 'package:workouts/features/progress/evidence/strength_evidence_screen.dart';
 import 'package:workouts/features/progress/next_time_label.dart';
 import 'package:workouts/features/settings/settings_gear.dart';
@@ -108,11 +108,7 @@ class const ProgressScreen() extends ConsumerWidget {
               : null,
           evidence: const StrengthEvidenceScreen(),
         ),
-        AnswerCard(
-          answer: history.movement,
-          trend: trends.movement(),
-          evidence: const MovementEvidenceScreen(),
-        ),
+        FreedomCard(history.freedom),
         AnswerCard(
           answer: history.comfort,
           trend: trends.comfort(),

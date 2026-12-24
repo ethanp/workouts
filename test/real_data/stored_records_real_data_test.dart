@@ -41,6 +41,19 @@ void main() {
     expect(lastGym.lastTrained, isNotNull);
   }, skip: skipReason);
 
+  test('the recorded walking and running days follow the local calendar', () {
+    final days = history.freedom.days;
+    expect(
+      days.map((day) => history.daysAgo(day.date)).toSet(),
+      hasLength(days.length),
+    );
+    expect(
+      days.every((day) => day.seconds > 0 && history.daysAgo(day.date) < 56),
+      isTrue,
+    );
+    expect(history.freedom.summary, isNotEmpty);
+  }, skip: skipReason);
+
   test('each answer reads as a sentence', () {
     for (final answer in history.answers) {
       // Printed for whoever runs this by hand; the rows stay on this machine.

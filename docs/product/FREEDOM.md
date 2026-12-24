@@ -1,0 +1,51 @@
+# Physical freedom
+
+Can I go for a long walk, run a mile, stand comfortably and move freely without paying for it tomorrow? Recorded activity answers most of that. Your part is an optional tap.
+
+## What happens on its own
+
+Opening Workouts on iPhone adds walks and runs from Apple Health that started yesterday or today. It works after the first [Apple Health sync](PROGRESS.md#bring-in-apple-health), never asks for access and never removes a workout. A walk you delete stays deleted, whichever device you deleted it on, once this phone has seen it. A later full sync can still bring it back.
+
+Each walk or run then contributes its distance, pace and average heart rate. Running and Walking show the longest outing of the last four weeks beside the longest of the four before. A panel stays hidden until there is something recorded for it.
+
+## The ankle question
+
+The day after at least five recorded minutes of walking and running, Today asks **How do your ankles feel today?** Answer Didn't notice, Aware, Sore or Changed my movement in one tap, or Skip. Ignoring it is fine. It is gone the next day.
+
+| Yesterday | Question | What an answer counts toward |
+| --- | --- | --- |
+| Two walks, 25 minutes each | One | One day of walking over 45 minutes |
+| One walk of 45 minutes | One | Walking up to 45 minutes |
+| A run and a walk | One | Its own Run and walk group, and neither milestone |
+| A 4-minute walk | None on Today | Can still be answered in Physical freedom |
+| Nothing recorded | None | Nothing |
+
+Skipping adds no evidence either way. Correct an answer in Physical freedom until the end of the day.
+
+The running milestone is a mile with ankles unnoticed the next day. It needs a day of running alone, a run of at least one mile and the answer Didn't notice.
+
+**Next-day resilience** counts answers over eight weeks by kind of day. It also counts how often the latest [Comfort check-in](PROGRESS.md#read-the-answers) the day after a walk, run or logged session was All good. These are counts from your history. They do not say what caused a sore day.
+
+## Posture and mobility
+
+Record any one of these whenever you like. None is required and nothing asks for them.
+
+| Check | Answer |
+| --- | --- |
+| Resting posture | Effortful, Some effort, Natural |
+| Overhead reach, wide-arm opening, upper-back turn left and right | Restricted, Some tension, Free |
+| Knee to wall, left and right | Inches from toe to wall with the heel down |
+
+Choose **Before stretching** or **After stretching** first. The two are kept apart, so rating overhead reach again after stretching leaves the morning's baseline alone. A second answer for the same check, day and side of stretching replaces the first.
+
+Below each check, compare the last four weeks with the four before: how many answers were the freest one, or the average inches. **Still free next day** counts days that ended Free after stretching and had a baseline the next day. Free after stretching on Monday, then Restricted before stretching on Tuesday, reads 0 of 1. Without Tuesday's baseline, Monday is left out.
+
+**Manage** hides a check that has stopped telling you anything, the ankle question included. Its history stays, and Restore brings it back.
+
+## What the coach sees
+
+A new request includes yesterday's activity with today's ankle answer, and today's baselines from before stretching. Older and hidden answers are left out. This is context only. An ankle complaint in the latest Comfort check-in is still what [filters exercises](RULES.md#what-is-due).
+
+## Earlier movement checks
+
+The balance, squat and shoulder test is retired. Any saved results stay readable at the bottom of the screen.

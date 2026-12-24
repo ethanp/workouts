@@ -126,6 +126,11 @@ sync_rules:
         data:
           - SELECT * FROM movement_self_checks
 
+      freedom_observations:
+        priority: 2
+        data:
+          - SELECT * FROM freedom_observations
+
 # Disable telemetry
 telemetry:
   disable_telemetry_sharing: true

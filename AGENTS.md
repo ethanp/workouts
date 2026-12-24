@@ -40,3 +40,9 @@ TextField(
 
 If search is nonessential, prefer a static count/header over adding a risky
 search field.
+
+## Product guide
+
+Use the [product-spec skill](../../agent-rules/skills/product-spec/SKILL.md)
+for every behavioral change and product-doc revision. Start at the
+[Workouts guide](docs/product/PRODUCT.md). Keep examples and captures fictional.

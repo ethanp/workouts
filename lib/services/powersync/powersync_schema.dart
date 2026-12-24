@@ -146,6 +146,13 @@ const schema = Schema([
     Column.text('created_at'),
     Column.text('updated_at'),
   ]),
+  Table('freedom_observations', [
+    Column.text('day'),
+    Column.text('measure'),
+    Column.text('phase'),
+    Column.text('reading'),
+    Column.text('updated_at'),
+  ]),
   Table('movement_self_checks', [
     Column.text('recorded_at'),
     Column.integer('left_leg_balance_seconds'),

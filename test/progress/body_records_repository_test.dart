@@ -1,3 +1,6 @@
+import 'package:workouts/models/freedom_observation.dart';
+import 'package:workouts/services/repositories/freedom_repository.dart';
+
 import 'dart:io';
 
 import 'package:ethan_sync/ethan_sync.dart';
@@ -22,6 +25,33 @@ void main() {
     await database.close();
     await emptySnapshot.delete(recursive: true);
   });
+
+  test(
+    'a correction survives reopening without replacing the baseline',
+    () async {
+      final store = FreedomRepository(database);
+      for (final value in ['Free', 'Restricted', 'Some tension']) {
+        await store.save(
+          FreedomObservation(
+            day: '2026-06-17',
+            measure: FreedomMeasure.opening,
+            phase: value == 'Free' ? FreedomPhase.before : FreedomPhase.after,
+            reading: value,
+          ),
+        );
+      }
+      final rows = await FreedomRepository(database).watchAll().first;
+      expect(rows, hasLength(2));
+      expect(
+        rows.singleWhere((row) => row.phase == FreedomPhase.before).reading,
+        'Free',
+      );
+      expect(
+        rows.singleWhere((row) => row.phase == FreedomPhase.after).reading,
+        'Some tension',
+      );
+    },
+  );
 
   test(
     'check-ins come back newest first, whichever way the time was stored',

@@ -181,6 +181,11 @@ Never add cardio, Zone 2, a cooldown after cardio, or a sauna, nor anything the 
     _appendSection(buffer, 'Coming back', _comingBack(context));
     _appendSection(buffer, 'Place', _place(context));
     _appendSection(buffer, 'Most due', _mostDue(context));
+    _appendSection(
+      buffer,
+      'Physical freedom (context only, respect all exclusions and avoid inferring causes)',
+      context.history.freedom.coachNotes,
+    );
     _appendSection(buffer, 'Complaints', _complaints(context));
     _appendSection(buffer, 'Suggested loads for main lifts', _loads(context));
     _appendSection(

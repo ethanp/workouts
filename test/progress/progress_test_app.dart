@@ -1,3 +1,4 @@
+import 'package:workouts/services/repositories/freedom_repository.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -54,6 +55,7 @@ class _OpenDatabase() extends Fake implements PowerSyncDatabase;
 List<Override> recordsOf(
   MadeUpPerson person, {
   MovementSelfChecksRepository? selfChecks,
+  FreedomRepository? freedom,
   BodyCheckInsRepository? checkIns,
   List<TrainingLocation> locations = const [],
   DateTime? now,
@@ -71,6 +73,10 @@ List<Override> recordsOf(
     )
   else
     bodyCheckInsRepositoryProvider.overrideWithValue(checkIns),
+  if (freedom == null)
+    freedomObservationsProvider.overrideWith((ref) => Stream.value([]))
+  else
+    freedomRepositoryProvider.overrideWithValue(freedom),
   if (selfChecks == null)
     movementSelfChecksProvider.overrideWith(
       (ref) => Stream<List<MovementSelfCheck>>.value(

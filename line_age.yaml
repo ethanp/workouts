@@ -1,0 +1,74 @@
+# What Line age in Workbench counts in this repo, by what the code is for.
+# Only the paths listed here count, and each file goes to the first match.
+user_code:
+  Tests:
+    - test
+  Apple Watch:
+    - ios/WorkoutsWatch Watch App
+    - ios/Runner/WatchSessionManager.swift
+    - lib/features/active_session/watch
+    - lib/**/*watch_*
+  Read Apple Health:
+    - ios/Runner/HealthKitBridge.swift
+    - ios/Runner/AppDelegate.swift
+    - ios/Runner/FlutterStreamHandlers.swift
+    - lib/**/*health*
+  Cardio:
+    - lib/features/cardio
+    - lib/**/*cardio*
+    - lib/**/*heart_rate*
+    - lib/**/*hr_zone*
+    - lib/**/*workout_route*
+    - lib/**/*best_effort*
+    - lib/**/*speed_sample*
+    - lib/models/distance_*
+  Do a session:
+    - lib/features/active_session
+    - lib/services/repositories/session
+    - lib/services/notifications
+    - lib/**/*session*
+    - lib/models/warmup_sets.dart
+    - lib/models/exercise_set_metrics.dart
+  Plan today's workout:
+    - lib/features/today
+    - lib/features/workout_generation
+    - lib/services/llm
+    - lib/services/context_builder.dart
+    - lib/models/today_*
+    - lib/models/llm_*
+  Is training helping:
+    - lib/balance
+    - lib/features/progress
+    - lib/features/body_check_in
+    - lib/**/*check_in*
+    - lib/**/*self_check*
+    - lib/**/*freedom*
+    - lib/providers/training_history_provider.dart
+  Goals and background:
+    - lib/features/goals
+    - lib/**/*goal*
+    - lib/**/*background_note*
+  Look back at history:
+    - lib/features/history
+    - lib/models/activity_*
+    - lib/widgets/metric_trend*
+  Exercise and template library:
+    - lib/features/library
+    - lib/features/program
+    - lib/services/repositories/templates
+    - lib/**/*template*
+    - lib/**/*exercise*
+    - lib/**/*influence*
+    - lib/**/*location*
+    - lib/models/workout_*
+    - lib/models/muscle_group.dart
+    - lib/models/equipment_*
+  Let Claude Code use the app:
+    - lib/agent_api
+    - scripts/workouts_mcp.mjs
+  Saved data and sync:
+    - lib/services
+    - db
+    - scripts/migrate.sh
+  App shell and shared UI:
+    - lib
