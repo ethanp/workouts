@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/muscle_group.dart';
@@ -9,13 +10,13 @@ import 'package:workouts/models/exercise_set_metrics.dart';
 import 'package:workouts/models/llm_workout_option.dart';
 import 'package:workouts/models/training_influence.dart';
 import 'package:workouts/models/workout_exercise.dart';
-import 'package:workouts/services/llm/llm_errors.dart';
 
 const _log = ELogger('LlmResponseParser');
 
+/// Reads the coach's replies, each the JSON text [LlmProxy] returns.
 class const LlmResponseParser() {
-  ExerciseCueEdit? parseFormCueResponse(String body) {
-    final parsed = _jsonObjectFromText(_messageContent(body), 'Form cue edit');
+  ExerciseCueEdit? parseFormCueResponse(String reply) {
+    final parsed = _jsonObjectFromText(reply, 'Form cue edit');
     if (parsed.containsKey('edit') && parsed['edit'] == null) return null;
 
     final edit = jsonMapFromObject(parsed['edit']);
@@ -36,10 +37,9 @@ class const LlmResponseParser() {
   /// Cardio and sauna blocks and exercises are dropped even though the prompt
   /// forbids them. Throws [LlmException] when the reply is not a session or
   /// nothing is left of it.
-  LlmWorkoutSession parseWorkoutResponse(String body) {
-    final content = _messageContent(body);
-    _log.fine('Raw LLM content: $content');
-    final parsed = _jsonObjectFromText(content, 'LLM workout content');
+  LlmWorkoutSession parseWorkoutResponse(String reply) {
+    _log.fine('Raw LLM content: $reply');
+    final parsed = _jsonObjectFromText(reply, 'LLM workout content');
 
     final LlmWorkoutSession session;
     try {
@@ -134,12 +134,11 @@ class const LlmResponseParser() {
       given is String && given.trim().isNotEmpty ? given.trim() : null;
 
   TrainingInfluence parseInfluenceResponse(
-    String body, {
+    String reply, {
     required String id,
     required String name,
   }) {
-    final content = _messageContent(body);
-    final parsed = _jsonObjectFromText(content, 'LLM influence content');
+    final parsed = _jsonObjectFromText(reply, 'LLM influence content');
 
     final description = parsed['description'] as String;
 
@@ -152,9 +151,8 @@ class const LlmResponseParser() {
     );
   }
 
-  String parseLocationEquipmentResponse(String body) {
-    final content = _messageContent(body);
-    final parsed = _jsonObjectFromText(content, 'LLM equipment content');
+  String parseLocationEquipmentResponse(String reply) {
+    final parsed = _jsonObjectFromText(reply, 'LLM equipment content');
     return parsed['equipment'] as String;
   }
 
@@ -165,13 +163,12 @@ class const LlmResponseParser() {
   /// library may differ from what the model saw). Suggestions without a
   /// library id are constructed as fresh [WorkoutExercise]s with new UUIDs.
   List<ExerciseReplacementSuggestion> parseReplacementSuggestionsResponse(
-    String body, {
+    String reply, {
     required Map<String, WorkoutExercise> libraryById,
   }) {
     try {
-      final content = _messageContent(body);
       final parsed = _jsonObjectFromText(
-        content,
+        reply,
         'LLM replacement suggestions content',
       );
       final suggestionsJson =
@@ -190,23 +187,6 @@ class const LlmResponseParser() {
       _log.error('Failed to parse replacement suggestions: $error');
       return const [];
     }
-  }
-
-  String _messageContent(String body) {
-    final responseJson = _jsonObjectFromText(body, 'LLM response envelope');
-    final choices = responseJson['choices'];
-    if (choices is! List<dynamic>) {
-      throw LlmException('LLM response missing choices');
-    }
-    if (choices.isEmpty) throw LlmException('No response from model');
-
-    final firstChoice = jsonMapFromObject(choices.first);
-    final message = jsonMapFromObject(firstChoice?['message']);
-    final content = message?['content'];
-    if (content is! String) {
-      throw LlmException('LLM response missing message content');
-    }
-    return content;
   }
 
   Map<String, dynamic> _jsonObjectFromText(String text, String label) {

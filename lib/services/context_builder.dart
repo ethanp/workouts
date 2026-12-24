@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:ethan_sync/ethan_sync.dart';
 import 'package:collection/collection.dart';
 import 'package:workouts/balance/lift_suggestion.dart';
 import 'package:workouts/balance/return_after_gap.dart';
@@ -15,7 +16,6 @@ import 'package:workouts/models/training_location.dart';
 import 'package:workouts/models/weight.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/models/workout_template.dart';
-import 'package:workouts/services/llm/llm_errors.dart';
 
 /// What the person typed, plus the one-tap place beside the text box.
 class const SessionRequest({

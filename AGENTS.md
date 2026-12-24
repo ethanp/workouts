@@ -8,3 +8,35 @@ These notes cover only what is specific to Workouts.
 - `scripts/workouts_mcp.mjs` is the `workouts` MCP server: template CRUD and
   today's workout, proxied to the loopback agent API the macOS app serves
   (`lib/agent_api/`, on `ethan_sync`'s `AgentApiServer`).
+- `allExercisesProvider` (revision) and `sessionHistoryProvider` (watch stream)
+  already re-read after a local write. Do not `ref.invalidate` them.
+
+## Avoid CupertinoSearchTextField
+
+Do not use `CupertinoSearchTextField` in this app.
+
+Runtime debugging showed that adding `CupertinoSearchTextField` to
+`Library > Exercises` caused the simulator UI to appear frozen. Removing it
+restored post-frame liveness, pointer delivery, scrolling, and segment changes.
+
+Prefer Material search:
+
+```dart
+// ❌ BAD
+CupertinoSearchTextField(
+  placeholder: 'Search exercises',
+  onChanged: onSearchChanged,
+)
+
+// ✅ GOOD
+TextField(
+  decoration: const InputDecoration(
+    hintText: 'Search exercises',
+    prefixIcon: Icon(Icons.search),
+  ),
+  onChanged: onSearchChanged,
+)
+```
+
+If search is nonessential, prefer a static count/header over adding a risky
+search field.

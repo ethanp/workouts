@@ -1,3 +1,4 @@
+import 'package:ethan_sync/ethan_sync.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workouts/features/today/session_draft.dart';
 import 'package:workouts/models/llm_workout_option.dart';
@@ -6,7 +7,6 @@ import 'package:workouts/models/workout_block.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/models/workout_template.dart';
 import 'package:workouts/services/context_builder.dart';
-import 'package:workouts/services/llm/llm_errors.dart';
 
 import '../support/made_up_people.dart';
 

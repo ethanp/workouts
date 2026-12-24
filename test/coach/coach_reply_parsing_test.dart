@@ -1,40 +1,29 @@
 import 'dart:convert';
 
+import 'package:ethan_sync/ethan_sync.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workouts/models/exercise_cue_edit.dart';
 import 'package:workouts/models/exercise_set_metrics.dart';
 import 'package:workouts/models/workout_exercise.dart';
-import 'package:workouts/services/llm/llm_errors.dart';
 import 'package:workouts/services/llm/llm_response_parser.dart';
 
 const _parser = LlmResponseParser();
 
-/// The chat response the server sends when the coach writes [content].
-String _reply(String content) => jsonEncode({
-  'choices': [
+String _sessionOf(List<Map<String, Object?>> exercises) => jsonEncode({
+  'title': 'Strength',
+  'goal': 'Build strength',
+  'reason': 'Simple progression.',
+  'blocks': [
     {
-      'message': {'content': content},
+      'title': 'Main',
+      'type': 'strength',
+      'estimatedMinutes': 20,
+      'exercises': exercises,
     },
   ],
 });
 
-String _sessionOf(List<Map<String, Object?>> exercises) => _reply(
-  jsonEncode({
-    'title': 'Strength',
-    'goal': 'Build strength',
-    'reason': 'Simple progression.',
-    'blocks': [
-      {
-        'title': 'Main',
-        'type': 'strength',
-        'estimatedMinutes': 20,
-        'exercises': exercises,
-      },
-    ],
-  }),
-);
-
-String _cueEdit(Object? edit) => _reply(jsonEncode({'edit': edit}));
+String _cueEdit(Object? edit) => jsonEncode({'edit': edit});
 
 void main() {
   test('a session is read, tolerating words the app does not know', () {
@@ -70,9 +59,9 @@ void main() {
 
   test('a reply that cannot be read fails', () {
     for (final unreadable in [
-      jsonEncode({'choices': <Object>[]}),
-      jsonEncode({'choices': 'bad'}),
-      _reply('{not json'),
+      '[]',
+      jsonEncode({'blocks': 'bad'}),
+      '{not json',
     ]) {
       expect(
         () => _parser.parseWorkoutResponse(unreadable),

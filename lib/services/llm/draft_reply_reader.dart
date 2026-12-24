@@ -1,5 +1,5 @@
+import 'package:ethan_sync/ethan_sync.dart';
 import 'package:workouts/models/llm_workout_option.dart';
-import 'package:workouts/services/llm/llm_errors.dart';
 import 'package:workouts/services/llm/llm_response_parser.dart';
 
 /// The coach's answer to a draft change, as far as it has arrived.

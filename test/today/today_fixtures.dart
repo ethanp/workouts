@@ -72,13 +72,7 @@ class FakeCoach({var Map<String, Object?>? reply, var Object? failure})
     received.add(context);
     if (failure case final failure?) throw failure;
     return const LlmResponseParser().parseWorkoutResponse(
-      jsonEncode({
-        'choices': [
-          {
-            'message': {'content': jsonEncode(reply ?? proposedSession())},
-          },
-        ],
-      }),
+      jsonEncode(reply ?? proposedSession()),
     );
   }
 }

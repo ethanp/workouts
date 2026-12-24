@@ -1,4 +1,5 @@
 import 'package:collection/collection.dart';
+import 'package:ethan_sync/ethan_sync.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/exercise_set_metrics.dart';
 import 'package:workouts/models/llm_workout_option.dart';
@@ -7,7 +8,6 @@ import 'package:workouts/models/workout_block.dart';
 import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/models/workout_template.dart';
 import 'package:workouts/services/context_builder.dart';
-import 'package:workouts/services/llm/llm_errors.dart';
 import 'package:workouts/services/repositories/templates/llm_template_converter.dart';
 
 const _uuid = Uuid();

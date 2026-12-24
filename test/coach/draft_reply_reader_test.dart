@@ -1,9 +1,9 @@
 import 'dart:convert';
 
+import 'package:ethan_sync/ethan_sync.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workouts/models/llm_workout_option.dart';
 import 'package:workouts/services/llm/draft_reply_reader.dart';
-import 'package:workouts/services/llm/llm_errors.dart';
 
 void main() {
   final reply = jsonEncode({

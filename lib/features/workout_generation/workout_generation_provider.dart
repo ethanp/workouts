@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -11,7 +12,6 @@ import 'package:workouts/features/library/locations_provider.dart';
 import 'package:workouts/models/llm_workout_option.dart';
 import 'package:workouts/providers/training_history_provider.dart';
 import 'package:workouts/services/context_builder.dart';
-import 'package:workouts/services/llm/llm_errors.dart';
 import 'package:workouts/services/llm/llm_service.dart';
 import 'package:workouts/services/repositories/templates/llm_template_converter.dart';
 import 'package:workouts/services/repositories/templates/template_repository_powersync.dart';
@@ -133,7 +133,7 @@ extension GatheredWorkoutContext on Ref {
 /// A failed request to the coach, in one plain line.
 extension PlainFailureLine on Object {
   String asPlainLine(String coachFailure) => switch (this) {
-    RateLimitedException() => toString(),
+    LlmRateLimitedException() || LlmUnreachableException() => toString(),
     LlmException() => coachFailure,
     SocketException() ||
     http.ClientException() ||
