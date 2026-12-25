@@ -33,7 +33,7 @@ Below 93 earns zero. From 93 through the first midpoint the rate is 0.5. Interpo
 
 With continuous readings, 10 minutes at 130 and 8 at 154 earn 10 + 10 = **20p**. Only the first **10m** are Zone 2. Two minutes at 92 earn nothing, while two at 93 earn one point. A 90-second gap after a 130 reading supplies just 30 weighted seconds.
 
-No workouts gives zero. If every workout lacks heart rate, Today's points are unknown. When some are missing, read the measured subtotal alongside the missing count. In Progress a dashed trend indicates incomplete evidence. Smoothing can spread that warning beyond the affected seven-day window.
+No workouts gives zero. If every workout lacks heart rate, Today's points are unknown. When some are missing, read the measured subtotal alongside the missing count. In Progress the trend is dashed only where the missing readings would likely raise the smoothed line by 15p or more, a tenth of the full goal. Each workout without readings is estimated from its length and the median points per minute of your recorded workouts of the same type, else of all of them, else 1p. A short walk without heart rate leaves the line solid. The estimate is never added to any total: the selected day still says **at least** whenever its seven days miss a reading.
 
 ## Choose the chart
 

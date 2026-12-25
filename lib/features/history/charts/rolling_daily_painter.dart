@@ -138,22 +138,22 @@ class RollingDailyPainter({
     textPainter.paint(canvas, topLeft);
   }
 
-  /// Dashed and faded where unmeasured days pull the line below the truth, so
-  /// a dip there does not read as a drop in training.
+  /// Dashed and faded where unmeasured days pull the line far enough below the
+  /// truth that a dip there would read as a drop in training.
   void _strokeSmoothedTrailingSevenDayTotal(
     Canvas canvas,
     EChartPlot plot,
     List<RollingDailyPoint> visiblePoints,
   ) {
     final measured = Path();
-    final incomplete = Path();
+    final misleading = Path();
     Offset offsetOf(RollingDailyPoint point) =>
         Offset(plot.xForDate(point.date), plot.yForValue(point.smoothedValue));
     for (var index = 1; index < visiblePoints.length; index++) {
       final from = offsetOf(visiblePoints[index - 1]);
       final to = offsetOf(visiblePoints[index]);
-      final path = visiblePoints[index].trendIsIncomplete
-          ? incomplete
+      final path = visiblePoints[index].trendReadsTooLow
+          ? misleading
           : measured;
       path
         ..moveTo(from.dx, from.dy)
@@ -169,7 +169,7 @@ class RollingDailyPainter({
     canvas.drawPath(measured, linePaint);
     _strokeEveryOtherStretch(
       canvas,
-      incomplete,
+      misleading,
       linePaint
         ..color = lineColor.withValues(alpha: 0.45)
         ..strokeWidth = 1.5,
@@ -192,7 +192,7 @@ class RollingDailyPainter({
 
     final pointPaint = Paint()..color = lineColor;
     for (final point in visiblePoints) {
-      if (point.trendIsIncomplete) continue;
+      if (point.trendReadsTooLow) continue;
       canvas.drawCircle(
         Offset(plot.xForDate(point.date), plot.yForValue(point.smoothedValue)),
         2,

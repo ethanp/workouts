@@ -71,8 +71,8 @@ class _RollingDailyChartState() extends State<RollingDailyChart> {
   List<Widget> _explanation() {
     final lines = [
       ?widget.explanation,
-      if (_visiblePoints().any((point) => point.trendIsIncomplete))
-        'Dashed: a workout there had no heart rate, so the truth is higher.',
+      if (_visiblePoints().any((point) => point.trendReadsTooLow))
+        'Dashed: heart rate is missing there, so the truth is much higher.',
     ];
     return [
       for (final line in lines)

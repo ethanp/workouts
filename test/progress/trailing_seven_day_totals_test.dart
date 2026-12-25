@@ -8,6 +8,7 @@ import 'package:workouts/models/hr_zone_time.dart';
 List<RollingDailyPoint> _points(
   Map<DateTime, int> minutesByDay, {
   required DateTime endDate,
+  Map<DateTime, double> likelyUnrecordedByDay = const {},
 }) => const TrailingSevenDayTotals().build(
   days: [
     for (final MapEntry(key: date, value: minutes) in minutesByDay.entries)
@@ -25,6 +26,8 @@ List<RollingDailyPoint> _points(
   ],
   endDate: endDate,
   dailyValue: (day) => day.cardioZoneTime.weightedCardioSeconds / 60,
+  likelyUnrecordedByDay: likelyUnrecordedByDay,
+  smallestShortfallThatMisleads: 15,
 );
 
 extension on List<RollingDailyPoint> {
@@ -80,4 +83,38 @@ void main() {
     }, endDate: DateTime(2025, 11, 15));
     expect(fall.on(DateTime(2025, 11, 12)).rollingValue, 60);
   });
+
+  test('a small gap leaves the trend as it reads, a large one does not', () {
+    final steady = {
+      for (var day = 1; day <= 31; day++) DateTime(2026, 1, day): 20,
+    };
+    List<RollingDailyPoint> withGapOf(double likelyMinutes) => _points(
+      steady,
+      endDate: DateTime(2026, 1, 31),
+      likelyUnrecordedByDay: {DateTime(2026, 1, 15): likelyMinutes},
+    );
+
+    final small = withGapOf(6);
+    expect(small.where((point) => point.trendReadsTooLow), isEmpty);
+    expect(small.on(DateTime(2026, 1, 15)).totalIsIncomplete, isTrue);
+    expect(small.on(DateTime(2026, 1, 15)).smoothedValue, 140);
+
+    final large = withGapOf(45);
+    expect(large.on(DateTime(2026, 1, 18)).trendReadsTooLow, isTrue);
+    expect(large.on(DateTime(2026, 1, 5)).trendReadsTooLow, isFalse);
+    expect(large.on(DateTime(2026, 1, 28)).trendReadsTooLow, isFalse);
+  });
+
+  test('several small gaps close together add up', () {
+    final points = _points(
+      {for (var day = 1; day <= 31; day++) DateTime(2026, 1, day): 20},
+      endDate: DateTime(2026, 1, 31),
+      likelyUnrecordedByDay: {
+        for (var day = 13; day <= 17; day++) DateTime(2026, 1, day): 6,
+      },
+    );
+
+    expect(points.on(DateTime(2026, 1, 18)).trendReadsTooLow, isTrue);
+  });
 }
+

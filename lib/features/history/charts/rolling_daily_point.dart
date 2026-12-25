@@ -8,6 +8,6 @@ class const RollingDailyPoint({
   /// Something in the 7 days went unmeasured, so [rollingValue] is a floor.
   final bool totalIsIncomplete = false,
 
-  /// Smoothing carried such a total into [smoothedValue].
-  final bool trendIsIncomplete = false,
+  /// Enough is likely missing around this day that [smoothedValue] misleads.
+  final bool trendReadsTooLow = false,
 });

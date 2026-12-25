@@ -17,6 +17,7 @@ import 'package:workouts/widgets/metric_trend.dart';
 import 'package:workouts/widgets/metric_trend_chart.dart';
 import 'package:workouts/widgets/metric_trend_painter.dart';
 import 'package:workouts/features/history/charts/history_chart_range_scrubber.dart';
+import 'package:workouts/balance/cardio_points_week.dart';
 import 'package:workouts/features/history/days_missing_heart_rate.dart';
 import 'package:workouts/features/history/charts/outdoor_run_trends.dart';
 import 'package:workouts/widgets/scope_chip.dart';
@@ -251,7 +252,8 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
           days: days,
           endDate: now,
           dailyValue: (day) => day.cardioZoneTime.weightedCardioSeconds / 60,
-          unmeasuredDays: workouts.daysMissingHeartRate,
+          likelyUnrecordedByDay: workouts.likelyUnrecordedPointsByDay,
+          smallestShortfallThatMisleads: CardioPointsWeek.goalPoints / 10,
         );
     final List<RollingDailyPoint> rollingActiveDaysPoints =
         const TrailingSevenDayTotals().build(
@@ -401,9 +403,9 @@ class _HistoryChartCarouselState() extends ConsumerState<HistoryChartCarousel> {
         lines: [
           for (final stretch in points.splitBetween(
             (before, after) =>
-                before.trendIsIncomplete != after.trendIsIncomplete,
+                before.trendReadsTooLow != after.trendReadsTooLow,
           ))
-            if (!stretch.first.trendIsIncomplete)
+            if (!stretch.first.trendReadsTooLow)
               EChartAllTimeRangeLine(
                 color: lineColor,
                 samples: stretch.mapL(
