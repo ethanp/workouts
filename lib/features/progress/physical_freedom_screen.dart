@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:workouts/balance/physical_freedom.dart';
 import 'package:workouts/features/progress/ankle_question.dart';
 import 'package:workouts/features/progress/evidence/evidence_section.dart';
+import 'package:workouts/features/progress/mobility_checks.dart';
 import 'package:workouts/features/progress/progress_panel.dart';
 import 'package:workouts/models/distance_bucket.dart';
 import 'package:workouts/models/freedom_observation.dart';
@@ -91,7 +92,7 @@ class const PhysicalFreedomScreen() extends ConsumerWidget {
           freedom.nextDayComfort != null ||
           freedom.days.any((day) => day.response != null))
         _Recovery(freedom),
-      _Mobility(freedom),
+      MobilityChecks(freedom),
       if (freedom.history.selfChecks.isNotEmpty)
         ProgressPanel(
           child: ExpansionTile(
@@ -234,101 +235,4 @@ class const _Recovery(final PhysicalFreedom freedom) extends StatelessWidget {
       if (days.any((day) => day.response == response))
         '${days.where((day) => day.response == response).length} ${response.label.toLowerCase()}',
   ].join(' · ');
-}
-
-class const _Mobility(final PhysicalFreedom freedom) extends StatefulWidget {
-  @override
-  State<_Mobility> createState() => _MobilityState();
-}
-
-class _MobilityState() extends State<_Mobility> {
-  FreedomPhase _phase = FreedomPhase.before;
-  bool _manage = false;
-  @override
-  Widget build(BuildContext context) => EvidenceSection(
-    title: 'Posture & mobility',
-    trailing: TextButton(
-      onPressed: () => setState(() => _manage = !_manage),
-      child: Text(_manage ? 'Done' : 'Manage'),
-    ),
-    explanation: _manage
-        ? 'Hiding a check keeps its history.'
-        : 'Tap any answer to save it for today. Tap another to correct it.',
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: ELayout.spaceSm,
-      children: [
-        if (!_manage) ...[
-          SegmentedButton<FreedomPhase>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(
-                value: FreedomPhase.before,
-                label: Text('Before stretching'),
-              ),
-              ButtonSegment(
-                value: FreedomPhase.after,
-                label: Text('After stretching'),
-              ),
-            ],
-            selected: {_phase},
-            onSelectionChanged: (selection) =>
-                setState(() => _phase = selection.single),
-          ),
-        ],
-        for (final measure in FreedomMeasure.values)
-          if (_manage ||
-              measure != FreedomMeasure.ankles &&
-                  !widget.freedom.hidden(measure))
-            _check(measure),
-      ],
-    ),
-  );
-
-  Widget _check(FreedomMeasure measure) {
-    final phase = _manage ? FreedomPhase.visibility : _phase;
-    final day = _manage ? 'all' : widget.freedom.history.now.dayKey;
-    final choices = FreedomChoices(
-      measure: measure,
-      day: day,
-      phase: phase,
-      selected: widget.freedom.reading(measure, phase, day)?.reading,
-    );
-    final title = Text(
-      measure == FreedomMeasure.ankles
-          ? 'Next-day ankle question'
-          : measure.label,
-      style: EText.label.medium,
-    );
-    if (_manage) {
-      return Row(
-        children: [
-          Expanded(child: title),
-          choices,
-        ],
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Divider(),
-        if (measure.distance)
-          Row(
-            children: [
-              Expanded(child: title),
-              choices,
-            ],
-          )
-        else ...[
-          title,
-          choices,
-        ],
-        if (widget.freedom.trend(measure, phase) case final trend?)
-          Text(trend, style: EText.caption),
-        if (phase == FreedomPhase.before)
-          if (widget.freedom.overnight(measure) case final retention?)
-            Text(retention, style: EText.caption),
-      ],
-    );
-  }
 }

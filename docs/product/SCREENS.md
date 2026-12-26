@@ -21,7 +21,7 @@ During a session, use the top bar to hide or finish. The block arrows change wha
 | The day after | What is recorded | Optional checks |
 | --- | --- | --- |
 | ![Ankle question on Today](../../screenshots/ankle-question.png) | ![Running and walking distances](../../screenshots/physical-freedom.png) | ![Posture and mobility choices](../../screenshots/mobility-checks.png) |
-| Two walks made one question. Tap an answer or Skip and it leaves Today. | The answer can still be corrected here. The longest run went from 0.81 to 1.06 mi. Aware is why the mile milestone is still open. | With no walks or runs, their panels are gone. Pick before or after stretching, then tap any single answer. |
+| Two walks made one question. Tap an answer or Skip and it leaves Today. | The answer can still be corrected here. The longest run went from 0.81 to 1.06 mi. Aware is why the mile milestone is still open. | With no walks or runs, their panels are gone. Pick before or after stretching. The open guide shows how to do the check and what each answer means. How to opens another. |
 
 ## Strength on Mac
 

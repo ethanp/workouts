@@ -251,6 +251,8 @@ const tools = [
 runAgentApiMcpServer({
   serverName: 'workouts',
   version: '3.0.0',
+  instructions: 'The person\'s Workouts library, templates and today\'s workout, in the running Workouts macOS app. ' +
+    'Set today\'s workout only when they ask for one. For a small template change use edit_template, not update_template.',
   appRoot: join(dirname(fileURLToPath(import.meta.url)), '..'),
   // The app is sandboxed but may write this one folder (entitlement), so the
   // port file sits at a fixed, ordinary path.

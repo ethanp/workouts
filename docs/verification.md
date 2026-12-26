@@ -31,12 +31,15 @@ The whole suite passed on December 24, 2026, 393 tests, with the two README capt
 | --- | --- |
 | One question a day, mixed days apart, five-minute minimum, skip is not evidence, four-week boundary, overnight pairs, hiding | progress/physical_freedom_test.dart, on phone and Mac sizes |
 | Recent walks and runs are added without asking for access or deleting, a deleted walk stays deleted, failures are silent, a failed full sync can be retried, a full sync waits for the refresh | cardio/recent_outings_refresh_test.dart, with a stand-in for Apple Health. Undoing the retry fix or the seen-outings memory makes its test fail. |
+| Every posture and mobility measure has one guide that explains exactly the answers offered, and one guide opens at a time | progress/physical_freedom_test.dart |
 | A correction leaves the baseline alone | progress/body_records_repository_test.dart |
 | Stored walks fall on local days | real_data/stored_records_real_data_test.dart |
 
 Source: balance/physical_freedom.dart, features/progress/physical_freedom_screen.dart, features/progress/ankle_question.dart, features/cardio/recent_outings.dart, features/cardio/cardio_import_controller.dart.
 
 On the server, `freedom_observations` exists with the app role's write access and is published. The deployed sync configuration matches db/powersync.yaml. No answer has yet travelled between two devices.
+
+The guide setups follow common wall, seated and weight-bearing lunge tests. The 45° landmark is a coaching convention, not a clinical cutoff.
 
 Rerender with `flutter test test/progress --dart-define=RENDER_DIR=<dir>`. Copy phone_follow_up.png to ankle-question.png, phone_freedom.png to physical-freedom.png and "phone_none_physical freedom.png" to mobility-checks.png. phone_none.png, phone_runs_and_gaps.png and mac_a_strength.png were refreshed at the same time.
 

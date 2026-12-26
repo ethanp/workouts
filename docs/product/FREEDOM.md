@@ -30,13 +30,21 @@ The running milestone is a mile with ankles unnoticed the next day. It needs a d
 
 Record any one of these whenever you like. None is required and nothing asks for them.
 
-| Check | Answer |
-| --- | --- |
-| Resting posture | Effortful, Some effort, Natural |
-| Overhead reach, wide-arm opening, upper-back turn left and right | Restricted, Some tension, Free |
-| Knee to wall, left and right | Inches from toe to wall with the heel down |
+**How to** opens a check's guide: a drawing, the setup, the movement, what to look for, what it should feel like and what each answer means. One guide is open at a time. The first check you have never answered opens by itself. Once every check has an answer they all start closed.
 
-Choose **Before stretching** or **After stretching** first. The two are kept apart, so rating overhead reach again after stretching leaves the morning's baseline alone. A second answer for the same check, day and side of stretching replaces the first.
+| Check | Done by | Freest answer |
+| --- | --- | --- |
+| Resting posture | Standing side-on to a mirror and letting go of any effort | Natural: lined up without thinking about it |
+| Overhead reach | Standing against a wall and raising straight arms to it | Free: thumbs touch without the back arching, and could stay |
+| Wide-arm opening | Lying down and sliding the arms along the floor into a V | Free: arms rest in the V, heavy and relaxed |
+| Upper-back turn, left and right | Sitting with a pillow between the knees and turning the chest | Free: 45° or further, and easy |
+| Knee to wall, left and right | Moving the foot back until the knee only just touches, heel down | Inches from big toe to wall |
+
+The posture answers are Effortful, Some effort and Natural. The next three checks use Restricted, Some tension and Free. Restricted means the position gives way before the end point, such as the back arching or a hand lifting. Some tension means getting there with a push or a strong stretch.
+
+A stretch is fine. Stop at sharp pain, pinching or tingling.
+
+Choose **Before stretching** (cold, ahead of any warm-up or workout that day) or **After stretching** (within a few minutes of finishing) first. The two are kept apart, so rating overhead reach again after stretching leaves the morning's baseline alone. A second answer for the same check, day and side of stretching replaces the first.
 
 Below each check, compare the last four weeks with the four before: how many answers were the freest one, or the average inches. **Still free next day** counts days that ended Free after stretching and had a baseline the next day. Free after stretching on Monday, then Restricted before stretching on Tuesday, reads 0 of 1. Without Tuesday's baseline, Monday is left out.
 

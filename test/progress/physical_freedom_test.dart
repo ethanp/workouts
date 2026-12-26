@@ -7,6 +7,7 @@ import 'package:workouts/app/workouts_home.dart';
 import 'package:workouts/balance/physical_freedom.dart';
 import 'package:workouts/balance/training_history.dart';
 import 'package:workouts/features/cardio/recent_outings.dart';
+import 'package:workouts/features/progress/mobility_check.dart';
 import 'package:workouts/models/cardio_type.dart';
 import 'package:workouts/models/cardio_workout.dart';
 import 'package:workouts/models/freedom_observation.dart';
@@ -176,6 +177,23 @@ void main() {
     );
     expect(freedom.overnight(FreedomMeasure.overhead), isNull);
   });
+  test('every posture and mobility measure has one guide, and it explains '
+      'exactly the answers offered', () {
+    final guided = [
+      for (final check in MobilityCheck.values) ...check.measures,
+    ];
+    expect(
+      guided,
+      unorderedEquals(
+        [...FreedomMeasure.values]..remove(FreedomMeasure.ankles),
+      ),
+    );
+    for (final check in MobilityCheck.values) {
+      for (final measure in check.measures.where((each) => !each.distance)) {
+        expect(check.answers.map((answer) => answer.answer), measure.options);
+      }
+    }
+  });
   for (final window in {
     'phone': EScreenFixture.ethansIphone,
     'mac': EScreenFixture.macWindow(width: 1100, height: 800),
@@ -223,6 +241,17 @@ void main() {
             expect(find.text('Walking · over 45 min'), findsOneWidget);
             expect(find.textContaining('1 aware'), findsOneWidget);
             await rendered.capture('${window.key}_freedom');
+            // Never answered, so the first check opens its own instructions.
+            expect(find.text(MobilityCheck.posture.setUp), findsOneWidget);
+            expect(find.text(MobilityCheck.turn.setUp), findsNothing);
+            for (final check in MobilityCheck.values) {
+              if (check != MobilityCheck.posture) await select(check.label);
+              expect(find.text(check.setUp), findsOneWidget);
+              expect(find.text(check.shouldFeel), findsOneWidget);
+              await tester.ensureVisible(find.text(check.label));
+              await rendered.settle();
+              await rendered.capture('${window.key}_guide_${check.name}');
+            }
             await select('Natural');
             await select('After stretching');
             await select('Some effort');
