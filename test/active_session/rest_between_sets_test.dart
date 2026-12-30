@@ -171,9 +171,11 @@ void main() {
         await tester.tap(find.text('+30 s'));
         await rendered.settle();
         expect(find.text('of 2:30'), findsOneWidget);
+        // 72 s left plus 30, measured from the stored start so that a slow
+        // machine cannot change the answer.
         expect(
-          store.read()!.endsAt!.difference(DateTime.now()).inSeconds,
-          inInclusiveRange(95, 102),
+          store.read()!.endsAt!.difference(_testStartedAt).inSeconds,
+          inInclusiveRange(101, 102),
         );
 
         await tester.tap(find.text('Skip'));
