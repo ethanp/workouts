@@ -1,0 +1,27 @@
+enum ExerciseSetMetricsStyle() {
+  repsOnly,
+  repsAndWeight,
+  durationOnly,
+  repsAndDuration,
+}
+
+class const ExerciseSetMetrics(final ExerciseSetMetricsStyle style) {
+  bool get tracksReps =>
+      style == ExerciseSetMetricsStyle.repsOnly ||
+      style == ExerciseSetMetricsStyle.repsAndWeight ||
+      style == ExerciseSetMetricsStyle.repsAndDuration;
+
+  bool get supportsAddedWeight =>
+      style == ExerciseSetMetricsStyle.repsAndWeight;
+
+  bool get tracksDuration =>
+      style == ExerciseSetMetricsStyle.durationOnly ||
+      style == ExerciseSetMetricsStyle.repsAndDuration;
+
+  String get label => switch (style) {
+    ExerciseSetMetricsStyle.repsOnly => 'reps',
+    ExerciseSetMetricsStyle.repsAndWeight => 'reps + weight',
+    ExerciseSetMetricsStyle.durationOnly => 'time',
+    ExerciseSetMetricsStyle.repsAndDuration => 'reps + time',
+  };
+}

@@ -1,0 +1,78 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:ethan_ui/ethan_ui.dart';
+import 'package:workouts/models/session_note.dart';
+import 'package:workouts/theme/session_note_type_palette.dart';
+import 'package:ethan_utils/ethan_utils.dart';
+
+class const SessionNotesCard({required final List<SessionNote> notes})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    if (notes.isEmpty) return const SizedBox.shrink();
+
+    return Container(
+      padding: const EdgeInsets.all(ELayout.spaceLg),
+      decoration: BoxDecoration(
+        color: EColors.backgroundLift,
+        borderRadius: BorderRadius.circular(ELayout.radiusXl),
+        border: Border.all(color: EColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.description,
+                size: 20,
+                color: EColors.textSecondary,
+              ),
+              ELayout.hSpace.sm,
+              Text('Session notes', style: EText.sectionTitle),
+              const Spacer(),
+              Text(
+                '${notes.length}',
+                style: EText.caption.copyWith(color: EColors.textTertiary),
+              ),
+            ],
+          ),
+          ELayout.vSpace.md,
+          ...notes.map((note) => _buildNoteItem(note)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNoteItem(SessionNote note) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: ELayout.spaceMd),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(ELayout.spaceXs),
+            decoration: BoxDecoration(
+              color: note.noteType.color.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(ELayout.radiusSm),
+            ),
+            child: Text(note.noteType.icon, style: EText.body.small.copyWith()),
+          ),
+          ELayout.hSpace.sm,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(note.content, style: EText.body.medium),
+                ELayout.vSpace.xs,
+                Text(
+                  note.timestamp.clockTime(),
+                  style: EText.caption.copyWith(color: EColors.textMuted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
