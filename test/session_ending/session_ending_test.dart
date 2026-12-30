@@ -23,8 +23,12 @@ import 'package:workouts/providers/training_history_provider.dart';
 import 'package:workouts/services/notifications/timer_notification_service.dart';
 import 'package:workouts/services/notifications/timer_notification_service_provider.dart';
 import 'package:workouts/services/repositories/body_check_ins_repository.dart';
+import 'package:workouts/services/llm/llm_body_check_in_prompt.dart';
+import 'package:workouts/services/llm/llm_service.dart';
+import 'package:workouts/services/repositories/quick_do_marks_repository.dart';
 import 'package:workouts/services/repositories/session/session_repository_powersync.dart';
 
+import '../support/fake_body_check_in_coach.dart';
 import '../support/fake_health_kit_bridge.dart';
 import '../support/made_up_people.dart';
 import '../support/rendered_screen.dart';
@@ -60,10 +64,24 @@ void main() {
   final Session unchanged = MadeUpPerson.b().sessions.last;
   late _SavedCheckIns checkIns;
 
-  setUp(() => checkIns = _SavedCheckIns());
+  late FakeBodyCheckInCoach coach;
+
+  setUp(() {
+    checkIns = _SavedCheckIns();
+    coach = FakeBodyCheckInCoach(
+      const BodyCheckInReading(
+        complaints: [
+          BodyComplaint(majorComponent: 'Back', severityLevel: 3),
+        ],
+        quickDoSwaps: [],
+      ),
+    );
+  });
 
   List<Override> recorded(TrainingHistory history) => [
     bodyCheckInsRepositoryProvider.overrideWithValue(checkIns),
+    quickDoMarksProvider.overrideWithValue(const AsyncData([])),
+    llmServiceProvider.overrideWithValue(coach),
     // Follows what is saved, as the real provider does.
     trainingHistoryProvider.overrideWith((ref) async {
       final subscription = checkIns.changes.listen((_) => ref.invalidateSelf());
@@ -88,11 +106,6 @@ void main() {
     home: SessionEndingScreen(finishedSession: session),
     overrides: recorded(history),
     body: body,
-  );
-
-  Finder inSpot(String spot, String choice) => find.descendant(
-    of: find.byKey(ValueKey('complaint $spot')),
-    matching: find.text(choice),
   );
 
   Future<void> tap(WidgetTester tester, Finder target) async {
@@ -140,58 +153,44 @@ void main() {
     );
   });
 
-  testWidgets('an ankle complaint stores side and part, beside a back one', (
-    tester,
-  ) async {
+  testWidgets('typed words are saved with the symptoms read from them, and a '
+      'sore ankle rules out running', (tester) async {
+    coach.reading = const BodyCheckInReading(
+      complaints: [
+        BodyComplaint(majorComponent: 'Back', severityLevel: 3),
+        BodyComplaint(
+          majorComponent: 'Ankle',
+          minorComponent: 'Left outer',
+          severityLevel: 8,
+          notes: 'rolled it on the stairs',
+        ),
+      ],
+      quickDoSwaps: [],
+    );
     await showEnding(
       tester,
       finished,
       improver.history,
       body: (rendered) async {
-        await tap(tester, find.text('Back').first);
-        await tap(tester, find.text('Left ankle'));
-        await rendered.capture('check_in_unanswered_spots');
-        await tap(tester, inSpot('Back', 'Mild'));
-        await tap(tester, inSpot('Left ankle', 'Bad'));
-        // Still missing the ankle's part.
-        await tap(tester, find.text('Save'));
-        expect(checkIns.saved, isEmpty);
-
-        await tap(tester, inSpot('Left ankle', 'Outer'));
-        await rendered.capture('check_in_ankle_and_back');
+        const words = 'back tight, rolled my left ankle on the stairs';
+        await tester.enterText(find.byType(TextField), words);
+        await tester.pump();
         await tap(tester, find.text('Save'));
         await rendered.settle();
 
-        final List<BodyComplaint> complaints = checkIns.saved.single.complaints;
-        expect(complaints.map((complaint) => complaint.toJson()), [
-          {'area': 'back', 'severity': 'mild'},
-          {'area': 'ankle', 'severity': 'bad', 'side': 'left', 'part': 'outer'},
+        expect(coach.heard, [words]);
+        expect(checkIns.saved.single.words, words);
+        expect(checkIns.saved.single.complaints.map((c) => c.label), [
+          'Back',
+          'Left outer ankle',
         ]);
+        expect(find.text('8/10'), findsOneWidget);
         expect(find.textContaining('leave out jumping'), findsOneWidget);
-        expect(find.byIcon(Icons.check), findsNothing);
         expect(find.textContaining('easy on the ankle'), findsOneWidget);
         await rendered.capture('ending_complaint_saved');
-      },
-    );
-  });
 
-  testWidgets('a back complaint changes no cardio advice', (tester) async {
-    await showEnding(
-      tester,
-      finished,
-      improver.history,
-      body: (rendered) async {
-        await tap(tester, find.text('Back'));
-        await tap(tester, inSpot('Back', 'Moderate'));
-        await tap(tester, find.text('Save'));
-        await rendered.settle();
-
-        expect(find.textContaining('take it into account'), findsOneWidget);
-        expect(
-          find.text('Cardio next? Start it on your Watch.'),
-          findsOneWidget,
-        );
-        await rendered.capture('ending_back_saved');
+        await tap(tester, find.text('Change'));
+        expect(find.widgetWithText(TextField, words), findsOneWidget);
       },
     );
   });
@@ -202,10 +201,7 @@ void main() {
       finished,
       improver.history,
       screen: EScreenFixture.macWindow(width: 1100, height: 800),
-      body: (rendered) async {
-        await tap(tester, find.text('Right ankle'));
-        await rendered.capture('mac_ending_ankle_picked');
-      },
+      body: (rendered) async => rendered.capture('mac_ending'),
     );
   });
 

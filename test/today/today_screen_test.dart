@@ -6,7 +6,12 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/balance/run_plan.dart';
+import 'package:workouts/balance/quick_do_day.dart';
 import 'package:workouts/balance/training_history.dart';
+import 'package:workouts/models/body_check_in.dart';
+import 'package:workouts/models/quick_do.dart';
+import 'package:workouts/models/quick_do_mark.dart';
+import 'package:workouts/services/repositories/quick_do_marks_repository.dart';
 import 'package:workouts/features/active_session/active_session_provider.dart';
 import 'package:workouts/features/library/locations_provider.dart';
 import 'package:workouts/features/library/templates_provider.dart';
@@ -100,17 +105,24 @@ List<Override> _overrides(
   Session? active,
   SessionBuild build = const SessionBuildIdle(),
   DateTime? now,
+  List<QuickDoMark> marks = const [],
+  List<BodyCheckIn> checkIns = const [],
 }) => [
   trainingHistoryProvider.overrideWith(
     (ref) async => now == null
         ? person.history
-        : TrainingHistory(sessions: person.sessions, now: now),
+        : TrainingHistory(
+            sessions: person.sessions,
+            checkIns: checkIns,
+            now: now,
+          ),
   ),
   activeSessionProvider.overrideWith(() => _ActiveSession(active)),
   todayWorkoutReferenceProvider.overrideWith((ref) => Stream.value(reference)),
   workoutTemplatesProvider.overrideWith((ref) => Stream.value([_built])),
   locationsProvider.overrideWith((ref) => Stream.value(_locations)),
   sessionBuildProvider.overrideWith(() => _RecordingBuild(build)),
+  quickDoMarksProvider.overrideWithValue(AsyncData(marks)),
 ];
 
 /// Renders one state on the phone and then in a Mac window.
@@ -218,7 +230,7 @@ void main() {
       expect(find.text('Back to session'), findsOneWidget);
       expect(find.textContaining('2 sets logged'), findsOneWidget);
       expect(find.byType(RunPlanCard), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
+      expect(find.text('What are you looking for today?'), findsNothing);
     },
   );
 
@@ -234,7 +246,7 @@ void main() {
       expect(find.text('Session paused'), findsOneWidget);
       expect(find.text('Back to session'), findsOneWidget);
       expect(find.text('Cancel'), findsNothing);
-      expect(find.byType(TextField), findsNothing);
+      expect(find.text('What are you looking for today?'), findsNothing);
     },
   );
 
@@ -293,17 +305,18 @@ void main() {
       overrides: _overrides(MadeUpPerson.d()),
       home: const EScaffoldShell(body: TodayScreen()),
       body: (rendered) async {
+        final buildButton = find.widgetWithText(FilledButton, 'Build session');
+        final requestField = find.byType(TextField).first;
         bool canSubmit() =>
-            tester.widget<FilledButton>(find.byType(FilledButton)).onPressed !=
-            null;
+            tester.widget<FilledButton>(buildButton).onPressed != null;
         expect(canSubmit(), isFalse);
-        await tester.enterText(find.byType(TextField), '   \n ');
+        await tester.enterText(requestField, '   \n ');
         await tester.testTextInput.receiveAction(TextInputAction.send);
         await rendered.settle();
         expect(canSubmit(), isFalse);
         expect(_RecordingBuild.submitted, isEmpty);
 
-        await tester.enterText(find.byType(TextField), ' shoulders ');
+        await tester.enterText(requestField, ' shoulders ');
         await rendered.settle();
         await tester.tap(find.text('Home'));
         await rendered.settle();
@@ -330,12 +343,62 @@ void main() {
       home: const EScaffoldShell(body: TodayScreen()),
       body: (rendered) async {
         expect(
-          find.textContaining('Left ankle, outer: mild, from'),
+          find.textContaining('Left outer ankle'),
           findsOneWidget,
         );
         expect(find.text('No run today'), findsOneWidget);
         expect(find.text(WalkJog.paceCue), findsNothing);
         await rendered.captureScrolled('today_sore_phone');
+      },
+    );
+  });
+
+  group('quick-dos after a morning check-in', () {
+    final DateTime morning = DateTime(2026, 3, 10, 8);
+    final DateTime lateMorning = DateTime(2026, 3, 10, 11);
+    final usual = QuickDoDay(day: morning).quickDos;
+    final checkIn = BodyCheckIn(
+      id: 'morning',
+      recordedAt: morning,
+      words: 'neck is stiff and I slept badly',
+      complaints: const [
+        BodyComplaint(
+          majorComponent: 'Neck',
+          severityLevel: 4,
+          notes: 'stiff on waking',
+        ),
+        BodyComplaint(majorComponent: 'Sleep', severityLevel: 5),
+      ],
+      quickDoSwaps: const [
+        QuickDoSwap(slot: 1, move: QuickDo.neckSideStretch, reason: 'For your neck'),
+      ],
+    );
+
+    _renderState(
+      'quick_dos',
+      () => [
+        ..._overrides(
+          MadeUpPerson.a(),
+          now: lateMorning,
+          checkIns: [checkIn],
+          marks: [
+            QuickDoMark(
+              id: usual.first.id,
+              move: usual.first.move,
+              doneAt: lateMorning,
+            ),
+          ],
+        ),
+      ],
+      (tester) {
+        expect(find.text('1 done'), findsOneWidget);
+        expect(find.text(QuickDo.neckSideStretch.title), findsOneWidget);
+        expect(
+          find.text('For your neck, in place of ${usual[1].move.title}'),
+          findsOneWidget,
+        );
+        expect(find.text('4/10'), findsOneWidget);
+        expect(find.text('stiff on waking'), findsOneWidget);
       },
     );
   });

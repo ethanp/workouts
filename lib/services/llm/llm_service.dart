@@ -3,6 +3,7 @@ import 'package:ethan_utils/ethan_utils.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:workouts/balance/quick_do_day.dart';
 import 'package:workouts/features/workout_generation/symptom_log.dart';
 import 'package:workouts/models/chat_message.dart';
 import 'package:workouts/models/exercise_cue_edit.dart';
@@ -15,6 +16,7 @@ import 'package:workouts/models/workout_template.dart';
 import 'package:workouts/services/context_builder.dart';
 import 'package:workouts/services/llm/draft_reply_reader.dart';
 import 'package:workouts/services/backend/service_urls.dart';
+import 'package:workouts/services/llm/llm_body_check_in_prompt.dart';
 import 'package:workouts/services/llm/llm_form_cue_prompt.dart';
 import 'package:workouts/services/llm/llm_influence_prompt.dart';
 import 'package:workouts/services/llm/llm_location_equipment_prompt.dart';
@@ -48,6 +50,23 @@ class LlmService({
       maxCompletionTokens: _workoutCompletionTokenLimit,
     );
     return const LlmResponseParser().parseWorkoutResponse(reply);
+  }
+
+  /// The symptoms [words] describe and the quick-do swaps they call for.
+  Future<BodyCheckInReading> readBodyCheckIn({
+    required String words,
+    required List<PlannedQuickDo> quickDosToCome,
+  }) async {
+    final prompt = LlmBodyCheckInPrompt(
+      words: words,
+      quickDosToCome: quickDosToCome,
+    );
+    return prompt.readReply(
+      await _llmProxy.askForJson(
+        systemPrompt: LlmBodyCheckInPrompt.systemPrompt,
+        userPrompt: prompt.userPrompt,
+      ),
+    );
   }
 
   /// [context] and the recent health log as the coach reads them. Asks the

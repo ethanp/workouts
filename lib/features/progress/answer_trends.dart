@@ -1,6 +1,5 @@
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:workouts/balance/comfort_answer.dart';
 import 'package:workouts/balance/training_history.dart';
 import 'package:workouts/features/progress/answer_sparkline.dart';
 import 'package:workouts/features/progress/strength_value_scale.dart';
@@ -37,10 +36,10 @@ class const AnswerTrends(final TrainingHistory _history) {
     return AnswerTrend(
       sparkline: AnswerSparkline.bars(
         weeks.map((week) => week.meanBurden).toList(),
-        fullHeight: ComplaintSeverity.bad.burden.toDouble(),
+        fullHeight: BodyComplaint.highestSeverity.toDouble(),
       ),
       caption: [
-        'Bothering you by week, full height is bad',
+        'Bothering you by week, full height is 10 out of 10',
         ...notes,
       ].join(' · '),
     );

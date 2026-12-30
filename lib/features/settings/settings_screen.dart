@@ -6,7 +6,7 @@ import 'package:workouts/features/settings/apple_health_sync_tile.dart';
 import 'package:workouts/features/settings/connection_tile.dart';
 import 'package:workouts/features/settings/debug_tiles.dart';
 import 'package:workouts/features/settings/health_data_inventory_screen.dart';
-import 'package:workouts/features/settings/posture_resets_tile.dart';
+import 'package:workouts/features/quick_dos/quick_do_notifications_tile.dart';
 
 class const SettingsScreen() extends ConsumerWidget {
   @override
@@ -24,7 +24,7 @@ class const SettingsScreen() extends ConsumerWidget {
             if (defaultTargetPlatform == TargetPlatform.iOS) ...[
               ESettingsSection(
                 title: 'Posture',
-                children: [PostureResetsTile()],
+                children: [QuickDoNotificationsTile()],
               ),
               ELayout.vSpace.xl,
             ],

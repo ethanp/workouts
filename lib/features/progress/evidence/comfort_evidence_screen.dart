@@ -46,11 +46,11 @@ class const ComfortEvidenceScreen() extends StatelessWidget {
   Widget _burdenByWeek(List<ComfortWeek> weeks) {
     final unasked = weeks.where((week) => week.meanBurden == null).toList();
     final peak = weeks.map((week) => week.meanBurden).nonNulls.maxOrNull ?? 0;
-    final bad = ComplaintSeverity.bad.burden.toDouble();
+    final bad = BodyComplaint.highestSeverity.toDouble();
     return EvidenceSection(
       title: 'Bothering you, by week',
       explanation:
-          'Each check-in adds up mild 1, moderate 2, bad 3. '
+          'Each check-in adds up its scores out of 10. '
           'A bar is the week\'s average.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -225,7 +225,7 @@ class const ComfortEvidenceScreen() extends StatelessWidget {
       Text(spot.label, style: EText.body.small),
       Text(
         'Last ${spot.lastReportedAt.monthDayCaption}, '
-        '${spot.latestSeverity.name}',
+        '${spot.latestSeverity}/10',
         style: EText.caption.copyWith(color: EColors.textMuted),
       ),
     ],

@@ -458,7 +458,9 @@ CREATE TABLE body_check_ins (
     id TEXT PRIMARY KEY,
     recorded_at TIMESTAMPTZ NOT NULL,
     session_id TEXT,
+    words TEXT NOT NULL DEFAULT '',
     complaints TEXT NOT NULL DEFAULT '[]',
+    quick_do_swaps TEXT NOT NULL DEFAULT '[]',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -474,6 +476,19 @@ CREATE TABLE movement_self_checks (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- A quick-do marked done; id is its day and slot.
+CREATE TABLE quick_do_marks (
+    id TEXT PRIMARY KEY,
+    move TEXT NOT NULL,
+    done_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TRIGGER update_quick_do_marks_updated_at
+    BEFORE UPDATE ON quick_do_marks
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 CREATE TRIGGER update_body_check_ins_updated_at
     BEFORE UPDATE ON body_check_ins

@@ -4,15 +4,10 @@ import 'package:workouts/balance/progress_answer.dart';
 import 'package:workouts/balance/training_history.dart';
 import 'package:workouts/models/body_check_in.dart';
 
-extension SeverityBurden on ComplaintSeverity {
-  /// Mild 1, moderate 2, bad 3.
-  int get burden => index + 1;
-}
-
 extension ComplaintBurden on BodyCheckIn {
-  /// The burdens of its complaints, added up.
+  /// The severities of its complaints, added up.
   int get burden =>
-      complaints.map((complaint) => complaint.severity.burden).sum;
+      complaints.map((complaint) => complaint.severityLevel).sum;
 }
 
 /// One week of check-ins, for charting.
@@ -27,17 +22,13 @@ class const ComfortWeek({
 
 /// Ankle complaints at one spot over the last 8 weeks.
 class const AnkleSpot({
-  required final AnkleSide side,
-  required final AnklePart part,
+  /// "Left outer ankle".
+  required final String label,
   required final int countInLastFourWeeks,
   required final int countInFourWeeksBefore,
   required final DateTime lastReportedAt,
-  required final ComplaintSeverity latestSeverity,
-}) {
-  /// "Left ankle, outer".
-  String get label =>
-      AnkleComplaint(severity: latestSeverity, side: side, part: part).label;
-}
+  required final int latestSeverity,
+});
 
 /// Is less bothering the person? Compares the burden of an average check-in,
 /// so logging more often does not read as hurting more.
@@ -50,7 +41,7 @@ class const ComfortAnswer({
   final double? meanBurdenInFourWeeksBefore,
 }) extends ProgressAnswer {
   /// A change must be at least this much burden per check-in, and a quarter.
-  static const _smallestBurdenChange = 0.25;
+  static const _smallestBurdenChange = 0.75;
 
   factory fromHistory(TrainingHistory history) {
     final recent = history.checkIns
@@ -148,10 +139,12 @@ class const ComfortAnswer({
     List<BodyCheckIn> eightWeeks,
   ) {
     final reportsBySpot = <String, List<BodyCheckIn>>{};
-    final latestBySpot = <String, AnkleComplaint>{};
+    final latestBySpot = <String, BodyComplaint>{};
     for (final checkIn in eightWeeks) {
-      for (final complaint in checkIn.complaints.whereType<AnkleComplaint>()) {
-        final spot = '${complaint.side.name} ${complaint.part.name}';
+      for (final complaint in checkIn.complaints.where(
+        (complaint) => complaint.isAnkle,
+      )) {
+        final spot = complaint.minorComponent.toLowerCase();
         reportsBySpot.putIfAbsent(spot, () => []).add(checkIn);
         latestBySpot[spot] = complaint;
       }
@@ -159,8 +152,7 @@ class const ComfortAnswer({
     return [
       for (final MapEntry(key: spot, value: reports) in reportsBySpot.entries)
         AnkleSpot(
-          side: latestBySpot[spot]!.side,
-          part: latestBySpot[spot]!.part,
+          label: latestBySpot[spot]!.label,
           countInLastFourWeeks: reports
               .where((checkIn) => history.isInLastFourWeeks(checkIn.recordedAt))
               .length,
@@ -170,7 +162,7 @@ class const ComfortAnswer({
               )
               .length,
           lastReportedAt: reports.last.recordedAt,
-          latestSeverity: latestBySpot[spot]!.severity,
+          latestSeverity: latestBySpot[spot]!.severityLevel,
         ),
     ].sortedBy<num>((spot) => -spot.lastReportedAt.millisecondsSinceEpoch);
   }

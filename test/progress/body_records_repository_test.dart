@@ -70,14 +70,15 @@ void main() {
       await database.execute(
         'INSERT INTO body_check_ins (id, recorded_at, complaints) VALUES '
         "('evening', '2026-03-01 20:00:00.000Z', "
-        '\'[{"area":"neck","severity":"mild"}]\')',
+        '\'[{"major_component":"Neck","severity_level":3}]\')',
       );
 
       final checkIns = await repository.watchAll().first;
       expect(checkIns.map((checkIn) => checkIn.id), ['evening', 'morning']);
       final latest = (await repository.watchLatest().first)!;
       expect(latest.id, 'evening');
-      expect(latest.complaints.single, isA<NeckComplaint>());
+      expect(latest.complaints.single, isA<BodyComplaint>());
+      expect(latest.complaints.single.label, 'Neck');
     },
   );
 

@@ -13,6 +13,7 @@ import 'package:workouts/agent_api/real_home_directory.dart';
 import 'package:workouts/app/workouts_home.dart';
 import 'package:workouts/features/active_session/exercise/timer_follows_session_provider.dart';
 import 'package:workouts/features/active_session/watch/session_to_watch_provider.dart';
+import 'package:workouts/features/quick_dos/keep_quick_do_notifications.dart';
 import 'package:workouts/features/running/run_in_apple_workout.dart';
 import 'package:workouts/services/backend/workouts_sync_hooks.dart';
 import 'package:workouts/services/notifications/timer_notification_service_provider.dart';
@@ -68,6 +69,7 @@ void main() {
       container.listen(sessionToWatchProvider, (_, _) {});
       container.listen(runInAppleWorkoutProvider, (_, _) {});
       container.listen(timerFollowsSessionProvider, (_, _) {});
+      container.listen(keepQuickDoNotificationsProvider, (_, _) {});
     },
   ).launch();
 }
@@ -79,6 +81,7 @@ const _fkDependencies = <String, Set<String>>{
   'workout_templates': {},
   'fitness_goals': {},
   'body_check_ins': {},
+  'quick_do_marks': {},
   'movement_self_checks': {},
   'freedom_observations': {},
   'deep_squat_holds': {},

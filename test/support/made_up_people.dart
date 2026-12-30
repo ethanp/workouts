@@ -84,17 +84,19 @@ class MadeUpPerson({
     ],
   );
 
+  static const soreLeftAnkle = BodyComplaint(
+    majorComponent: 'Ankle',
+    minorComponent: 'Left outer',
+    severityLevel: 3,
+  );
+
   /// Nothing recorded but a mildly sore outer left ankle, today.
   factory withSoreAnkle() => MadeUpPerson(
     checkIns: [
       checkIn(
         daysAgo: 0,
         complaints: const [
-          AnkleComplaint(
-            severity: ComplaintSeverity.mild,
-            side: AnkleSide.left,
-            part: AnklePart.outer,
-          ),
+          soreLeftAnkle,
         ],
       ),
     ],
@@ -132,12 +134,11 @@ class MadeUpPerson({
               complaints: [
                 if (daysIntoWeek > 5 - complaintsByWeeksBack[weeksBack])
                   daysIntoWeek == 3
-                      ? const AnkleComplaint(
-                          severity: ComplaintSeverity.mild,
-                          side: AnkleSide.left,
-                          part: AnklePart.outer,
-                        )
-                      : const BackComplaint(severity: ComplaintSeverity.mild),
+                      ? soreLeftAnkle
+                      : const BodyComplaint(
+                          majorComponent: 'Back',
+                          severityLevel: 3,
+                        ),
               ],
             ),
       ],

@@ -12,7 +12,8 @@
 | [Progress](PROGRESS.md) | Inspect cardio, zones, activity and available running charts | Recomputes rolling totals and marks incomplete data |
 | ↳ Strength, Comfort | Inspect individual results or report discomfort | Compares eligible records |
 | ↳ Strength | Mark deep squat steps easy, time a hold, open a muscle group | Lights the muscle groups trained in the last four weeks |
-| iPhone Lock Screen | Mark a posture reset done or ask for another | Offers a one-minute move three times a day |
+| [Quick-dos](RULES.md#quick-dos) | See today's three one-minute moves on Today and mark them done, on iPhone and Mac | A check-in can swap the ones still to come and says why |
+| ↳ iPhone Lock Screen | Mark one done or ask for another | Sends each at its time |
 | ↳ [Physical freedom](FREEDOM.md) | Record posture or mobility before or after stretching, correct the ankle answer, hide checks | Adds recent walks and runs on iPhone, compares distances and counts next-day answers |
 | ↳ Calendar and recent activity | Inspect a day, filter activity, open details, correct duration or delete | Combines recorded sessions and imported workouts |
 | [Program](PROGRAM.md) | Review the mix, manage goals, templates, exercises, background, influences and locations | Supplies context for new requests |

@@ -7,11 +7,11 @@
 | Today | A local calendar date, request, reason and reference to one template | A saved template can be the actual target until the first Today edit makes a separate plan. Clearing the reference leaves the library intact. |
 | Session | A start, its own blocks and exercise prescriptions, pauses, logged work, notes and eventual end | Starting copies the plan. A later template edit or deletion preserves the session record. |
 | Cardio workout | Apple Health identity, time, activity type and available measurements | Separate from session blocks. A route, heart rate and speed can each be missing independently. |
-| Body check-in | A timestamp and zero or more complaints | All good is a record with no complaints. Skipping leaves the previous check-in current. |
+| Body check-in | A timestamp, what you typed, zero or more complaints and any quick-do swaps | A complaint is a body part or thing, an optional side or spot, a score from 1 to 10 and notes. All good is a record with no complaints. Not answering leaves the previous check-in current. |
 | Ankle answer | One answer for a day of walking or running, given the day after | One per day however many outings. Skip is saved without counting as evidence. |
 | Mobility check | One check, on one day, before or after stretching | A correction replaces that answer alone. Hiding a check keeps its history. |
 | Deep squat path | A mark for each step that feels easy, and each timed hold | Synced. Taking a mark back keeps the holds. |
-| Posture reset done | When it was marked done | Stays on the iPhone, for the day's count. |
+| Quick-do done | The day and slot, the move done and when | One per slot, synced. An unmarked quick-do is never shown as missed. |
 | Earlier movement check | Two balance times and three ratings taken together | Read-only. No new ones are recorded. |
 
 ## Read a prescription

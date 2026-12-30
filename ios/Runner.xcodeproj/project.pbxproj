@@ -16,8 +16,8 @@
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		A1B2C3D4E5F60718293A4B01 /* HealthKitBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B11 /* HealthKitBridge.swift */; };
-		A1B2C3D4E5F60718293A4B09 /* PostureResetNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B19 /* PostureResetNotifications.swift */; };
-		A1B2C3D4E5F60718293A4B08 /* PostureResetPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B18 /* PostureResetPlan.swift */; };
+		A1B2C3D4E5F60718293A4B09 /* QuickDoNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B19 /* QuickDoNotifications.swift */; };
+		A1B2C3D4E5F60718293A4B08 /* QuickDoPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B18 /* QuickDoPlan.swift */; };
 		A1B2C3D4E5F60718293A4B02 /* FlutterStreamHandlers.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B12 /* FlutterStreamHandlers.swift */; };
 		A1B2C3D4E5F60718293A4B03 /* WatchSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B13 /* WatchSessionManager.swift */; };
 		A1B2C3D4E5F60718293A4B07 /* AppleWorkoutApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B17 /* AppleWorkoutApp.swift */; };
@@ -84,8 +84,8 @@
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B11 /* HealthKitBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitBridge.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B19 /* PostureResetNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostureResetNotifications.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B18 /* PostureResetPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostureResetPlan.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B19 /* QuickDoNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickDoNotifications.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B18 /* QuickDoPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickDoPlan.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B12 /* FlutterStreamHandlers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlutterStreamHandlers.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B13 /* WatchSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSessionManager.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B17 /* AppleWorkoutApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleWorkoutApp.swift; sourceTree = "<group>"; };
@@ -204,8 +204,8 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				A1B2C3D4E5F60718293A4B11 /* HealthKitBridge.swift */,
-				A1B2C3D4E5F60718293A4B19 /* PostureResetNotifications.swift */,
-				A1B2C3D4E5F60718293A4B18 /* PostureResetPlan.swift */,
+				A1B2C3D4E5F60718293A4B19 /* QuickDoNotifications.swift */,
+				A1B2C3D4E5F60718293A4B18 /* QuickDoPlan.swift */,
 				A1B2C3D4E5F60718293A4B12 /* FlutterStreamHandlers.swift */,
 				A1B2C3D4E5F60718293A4B13 /* WatchSessionManager.swift */,
 				A1B2C3D4E5F60718293A4B17 /* AppleWorkoutApp.swift */,
@@ -404,8 +404,8 @@
 			files = (
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				A1B2C3D4E5F60718293A4B01 /* HealthKitBridge.swift in Sources */,
-				A1B2C3D4E5F60718293A4B09 /* PostureResetNotifications.swift in Sources */,
-				A1B2C3D4E5F60718293A4B08 /* PostureResetPlan.swift in Sources */,
+				A1B2C3D4E5F60718293A4B09 /* QuickDoNotifications.swift in Sources */,
+				A1B2C3D4E5F60718293A4B08 /* QuickDoPlan.swift in Sources */,
 				A1B2C3D4E5F60718293A4B02 /* FlutterStreamHandlers.swift in Sources */,
 				A1B2C3D4E5F60718293A4B03 /* WatchSessionManager.swift in Sources */,
 				A1B2C3D4E5F60718293A4B07 /* AppleWorkoutApp.swift in Sources */,

@@ -25,7 +25,7 @@ import UserNotifications
       heartRateHandler: heartRateStreamHandler,
       watchCommandHandler: watchCommandStreamHandler
     )
-    PostureResetNotifications.shared.start()
+    QuickDoNotifications.shared.start()
     return didFinish
   }
 
@@ -34,7 +34,7 @@ import UserNotifications
     didReceive response: UNNotificationResponse,
     withCompletionHandler completionHandler: @escaping () -> Void
   ) {
-    if PostureResetNotifications.shared.answer(response, completion: completionHandler) { return }
+    if QuickDoNotifications.shared.answer(response, completion: completionHandler) { return }
     super.userNotificationCenter(
       center, didReceive: response, withCompletionHandler: completionHandler)
   }
@@ -81,18 +81,27 @@ import UserNotifications
     ).setStreamHandler(watchCommandStreamHandler)
 
     FlutterMethodChannel(
-      name: "com.workouts/posture_resets",
+      name: "com.workouts/quick_dos",
       binaryMessenger: messenger
     ).setMethodCallHandler { call, result in
-      let resets = PostureResetNotifications.shared
-      let reportStatus = {
-        resets.status { status in DispatchQueue.main.async { result(status) } }
-      }
+      let quickDos = QuickDoNotifications.shared
+      let finish = { DispatchQueue.main.async { result(nil) } }
       switch call.method {
       case "status":
-        reportStatus()
+        quickDos.status { status in DispatchQueue.main.async { result(status) } }
       case "setEnabled":
-        resets.setEnabled(call.arguments as? Bool ?? false, completion: reportStatus)
+        quickDos.setEnabled(call.arguments as? Bool ?? false, completion: finish)
+      case "schedule":
+        do {
+          try quickDos.schedule(call.arguments, completion: finish)
+        } catch {
+          result(FlutterError(code: "invalid_args", message: "Not a quick-do plan", details: "\(error)"))
+        }
+      case "doneAnswers":
+        result(quickDos.doneAnswers)
+      case "forgetDoneAnswers":
+        quickDos.forgetDoneAnswers(ids: call.arguments as? [String] ?? [])
+        result(nil)
       default:
         result(FlutterMethodNotImplemented)
       }

@@ -156,7 +156,7 @@ class WorkoutContext({
   String reasonForSavedWorkout(LlmWorkoutSession proposed) =>
       proposed.reason.trim().isEmpty ? _quotedRequest : proposed.reason.trim();
 
-  List<AnkleComplaint> get soreAnkles => history.soreAnkles;
+  List<BodyComplaint> get soreAnkles => history.soreAnkles;
 
   bool allowsExercise(String exerciseName) =>
       !history.hasSoreAnkle ||

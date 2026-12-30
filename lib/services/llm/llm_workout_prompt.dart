@@ -305,7 +305,7 @@ $_healthLogRule''';
         '- ${note.category.displayName}, from their notes: ${note.content}. '
             'Leave out anything this rules out or would aggravate.',
     for (final ankle in context.soreAnkles)
-      '- Sore ${ankle.label.toLowerCase()} (${ankle.severity.name}): no '
+      '- Sore ${ankle.label.toLowerCase()} (${ankle.severityLevel}/10): no '
           'jumping, no running, no hard balance on it.',
   ];
 
@@ -352,8 +352,9 @@ $_healthLogRule''';
     if (checkIn == null) return const [];
     return [
       for (final complaint in checkIn.complaints)
-        '- ${complaint.label}: ${complaint.severity.name}, '
-            '${context.history.daysAgo(checkIn.recordedAt)} days ago',
+        '- ${complaint.label}: ${complaint.severityLevel}/10, '
+            '${context.history.daysAgo(checkIn.recordedAt)} days ago'
+            '${complaint.notes.isEmpty ? '' : ' (${complaint.notes})'}',
     ];
   }
 

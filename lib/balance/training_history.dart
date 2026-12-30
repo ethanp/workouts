@@ -97,8 +97,10 @@ class TrainingHistory({
 
   /// Ankle complaints of the latest check-in. They stand until a later
   /// check-in has none.
-  List<AnkleComplaint> get soreAnkles =>
-      checkIns.lastOrNull?.complaints.whereType<AnkleComplaint>().toList() ??
+  List<BodyComplaint> get soreAnkles =>
+      checkIns.lastOrNull?.complaints
+          .where((complaint) => complaint.isAnkle)
+          .toList() ??
       const [];
 
   /// While true, leave out jumping, running and hard balance work.

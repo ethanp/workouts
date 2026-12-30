@@ -143,7 +143,15 @@ const schema = Schema([
   Table('body_check_ins', [
     Column.text('recorded_at'),
     Column.text('session_id'),
+    Column.text('words'),
     Column.text('complaints'),
+    Column.text('quick_do_swaps'),
+    Column.text('created_at'),
+    Column.text('updated_at'),
+  ]),
+  Table('quick_do_marks', [
+    Column.text('move'),
+    Column.text('done_at'),
     Column.text('created_at'),
     Column.text('updated_at'),
   ]),

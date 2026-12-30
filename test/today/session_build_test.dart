@@ -196,7 +196,7 @@ void main() {
     expect(
       const LlmWorkoutPromptBuilder().buildUserPrompt(coach.received.single),
       contains(
-        'Sore left ankle, outer (mild): no jumping, no running, no hard '
+        'Sore left outer ankle (3/10): no jumping, no running, no hard '
         'balance on it.',
       ),
     );

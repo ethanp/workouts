@@ -29,7 +29,7 @@ void main() {
     final history = MadeUpPerson.a().history;
 
     final spot = history.comfort.ankleSpots.single;
-    expect(spot.label, 'Left ankle, outer');
+    expect(spot.label, 'Left outer ankle');
     expect(spot.countInFourWeeksBefore, greaterThan(spot.countInLastFourWeeks));
     expect(history.hasSoreAnkle, isFalse);
   });

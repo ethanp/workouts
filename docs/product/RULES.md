@@ -47,9 +47,21 @@ For example, 100 lb × 6 scores 120 and 105 lb × 6 scores 126, up 5%. Two quali
 
 **Deep squat path.** Five steps, easiest first. The step being worked on is the first not marked easy. A timed hold counts for that step, and the longest one shows beside it. A mark can be taken back.
 
-**Posture resets.** At 10:30, 2:00 and 5:30 the iPhone offers a one-minute move, alternating upper and lower posture. Done counts it for that day. Another swaps in the next move. Two weeks are scheduled ahead, renewed when the app is opened or a reset is answered. Settings switches them off.
+## Quick-dos
 
-**Comfort.** Sum mild (1), moderate (2) and bad (3) complaints within each check-in. All good contributes zero. Compare the period averages per check-in. A change must reach both 0.25 and 25% of the earlier average. A fall from 2 to 1.75 is Steady, to 1.5 is Better. A qualifying rise is Down.
+Three one-minute moves a day, at 10:30, 2:00 and 5:30. They rotate through six moves, upper and lower posture in turn, and the rotation never restarts.
+
+A check-in can swap a move for one that eases a complaint or does not load it, and says why, such as "For your neck". Only slots still to come and not done are offered for swapping. Each slot follows the latest check-in made that day before its time, so a later answer leaves earlier slots as they were sent. Swaps end with the day.
+
+| You answer | 10:30 | 2:00 | 5:30 |
+| --- | --- | --- | --- |
+| Nothing | Rotation | Rotation | Rotation |
+| "Neck is stiff" at 8:00 | May swap | May swap | May swap |
+| "Neck is stiff" at 3:00 | Unchanged | Unchanged | May swap |
+
+Today lists all three with what each is for and a done mark you can undo, and says how to do the one to do now: the last sent and not done, else the next to come. On the iPhone, each arrives with **Done** and **Another**. Another steps to the next move of the rotation. Two weeks are scheduled ahead and renewed on each check-in, done mark and return to the app. A check-in typed on the Mac reaches the phone's notifications once the app is next opened there. Settings switches the notifications off.
+
+**Comfort.** Add the scores (1 to 10) of the complaints within each check-in. All good contributes zero. Compare the period averages per check-in. A change must reach both 0.75 and 25% of the earlier average. A fall from 6 to 5 is Steady, to 4.5 is Better. A qualifying rise is Down.
 
 [Physical freedom](FREEDOM.md) shows counts and distances without a verdict.
 

@@ -121,6 +121,10 @@ sync_rules:
         priority: 2
         data:
           - SELECT * FROM body_check_ins
+      quick_do_marks:
+        priority: 2
+        data:
+          - SELECT * FROM quick_do_marks
       movement_self_checks:
         priority: 2
         data:

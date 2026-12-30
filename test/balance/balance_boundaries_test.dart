@@ -302,10 +302,10 @@ void main() {
   });
 
   test('a sore ankle lasts until a check-in without one', () {
-    const sore = AnkleComplaint(
-      severity: ComplaintSeverity.bad,
-      side: AnkleSide.right,
-      part: AnklePart.front,
+    const sore = BodyComplaint(
+      majorComponent: 'Ankle',
+      minorComponent: 'Right front',
+      severityLevel: 8,
     );
     final stillSore = MadeUpPerson(
       checkIns: [

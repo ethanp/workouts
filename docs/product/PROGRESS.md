@@ -49,7 +49,7 @@ Swipe between charts or select a label. Use the range control to narrow the date
 
 Open Strength for the deep squat path, where your sets went, best sets and next weights. Open [Physical freedom](FREEDOM.md) for walking, running, next-day ankles, posture and mobility.
 
-In Comfort, Today outside draft review, or Session saved, answer **Anything bothering you?** Select back, neck or either ankle, then severity for each and location for each ankle. All good saves a clear check-in. Leaving without saving changes nothing. The latest answer can change [future sessions](RULES.md#what-is-due) before there is enough evidence for a [trend](RULES.md#progress-verdicts).
+In Comfort, Today outside draft review, or Session saved, answer **Anything bothering you?** in your own words. The coach reads them into one complaint for each thing, with a score from 1 to 10 and your notes, and shows what it read. **Change** edits your words and replaces that check-in. With nothing typed the button reads **All good**. Leaving without saving changes nothing, and if the coach cannot be reached nothing is saved. The latest answer can change [future sessions](RULES.md#what-is-due) and today's [quick-dos](RULES.md#quick-dos) before there is enough evidence for a [trend](RULES.md#progress-verdicts).
 
 ## Inspect or correct history
 

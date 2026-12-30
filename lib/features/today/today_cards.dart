@@ -3,6 +3,7 @@ import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/balance/return_after_gap.dart';
 import 'package:workouts/balance/training_history.dart';
+import 'package:workouts/models/body_check_in.dart';
 import 'package:workouts/balance/cardio_points_week.dart';
 
 class const WelcomeBack(final ReturnAfterGap gap) extends StatelessWidget {
@@ -99,13 +100,11 @@ class const BotheringEntry({
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Anything bothering you?', style: EText.label.medium),
-                if (latest != null)
-                  for (final complaint in latest.complaints)
-                    Text(
-                      '${complaint.label}: ${complaint.severity.name}, '
-                      'from ${_day(latest.recordedAt)}',
-                      style: EText.body.small.muted,
-                    ),
+                if (latest != null && !latest.isAllGood)
+                  Text(
+                    history.lastBothering(latest),
+                    style: EText.body.small.muted,
+                  ),
               ],
             ),
           ),
@@ -114,10 +113,19 @@ class const BotheringEntry({
       ),
     );
   }
+}
 
-  String _day(DateTime recordedAt) => switch (history.daysAgo(recordedAt)) {
-    0 => 'today',
-    1 => 'yesterday',
-    _ => recordedAt.toLocal().mdyy,
-  };
+extension LastBothering on TrainingHistory {
+  /// "Back 3/10, Neck 4/10 yesterday".
+  String lastBothering(BodyCheckIn checkIn) {
+    final String day = switch (daysAgo(checkIn.recordedAt)) {
+      0 => 'today',
+      1 => 'yesterday',
+      _ => checkIn.recordedAt.toLocal().mdyy,
+    };
+    final String listed = checkIn.complaints
+        .map((complaint) => '${complaint.label} ${complaint.severityLevel}/10')
+        .join(', ');
+    return '$listed, $day';
+  }
 }

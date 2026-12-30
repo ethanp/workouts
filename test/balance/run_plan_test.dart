@@ -145,14 +145,14 @@ void main() {
       planAfter(
         [],
         complaints: const [
-          AnkleComplaint(
-            severity: ComplaintSeverity.mild,
-            side: AnkleSide.right,
-            part: AnklePart.back,
+          BodyComplaint(
+            majorComponent: 'Ankle',
+            minorComponent: 'Right back',
+            severityLevel: 3,
           ),
         ],
       ).reason,
-      contains('right ankle, back'),
+      contains('right back ankle'),
     );
     const walkThen = _Outing.new;
     expect(
