@@ -8,7 +8,7 @@ Ran these commands in the Workouts checkout. The first passed 63 checks. The sec
 
 ```sh
 flutter test --no-pub test/balance/balance_boundaries_test.dart test/today/draft_review_test.dart test/session_ending/left_open_sessions_test.dart test/cardio/heart_rate_zones_test.dart test/active_session/set_marked_on_watch_test.dart
-flutter test --no-pub --update-goldens test/program/readme_screenshots_test.dart test/progress/progress_rendered_screens_test.dart --dart-define=RENDER_DIR=/tmp/workouts-guide
+RENDER_DIR=/tmp/workouts-guide flutter test --no-pub --update-goldens test/program/readme_screenshots_test.dart test/progress/progress_rendered_screens_test.dart
 ```
 
 The tested outcomes include a library copy surviving Today edits, queued edits and cancellation, late replies after start, the day 20/21 change in load, the four-week boundary, missing cardio readings, the 30-second gap cap, recovery of old sessions with logs, delayed Watch marks and undo. Watch checks exercised the receiving code with simulated input.
@@ -41,7 +41,7 @@ On the server, `freedom_observations` exists with the app role's write access an
 
 The guide setups follow common wall, seated and weight-bearing lunge tests. The 45° landmark is a coaching convention, not a clinical cutoff.
 
-Rerender with `flutter test test/progress --dart-define=RENDER_DIR=<dir>`. Copy phone_follow_up.png to ankle-question.png, phone_freedom.png to physical-freedom.png and "phone_none_physical freedom.png" to mobility-checks.png. phone_none.png, phone_runs_and_gaps.png and mac_a_strength.png were refreshed at the same time.
+Rerender with `RENDER_DIR=<dir> flutter test test/progress`. Copy phone_follow_up.png to ankle-question.png, phone_freedom.png to physical-freedom.png and "phone_none_physical freedom.png" to mobility-checks.png. phone_none.png, phone_runs_and_gaps.png and mac_a_strength.png were refreshed at the same time.
 
 ## Running
 

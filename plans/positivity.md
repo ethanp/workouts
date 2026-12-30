@@ -11,7 +11,7 @@ lasting into README.md.
 - This repo is public: no health details, real numbers or real names.
 - Generate code with `flutter pub run build_runner build`. Check with
   `flutter analyze` and `flutter test`. Render screens to PNG with
-  `flutter test <file> --dart-define=RENDER_DIR=<folder outside the app>`,
+  `RENDER_DIR=<folder outside the app> flutter test <file>`,
   using the made-up people in `test/support/made_up_people.dart`.
 - Then refresh the open apps:
   `../workbench/scripts/workbench run restart workouts --macos` and `--meSim`.

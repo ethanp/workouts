@@ -19,12 +19,15 @@ import 'package:path/path.dart' as path;
 /// PNGs are written only when a render directory is asked for; without one the
 /// same test still lays the screen out and fails on overflow or exceptions:
 ///
-///     flutter test <file> --dart-define=RENDER_DIR=/some/dir/outside/the/app
+///     RENDER_DIR=/some/dir/outside/the/app flutter test <file>
+///
+/// An environment variable and not a `--dart-define`: Flutter keeps a kernel of
+/// about 100 MB in build/test_cache for every set of defines.
 class RenderedScreen._(
   final WidgetTester _tester,
   final EScreenFixture _screen,
 ) {
-  static const _renderDirectory = String.fromEnvironment('RENDER_DIR');
+  static final _renderDirectory = Platform.environment['RENDER_DIR'] ?? '';
   static const _boundaryKey = ValueKey('rendered screen');
   static const _maxPages = 20;
 
