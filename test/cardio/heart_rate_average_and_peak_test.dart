@@ -9,7 +9,6 @@ import 'package:workouts/models/cardio_route_point.dart';
 import 'package:workouts/models/heart_rate_sample.dart';
 import 'package:workouts/models/heart_rate_summary.dart';
 import 'package:workouts/widgets/cardio_metrics_card.dart';
-import 'package:workouts/widgets/heart_rate_average_and_peak_marks.dart';
 
 import '../support/rendered_screen.dart';
 
@@ -83,13 +82,13 @@ void main() {
           ),
       ];
       final summary = HeartRateSummary(_samplesOf(bpms));
-      final marks = HeartRateAverageAndPeakMarks(
+      final marks = EChartAverageAndPeakMarks(
         plotArea: plotArea,
-        heartRateLine: line,
+        line: line,
         peak: line[bpms.indexOf(bpms.max)],
-        peakBpm: summary.peak.bpm,
+        peakCaption: 'Max ${summary.peak.bpm}',
         averageY: yOf(summary.averageBpm),
-        averageBpm: summary.averageBpm,
+        averageCaption: 'Avg ${summary.averageBpm}',
         color: EColors.danger,
       );
 

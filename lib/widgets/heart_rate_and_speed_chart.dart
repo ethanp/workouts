@@ -11,8 +11,6 @@ import 'package:workouts/models/session_clock.dart';
 import 'package:workouts/models/speed_sample.dart';
 import 'package:workouts/theme/hr_zone_palette.dart';
 
-import 'heart_rate_average_and_peak_marks.dart';
-
 class const HeartRateAndSpeedChart({
   required final List<HeartRateSample> samples,
   final List<SpeedSample> speedSamples = const [],
@@ -85,7 +83,7 @@ class _HeartRateAndSpeedPainter({
   required final SessionClock? sessionClock,
 }) extends CustomPainter {
   static const _bpmAxisWidth = 38.0;
-  static const _topPadding = HeartRateAverageAndPeakMarks.heightAbovePlot;
+  static const _topPadding = EChartAverageAndPeakMarks.heightAbovePlot;
   static const _bottomAxisHeight = 22.0;
   static const _axisLabelFontSize = 10.0;
 
@@ -339,15 +337,15 @@ class _HeartRateAndSpeedPainter({
         ..strokeJoin = StrokeJoin.round
         ..style = PaintingStyle.stroke,
     );
-    HeartRateAverageAndPeakMarks(
+    EChartAverageAndPeakMarks(
       plotArea: Rect.fromLTRB(plot.left, plot.top, plot.right, plot.bottom),
-      heartRateLine: samples.mapL(pointOf),
+      line: samples.mapL(pointOf),
       peak: pointOf(summary.peak),
-      peakBpm: summary.peak.bpm,
+      peakCaption: 'Max ${summary.peak.bpm}',
       averageY: plot.yForNormalizedValue(
         heartRateScale.normalize(summary.averageBpm),
       ),
-      averageBpm: summary.averageBpm,
+      averageCaption: 'Avg ${summary.averageBpm}',
       color: CardioChartSeries.heartRate.color,
     ).paint(canvas);
   }
