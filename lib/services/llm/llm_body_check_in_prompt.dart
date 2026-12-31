@@ -64,8 +64,7 @@ words that start "For your" or "Easy on your".
           BodyComplaint.fromJson(complaint as Map<String, dynamic>),
       ],
       quickDoSwaps: [
-        for (final swap
-            in json['quick_do_swaps'] as List<dynamic>? ?? const [])
+        for (final swap in json['quick_do_swaps'] as List<dynamic>? ?? const [])
           if (QuickDoSwap.tryFromJson(swap as Map<String, dynamic>)
               case final offered? when slots.contains(offered.slot))
             offered,

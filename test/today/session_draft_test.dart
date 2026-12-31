@@ -338,8 +338,16 @@ void main() {
 
     test('can make a new part without joining another block', () {
       final after = _draft().revised([
-        AddRow(4, _proposed('Back Squat'), newBlockTitle: 'Gym strength'),
-        AddRow(4, _proposed('Cable Row'), newBlockTitle: 'Gym strength'),
+        AddRow(
+          4,
+          _proposed('Back Squat'),
+          newBlock: const NewDraftBlock('Gym strength'),
+        ),
+        AddRow(
+          4,
+          _proposed('Cable Row'),
+          newBlock: const NewDraftBlock('Gym strength'),
+        ),
         AddRow(6, _proposed('Bench Press')),
       ], context: _says('the gym part'));
 
@@ -357,7 +365,11 @@ void main() {
 
     test('can make a new first part while other rows change', () {
       final after = _draft().revised([
-        AddRow(0, _proposed('Wall Angels'), newBlockTitle: 'Warm up'),
+        AddRow(
+          0,
+          _proposed('Wall Angels'),
+          newBlock: const NewDraftBlock('Warm up'),
+        ),
         _adjust(3, {'durationSeconds': 30}),
       ], context: _says('warm up first'));
 
@@ -365,6 +377,61 @@ void main() {
       expect(after.template.blocks[1], _draft().template.blocks.first);
       expect(after.positionOfRow(3), const DraftPosition(2, 0));
       expect(after.marks[const DraftPosition(2, 0)], DraftMark.changed);
+    });
+
+    test('splits rows already there into a block of their own', () {
+      final after = _draft().revised(const [
+        MoveRow(2, 2, newBlock: NewDraftBlock('Shoulders')),
+        MoveRow(4, 2, newBlock: NewDraftBlock('Shoulders')),
+      ], context: _says('give those their own block'));
+
+      expect(_names(after), [
+        'Chin Retractions',
+        'Shoulder Circles, Box Breathing',
+        'Chin Retractions',
+      ]);
+      expect(after.template.blocks[1].title, 'Shoulders');
+      expect(after.template.blocks[1].type, WorkoutBlockType.core);
+      expect(after.marks, {
+        const DraftPosition(1, 0): DraftMark.changed,
+        const DraftPosition(1, 1): DraftMark.changed,
+      });
+    });
+
+    test('keeps several new blocks in the order named', () {
+      final after = _draft().revised([
+        AddRow(
+          2,
+          _proposed('Dead Bug'),
+          newBlock: const NewDraftBlock('Core', type: WorkoutBlockType.core),
+        ),
+        AddRow(
+          2,
+          _proposed('Wall Angels'),
+          newBlock: const NewDraftBlock(
+            'Reach',
+            type: WorkoutBlockType.mobility,
+          ),
+        ),
+      ], context: _says('add two blocks'));
+
+      expect(
+        [for (final block in after.template.blocks) block.title],
+        ['first', 'Core', 'Reach', 'second'],
+      );
+      expect(after.template.blocks[2].type, WorkoutBlockType.mobility);
+    });
+
+    test('never joins a block that happens to have the same title', () {
+      final after = _draft().revised([
+        AddRow(
+          4,
+          _proposed('Dead Bug'),
+          newBlock: const NewDraftBlock('second'),
+        ),
+      ], context: _says('another block'));
+
+      expect(after.template.blocks, hasLength(3));
     });
   });
 }

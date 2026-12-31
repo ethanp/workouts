@@ -330,10 +330,15 @@ class DraftReviewNotifier() extends _$DraftReviewNotifier {
         ReplaceRow(row: 1, :final exercise) => ReplaceRow(row, exercise),
         AdjustRow(row: 1, :final patch) => AdjustRow(row, patch),
         RemoveRow(row: 1) => RemoveRow(row),
-        AddRow(:final exercise, :final newBlockTitle) => AddRow(
+        AddRow(:final exercise, :final newBlock) => AddRow(
           row,
           exercise,
-          newBlockTitle: newBlockTitle,
+          newBlock: newBlock,
+        ),
+        MoveRow(row: 1, :final newBlock?) => MoveRow(
+          row,
+          row,
+          newBlock: newBlock,
         ),
         _ => null,
       },

@@ -16,6 +16,7 @@ import 'package:workouts/models/weight.dart';
 import 'package:workouts/models/workout_template.dart';
 import 'package:workouts/services/context_builder.dart';
 import 'package:workouts/models/workout_exercise.dart';
+import 'package:workouts/models/workout_block.dart';
 
 class const LlmWorkoutPromptBuilder() {
   static const _cardioDays = 14;
@@ -131,9 +132,9 @@ A change can be about one number or about the whole session. When it asks for a 
 - {"action": "adjust", "row": 3, "changes": {...}} for new numbers on the same exercise. Put in `changes` ONLY what the change asks to alter: sets, reps, durationSeconds, weightKg, restSeconds, sidedness. Warm-up sets are left alone. To alter one working set: {"action": "adjust", "row": 3, "set": "last", "changes": {"reps": 8}} ("set" may also be its number). Only for ramps or warm-ups, give every set as `plannedSets` instead.
 - {"action": "replace", "row": 3, "exercise": {...}} only for a DIFFERENT exercise. Leave out `plannedSets` and `restSeconds` to keep the row's.
 - {"action": "add", "afterRow": 4, "exercise": {...}} (0 puts it first). Several after one row go in the order given.
-- To add a whole new part, such as work at another place, add each of its exercises with "newBlock": "Its title" and the same "afterRow": the row it follows. Never put them in a block they do not belong to. Loaded work has `weightKg`, the suggested load when there is one, and warm-up sets.
 - {"action": "remove", "row": 2}
-- {"action": "move", "row": 5, "afterRow": 1}
+- {"action": "move", "row": 5, "afterRow": 1} puts the row in the block of row 1.
+- A new block (another part or section, such as a finisher or work at another place) is made by giving "newBlock": "Its title" and "blockType" on every `add` and `move` that belongs in it, with "afterRow" a row of the draft block it comes after, usually the last row (0 only when the new block should open the session). Use it whenever the change asks for another block or the work does not belong in any block of the draft. An exercise already in the draft is never added again: to put it in the new block, `move` it, and to split exercises into their own block, `move` each with "newBlock": {"action": "move", "row": 8, "afterRow": 8, "newBlock": "Gym strength", "blockType": "strength"}. `blockTitle` only renames and never makes a block. `blockType` is one of: $_blockTypes. Loaded work has `weightKg`, the suggested load when there is one, and warm-up sets.
 - {"action": "rounds", "row": 3, "rounds": 2} repeats that row's whole block
 - {"action": "blockTitle", "row": 3, "title": "Balance practice"} renames that row's block. Give it whenever the edits leave a block title that no longer describes its exercises.
 - {"action": "session", "title": "...", "reason": "..."} only when the edits leave the session's title or reason untrue. `title` names the main work. `reason` is one friendly sentence of at most about 20 words: what they asked, then how the plan fits it.
@@ -149,6 +150,10 @@ Never add cardio, Zone 2, a cooldown after cardio, or a sauna, nor anything the 
 
 $_healthLogRule''';
   }
+
+  static final String _blockTypes = WorkoutBlockType.values
+      .map((type) => type.name)
+      .join(', ');
 
   static const _loadRule =
       'Every load must be a weight the equipment really has. Pick it in the equipment\'s own unit first, then convert it to `weightKg` with two decimals, never rounding the kilograms further: 35 lb is 15.88, not 15.9 (which is 35.05 lb). Barbells, machines, cables and dumbbells go in 5 lb steps (2.5 lb steps under 20 lb), unless the library line gives that exercise other steps or a metric unit: "steps of 5 kg" means 5, 10, 15 kg and nothing between. This holds for warm-up sets too. Kettlebell and club loads must be ones the place\'s equipment lists. A load the person states is used as stated.';

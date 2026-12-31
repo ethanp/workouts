@@ -7,6 +7,7 @@ import 'package:workouts/models/care_area.dart';
 import 'package:workouts/models/exercise_set_metrics.dart';
 import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/training_kind.dart';
+import 'package:workouts/models/workout_block.dart';
 import 'package:workouts/models/workout_exercise.dart';
 
 part 'llm_workout_option.freezed.dart';
@@ -131,18 +132,27 @@ class const RenameBlock(final int row, final String title) extends DraftChange;
 class const DescribeSession({final String? title, final String? reason})
     extends DraftChange;
 
+/// A block the change creates. Additions and moves that name the same [title]
+/// share it, in the order given.
+class const NewDraftBlock(final String title, {final WorkoutBlockType? type});
+
 /// [exercise] goes after [afterRow], in that row's block; 0 is the very start.
 /// Additions that follow one another keep the order given, and an [afterRow]
-/// past the last row means after the addition before. [newBlockTitle] starts a
-/// block of that name for it, after the block it would have joined.
+/// past the last row means after the addition before. With [newBlock] it goes
+/// in that block instead, which follows the block it would have joined.
 class const AddRow(
   final int afterRow,
   final LlmExercise exercise, {
-  final String? newBlockTitle,
+  final NewDraftBlock? newBlock,
 }) extends DraftChange;
 
 /// Row [row] goes after [afterRow], into that row's block; 0 is the very start.
-class const MoveRow(final int row, final int afterRow) extends DraftChange;
+/// With [newBlock] it goes in that block instead, which follows [afterRow]'s.
+class const MoveRow(
+  final int row,
+  final int afterRow, {
+  final NewDraftBlock? newBlock,
+}) extends DraftChange;
 
 /// The block holding [row] is done [rounds] times.
 class const RepeatBlock(final int row, final int rounds) extends DraftChange;

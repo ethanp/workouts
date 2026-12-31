@@ -10,6 +10,7 @@ import 'package:workouts/models/exercise_set_metrics.dart';
 import 'package:workouts/models/llm_workout_option.dart';
 import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/training_influence.dart';
+import 'package:workouts/models/workout_block.dart';
 import 'package:workouts/models/workout_exercise.dart';
 
 const _log = ELogger('LlmResponseParser');
@@ -115,7 +116,7 @@ class const LlmResponseParser() {
       'add' when afterRow != null && exercise != null => AddRow(
         afterRow,
         exercise,
-        newBlockTitle: _words(fields['newBlock']),
+        newBlock: _newBlock(fields),
       ),
       'blockTitle' when row != null && _words(fields['title']) != null =>
         RenameBlock(row, _words(fields['title'])!),
@@ -123,13 +124,26 @@ class const LlmResponseParser() {
         title: _words(fields['title']),
         reason: _words(fields['reason']),
       ),
-      'move' when row != null && afterRow != null => MoveRow(row, afterRow),
+      'move' when row != null && afterRow != null => MoveRow(
+        row,
+        afterRow,
+        newBlock: _newBlock(fields),
+      ),
       'rounds' when row != null && fields['rounds'] is num => RepeatBlock(
         row,
         (fields['rounds'] as num).toInt(),
       ),
       _ => throw LlmException('Could not read a change: $fields'),
     };
+  }
+
+  NewDraftBlock? _newBlock(Map<String, dynamic> fields) {
+    final String? title = _words(fields['newBlock']);
+    if (title == null) return null;
+    return NewDraftBlock(
+      title,
+      type: WorkoutBlockType.values.asNameMap()[fields['blockType']],
+    );
   }
 
   /// Null for anything but text that says something.

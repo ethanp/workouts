@@ -282,6 +282,38 @@ class SessionDraft(
     int blockHolding(int number) =>
         blocks.indexWhere((rows) => rows.any((held) => held.number == number));
 
+    final newBlocks = <String, List<_Row>>{};
+
+    /// The rows of [newBlock], which the first to name it puts after
+    /// [preceding], or first when that is null. Blocks made after the same one
+    /// keep the order they were named in.
+    List<_Row> rowsOfNewBlock(
+      NewDraftBlock newBlock, {
+      required List<_Row>? preceding,
+      required WorkoutBlockType type,
+    }) => newBlocks.putIfAbsent(newBlock.title, () {
+      var index = preceding == null ? 0 : blocks.indexOf(preceding) + 1;
+      while (index < blocks.length &&
+          newBlocks.values.any((made) => identical(made, blocks[index]))) {
+        index++;
+      }
+      final made = <_Row>[];
+      blocks.insert(index, made);
+      bases.insert(
+        index,
+        WorkoutBlock(
+          id: _uuid.v4(),
+          type: newBlock.type ?? type,
+          title: newBlock.title,
+          targetDuration: Duration.zero,
+          exercises: const [],
+        ),
+      );
+      rounds.insert(index, 1);
+      titles.insert(index, newBlock.title);
+      return made;
+    });
+
     /// The block and index that come after row [number]; 0 is the start.
     DraftPosition after(int number) {
       if (number == 0) return const DraftPosition(0, 0);
@@ -369,7 +401,7 @@ class SessionDraft(
           target.isRemoved = true;
           removedNames.add(target.exercise.name);
           touched.add(blocks[blockHolding(row)]);
-        case AddRow(:final afterRow, :final exercise, :final newBlockTitle):
+        case AddRow(:final afterRow, :final exercise, :final newBlock):
           // The coach counts on past the draft's rows to follow what it added.
           final followed = afterRow > exerciseCount
               ? lastAdded
@@ -397,40 +429,42 @@ class SessionDraft(
           } else {
             place = after(afterRow);
           }
-          if (newBlockTitle == null || titles[place.block] == newBlockTitle) {
+          if (newBlock == null) {
             blocks[place.block].insert(place.exercise, added);
             touched.add(blocks[place.block]);
           } else {
-            final index = afterRow == 0 && followed == null
-                ? 0
-                : place.block + 1;
-            blocks.insert(index, [added]);
-            bases.insert(
-              index,
-              WorkoutBlock(
-                id: _uuid.v4(),
-                type: WorkoutBlockType.strength,
-                title: newBlockTitle,
-                targetDuration: Duration.zero,
-                exercises: const [],
-              ),
-            );
-            rounds.insert(index, 1);
-            titles.insert(index, newBlockTitle);
-            touched.add(blocks[index]);
+            final made = rowsOfNewBlock(
+              newBlock,
+              preceding: afterRow == 0 && followed == null
+                  ? null
+                  : blocks[place.block],
+              type: WorkoutBlockType.strength,
+            )..add(added);
+            touched.add(made);
           }
           addedAfter[afterRow] = added;
           lastAdded = added;
-        case MoveRow(:final row, :final afterRow):
+        case MoveRow(:final row, :final afterRow, :final newBlock):
           final target = held(row);
           if (afterRow != 0) held(afterRow);
-          if (row == afterRow) continue;
-          final from = blockHolding(row);
-          blocks[from].remove(target);
-          final place = after(afterRow);
-          blocks[place.block].insert(place.exercise, target);
+          if (row == afterRow && newBlock == null) continue;
+          final from = blocks[blockHolding(row)];
+          final List<_Row> into;
+          if (newBlock == null) {
+            from.remove(target);
+            final place = after(afterRow);
+            into = blocks[place.block]..insert(place.exercise, target);
+          } else {
+            into = rowsOfNewBlock(
+              newBlock,
+              preceding: afterRow == 0 ? null : blocks[blockHolding(afterRow)],
+              type: bases[blockHolding(row)].type,
+            );
+            from.remove(target);
+            into.add(target);
+          }
           target.moved = true;
-          touched.addAll([blocks[from], blocks[place.block]]);
+          touched.addAll([from, into]);
         case RepeatBlock(:final row, rounds: final times):
           held(row);
           final block = blockHolding(row);
