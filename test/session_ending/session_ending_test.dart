@@ -70,9 +70,7 @@ void main() {
     checkIns = _SavedCheckIns();
     coach = FakeBodyCheckInCoach(
       const BodyCheckInReading(
-        complaints: [
-          BodyComplaint(majorComponent: 'Back', severityLevel: 3),
-        ],
+        complaints: [BodyComplaint(majorComponent: 'Back', severityLevel: 3)],
         quickDoSwaps: [],
       ),
     );
@@ -98,9 +96,9 @@ void main() {
     WidgetTester tester,
     Session session,
     TrainingHistory history, {
-    required Future<void> Function(RenderedScreen rendered) body,
+    required Future<void> Function(ERenderedScreen rendered) body,
     EScreenFixture screen = EScreenFixture.ethansIphone,
-  }) => RenderedScreen.show(
+  }) => showWorkoutsScreen(
     tester,
     screen: screen,
     home: SessionEndingScreen(finishedSession: session),
@@ -208,7 +206,7 @@ void main() {
   testWidgets('the sheet closes once answered, without a session id', (
     tester,
   ) async {
-    await RenderedScreen.show(
+    await showWorkoutsScreen(
       tester,
       home: Builder(
         builder: (context) => Scaffold(
@@ -251,7 +249,7 @@ void main() {
 
     Future<void> showOpenSession(
       WidgetTester tester, {
-      required Future<void> Function(RenderedScreen rendered) body,
+      required Future<void> Function(ERenderedScreen rendered) body,
     }) async {
       final Session open = finished.copyWith(completedAt: null);
       SharedPreferences.setMockInitialValues({});
@@ -261,7 +259,7 @@ void main() {
       final notifications = _TimerNotifications();
       when(timerStore.clear).thenAnswer((_) async {});
       when(notifications.cancel).thenAnswer((_) async {});
-      return RenderedScreen.show(
+      return showWorkoutsScreen(
         tester,
         // As WorkoutsHome does: the session screen goes once nothing is open.
         home: Consumer(

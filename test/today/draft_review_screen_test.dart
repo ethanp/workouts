@@ -199,7 +199,7 @@ void _renderDraft(
   DraftReview Function()? review,
   required String reason,
   bool isUpdating = false,
-  required Future<void> Function(WidgetTester tester, RenderedScreen rendered)
+  required Future<void> Function(WidgetTester tester, ERenderedScreen rendered)
   expectations,
 }) {
   testWidgets('the $state draft, on phone and Mac', (tester) async {
@@ -208,7 +208,7 @@ void _renderDraft(
       'mac': EScreenFixture.macWindow(width: 1100, height: 800),
     };
     for (final MapEntry(key: device, value: screen) in screens.entries) {
-      await RenderedScreen.show(
+      await showWorkoutsScreen(
         tester,
         screen: screen,
         overrides: _overrides(template, reason: reason, review: review?.call()),
@@ -432,7 +432,7 @@ void main() {
     tester,
   ) async {
     final review = _FailingOnce();
-    await RenderedScreen.show(
+    await showWorkoutsScreen(
       tester,
       overrides: [
         ..._overrides(_neck),
@@ -493,7 +493,7 @@ void main() {
   testWidgets('start over opens the original request and only that', (
     tester,
   ) async {
-    await RenderedScreen.show(
+    await showWorkoutsScreen(
       tester,
       overrides: _overrides(_neck),
       home: const EScaffoldShell(body: TodayScreen()),
@@ -524,7 +524,7 @@ void main() {
       prescription: '',
       targetSets: 1,
     );
-    await RenderedScreen.show(
+    await showWorkoutsScreen(
       tester,
       overrides: [
         ..._overrides(_neck),

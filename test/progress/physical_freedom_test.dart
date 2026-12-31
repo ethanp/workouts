@@ -217,7 +217,7 @@ void main() {
             ),
           ],
         );
-        await RenderedScreen.show(
+        await showWorkoutsScreen(
           tester,
           screen: window.value,
           home: const WorkoutsHome(),

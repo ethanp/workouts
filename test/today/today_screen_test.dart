@@ -137,7 +137,7 @@ void _renderState(
       'mac': EScreenFixture.macWindow(width: 1100, height: 800),
     };
     for (final MapEntry(key: device, value: screen) in screens.entries) {
-      await RenderedScreen.show(
+      await showWorkoutsScreen(
         tester,
         screen: screen,
         overrides: overrides(),
@@ -252,7 +252,7 @@ void main() {
 
   testWidgets('an open session shows even when the rest of Today cannot load, '
       'and opens from there', (tester) async {
-    await RenderedScreen.show(
+    await showWorkoutsScreen(
       tester,
       overrides: [
         ..._overrides(MadeUpPerson.a(), active: _openSession()).skip(1),
@@ -300,7 +300,7 @@ void main() {
   });
 
   testWidgets('only typed words can be submitted', (tester) async {
-    await RenderedScreen.show(
+    await showWorkoutsScreen(
       tester,
       overrides: _overrides(MadeUpPerson.d()),
       home: const EScaffoldShell(body: TodayScreen()),
@@ -337,7 +337,7 @@ void main() {
 
   testWidgets('a sore spot from the latest check-in is shown', (tester) async {
     final person = MadeUpPerson.withSoreAnkle();
-    await RenderedScreen.show(
+    await showWorkoutsScreen(
       tester,
       overrides: _overrides(person),
       home: const EScaffoldShell(body: TodayScreen()),

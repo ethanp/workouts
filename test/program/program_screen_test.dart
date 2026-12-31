@@ -70,7 +70,7 @@ final _settingsRecords = [
 
 Future<void> _open(
   WidgetTester tester,
-  RenderedScreen rendered,
+  ERenderedScreen rendered,
   Finder target,
 ) async {
   await tester.ensureVisible(target);
@@ -79,7 +79,7 @@ Future<void> _open(
   await rendered.settle();
 }
 
-Future<void> _goBack(WidgetTester tester, RenderedScreen rendered) =>
+Future<void> _goBack(WidgetTester tester, ERenderedScreen rendered) =>
     _open(tester, rendered, find.byTooltip('Back').last);
 
 Finder _tab(String label) =>
@@ -102,7 +102,7 @@ void main() {
     testWidgets('three tabs open, each with Settings, on the $window', (
       tester,
     ) async {
-      await RenderedScreen.show(
+      await showWorkoutsScreen(
         tester,
         screen: screen,
         home: const WorkoutsHome(),
@@ -131,7 +131,7 @@ void main() {
 
     testWidgets('all the Library held is reachable from Program on the '
         '$window, and none of it makes a workout', (tester) async {
-      await RenderedScreen.show(
+      await showWorkoutsScreen(
         tester,
         screen: screen,
         home: const WorkoutsHome(),
@@ -193,7 +193,7 @@ void main() {
   }
 
   testWidgets('with no history, Program owes nothing', (tester) async {
-    await RenderedScreen.show(
+    await showWorkoutsScreen(
       tester,
       home: const WorkoutsHome(),
       overrides: appRecordsOf(MadeUpPerson()),
@@ -208,7 +208,7 @@ void main() {
   });
 
   testWidgets('an exercise says why only when the app knows', (tester) async {
-    await RenderedScreen.show(
+    await showWorkoutsScreen(
       tester,
       home: const WorkoutsHome(),
       overrides: appRecordsOf(MadeUpPerson.a()),
@@ -238,7 +238,7 @@ void main() {
   testWidgets('the exercise menu in a session says what it looks after', (
     tester,
   ) async {
-    await RenderedScreen.show(
+    await showWorkoutsScreen(
       tester,
       home: EScaffoldShell(
         body: Scaffold(
@@ -266,7 +266,7 @@ void main() {
   testWidgets('the mix says what each kind looks after and never when', (
     tester,
   ) async {
-    await RenderedScreen.show(
+    await showWorkoutsScreen(
       tester,
       home: const EScaffoldShell(body: ProgramScreen()),
       overrides: appRecordsOf(MadeUpPerson.c()),

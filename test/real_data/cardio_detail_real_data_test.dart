@@ -37,7 +37,7 @@ void main() {
           .where((workout) => workout.activityType == type)
           .firstOrNull;
       if (latest == null) return;
-      await RenderedScreen.show(
+      await showWorkoutsScreen(
         tester,
         home: EMainTabScreen(
           tabs: [

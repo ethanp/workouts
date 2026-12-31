@@ -40,7 +40,7 @@ Widget progressInTabs() => const EMainTabScreen(
 
 /// The tabs open on Today.
 Future<void> openProgressTab(
-  RenderedScreen rendered,
+  ERenderedScreen rendered,
   WidgetTester tester,
 ) async {
   await tester.tap(find.text('Progress'));

@@ -27,11 +27,11 @@ Finder _onCard(String title, String text) =>
 Future<void> _showProgress(
   WidgetTester tester,
   MadeUpPerson person,
-  Future<void> Function(RenderedScreen rendered) body, {
+  Future<void> Function(ERenderedScreen rendered) body, {
   MovementSelfChecksRepository? selfChecks,
   BodyCheckInsRepository? checkIns,
   List<TrainingLocation> locations = const [],
-}) => RenderedScreen.show(
+}) => showWorkoutsScreen(
   tester,
   home: progressInTabs(),
   overrides: recordsOf(

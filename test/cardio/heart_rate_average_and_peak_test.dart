@@ -110,7 +110,7 @@ void main() {
   ]) {
     testWidgets('the card names what it charts on the $window', (tester) async {
       final wandering = _samplesOf(_wanderingBpms(2));
-      await RenderedScreen.show(
+      await showWorkoutsScreen(
         tester,
         screen: screen,
         home: ColoredBox(

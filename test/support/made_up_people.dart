@@ -93,12 +93,7 @@ class MadeUpPerson({
   /// Nothing recorded but a mildly sore outer left ankle, today.
   factory withSoreAnkle() => MadeUpPerson(
     checkIns: [
-      checkIn(
-        daysAgo: 0,
-        complaints: const [
-          soreLeftAnkle,
-        ],
-      ),
+      checkIn(daysAgo: 0, complaints: const [soreLeftAnkle]),
     ],
   );
 

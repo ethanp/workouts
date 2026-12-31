@@ -9,7 +9,7 @@ import 'program_test_app.dart';
 void main() {
   testWidgets('every tab scrolls its end clear of the tab bar', (tester) async {
     final MadeUpPerson improver = MadeUpPerson.a();
-    await RenderedScreen.show(
+    await showWorkoutsScreen(
       tester,
       screen: EScreenFixture.ethansIphone,
       home: const WorkoutsHome(),

@@ -6,7 +6,8 @@ import 'package:workouts/services/llm/llm_service.dart';
 import 'package:workouts/services/repositories/quick_do_marks_repository.dart';
 
 /// Answers every check-in with [reading].
-class FakeBodyCheckInCoach(var BodyCheckInReading reading) extends Fake
+class FakeBodyCheckInCoach(var BodyCheckInReading reading)
+    extends Fake
     implements LlmService {
   final List<String> heard = [];
 

@@ -11,7 +11,7 @@ void main() {
   ) async {
     const feeling =
         'Felt steady the whole way through and could have kept going longer';
-    await RenderedScreen.show(
+    await showWorkoutsScreen(
       tester,
       home: Scaffold(
         body: Center(

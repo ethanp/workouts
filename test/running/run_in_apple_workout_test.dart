@@ -85,7 +85,7 @@ void main() {
       final appleWorkout = _StandInForAppleWorkout(access);
       final allow = find.text('Put runs in Apple’s Workout app');
       final ready = find.textContaining('Ready in Apple’s Workout app');
-      await RenderedScreen.show(
+      await showWorkoutsScreen(
         tester,
         overrides: [
           appleWorkoutAppProvider.overrideWithValue(appleWorkout),

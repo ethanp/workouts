@@ -56,8 +56,8 @@ void main() {
 
   Future<void> showSession(
     WidgetTester tester,
-    Future<void> Function(RenderedScreen rendered) body,
-  ) => RenderedScreen.show(
+    Future<void> Function(ERenderedScreen rendered) body,
+  ) => showWorkoutsScreen(
     tester,
     home: ColoredBox(
       color: EColors.background,

@@ -138,16 +138,17 @@ void main() {
   });
 
   test('a reply keeps only swaps for slots and moves it was offered', () {
-    final reading = LlmBodyCheckInPrompt(
-      words: 'neck',
-      quickDosToCome: [usual[1]],
-    ).readReply(
-      '{"complaints":[{"major_component":"Neck","severity_level":14}],'
-      '"quick_do_swaps":['
-      '{"slot":1,"move":"chinTucks","reason":"For your neck"},'
-      '{"slot":0,"move":"chinTucks","reason":"For your neck"},'
-      '{"slot":1,"move":"backflip","reason":"For your neck"}]}',
-    );
+    final reading =
+        LlmBodyCheckInPrompt(
+          words: 'neck',
+          quickDosToCome: [usual[1]],
+        ).readReply(
+          '{"complaints":[{"major_component":"Neck","severity_level":14}],'
+          '"quick_do_swaps":['
+          '{"slot":1,"move":"chinTucks","reason":"For your neck"},'
+          '{"slot":0,"move":"chinTucks","reason":"For your neck"},'
+          '{"slot":1,"move":"backflip","reason":"For your neck"}]}',
+        );
 
     expect(reading.complaints.single.severityLevel, 10);
     expect(reading.quickDoSwaps.map((swap) => swap.slot), [1]);

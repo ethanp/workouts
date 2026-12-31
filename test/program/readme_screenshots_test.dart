@@ -44,7 +44,7 @@ void main() {
   testWidgets('Today with a session ready, Progress and Program', (
     tester,
   ) async {
-    await RenderedScreen.show(
+    await showWorkoutsScreen(
       tester,
       screen: _phone,
       home: const WorkoutsHome(),
@@ -61,7 +61,7 @@ void main() {
   }, skip: !autoUpdateGoldenFiles);
 
   testWidgets('the session ending', (tester) async {
-    await RenderedScreen.show(
+    await showWorkoutsScreen(
       tester,
       screen: _phone,
       home: SessionEndingScreen(finishedSession: improver.sessions.last),

@@ -91,8 +91,8 @@ Future<void> _show(
   List<CardioWorkout> others = const [],
   required Future<List<CardioHeartRateSample>> Function() heartRate,
   EScreenFixture screen = EScreenFixture.ethansIphone,
-  required Future<void> Function(RenderedScreen rendered) body,
-}) => RenderedScreen.show(
+  required Future<void> Function(ERenderedScreen rendered) body,
+}) => showWorkoutsScreen(
   tester,
   screen: screen,
   home: EMainTabScreen(

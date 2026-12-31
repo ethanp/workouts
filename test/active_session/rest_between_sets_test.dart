@@ -104,9 +104,9 @@ void main() {
     required List<WorkoutExercise> exercises,
     required List<Duration> setsLoggedAgo,
     int? repsLogged,
-    required Future<void> Function(RenderedScreen rendered) body,
+    required Future<void> Function(ERenderedScreen rendered) body,
     EScreenFixture screen = EScreenFixture.ethansIphone,
-  }) => RenderedScreen.show(
+  }) => showWorkoutsScreen(
     tester,
     screen: screen,
     home: const ColoredBox(

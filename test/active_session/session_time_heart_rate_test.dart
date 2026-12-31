@@ -142,7 +142,7 @@ void main() {
   });
 
   testWidgets('the chart of a paused and resumed session', (tester) async {
-    await RenderedScreen.show(
+    await showWorkoutsScreen(
       tester,
       home: Material(
         child: Center(

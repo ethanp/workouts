@@ -25,7 +25,7 @@ void main() {
 
   for (final MapEntry(key: window, value: screen) in screens.entries) {
     testWidgets('history charts up to today on the $window', (tester) async {
-      await RenderedScreen.show(
+      await showWorkoutsScreen(
         tester,
         screen: screen,
         home: progressInTabs(),
@@ -55,7 +55,7 @@ void main() {
       testWidgets('Progress and its evidence of $name on the $window', (
         tester,
       ) async {
-        await RenderedScreen.show(
+        await showWorkoutsScreen(
           tester,
           screen: screen,
           home: progressInTabs(),
