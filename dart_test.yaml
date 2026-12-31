@@ -1,0 +1,4 @@
+tags:
+  # The release train runs it when only a shared package changed under this
+  # app. Keep it under 30 seconds.
+  smoke:

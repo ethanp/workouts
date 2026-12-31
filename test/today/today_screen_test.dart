@@ -271,7 +271,7 @@ void main() {
         expect(container.read(sessionUIVisibilityProvider), isTrue);
       },
     );
-  });
+  }, tags: 'smoke');
 
   _renderState(
     'finished',
@@ -342,10 +342,7 @@ void main() {
       overrides: _overrides(person),
       home: const EScaffoldShell(body: TodayScreen()),
       body: (rendered) async {
-        expect(
-          find.textContaining('Left outer ankle'),
-          findsOneWidget,
-        );
+        expect(find.textContaining('Left outer ankle'), findsOneWidget);
         expect(find.text('No run today'), findsOneWidget);
         expect(find.text(WalkJog.paceCue), findsNothing);
         await rendered.captureScrolled('today_sore_phone');
@@ -370,7 +367,11 @@ void main() {
         BodyComplaint(majorComponent: 'Sleep', severityLevel: 5),
       ],
       quickDoSwaps: const [
-        QuickDoSwap(slot: 1, move: QuickDo.neckSideStretch, reason: 'For your neck'),
+        QuickDoSwap(
+          slot: 1,
+          move: QuickDo.neckSideStretch,
+          reason: 'For your neck',
+        ),
       ],
     );
 
