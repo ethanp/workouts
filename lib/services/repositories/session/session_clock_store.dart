@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:powersync/sqlite_async.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/uncounted_stretch.dart';
@@ -11,7 +12,7 @@ class SessionClockStore(final SqliteConnection _powerSync) {
     final DateTime? pausedAt = session.pausedAt;
     if (pausedAt == null) return;
 
-    final now = DateTime.now();
+    final now = clock.now();
     await _write(
       _powerSync,
       session.copyWith(
@@ -33,7 +34,7 @@ class SessionClockStore(final SqliteConnection _powerSync) {
   Future<void> cut(Session session, {required DateTime since}) async {
     final Session cutSession = session.withClockCutSince(
       since,
-      now: DateTime.now(),
+      now: clock.now(),
     );
     await _powerSync.writeTransaction((transaction) async {
       await _write(transaction, cutSession);
@@ -60,7 +61,7 @@ class SessionClockStore(final SqliteConnection _powerSync) {
           session.pausedAt?.toUtc().toIso8601String(),
           session.totalPausedDuration.inSeconds,
           jsonEncode(session.uncountedStretches),
-          DateTime.now().toUtc().toIso8601String(),
+          clock.now().toUtc().toIso8601String(),
           session.id,
         ],
       );

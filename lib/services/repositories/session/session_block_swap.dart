@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:powersync/sqlite_async.dart';
@@ -32,7 +33,7 @@ class SessionBlockSwap(final SqliteConnection _powerSync) {
     final roundBlocks = session.roundsAround(blockId);
     _requireRoundsFit(session, roundBlocks, plan);
     await _powerSync.writeTransaction((transaction) async {
-      final now = DateTime.now().toUtc().toIso8601String();
+      final now = clock.now().toUtc().toIso8601String();
       final planned = [
         for (final exercise in plan.exercises)
           exercise.copyWith(

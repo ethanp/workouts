@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/sqlite_async.dart';
 import 'package:uuid/uuid.dart';
@@ -167,7 +168,7 @@ class CardioImporter(final SqliteQueries _powerSync) {
 
   Future<void> _insert(CardioImportPayload workout) async {
     final String workoutId = await _resolveWorkoutId(workout.externalWorkoutId);
-    final String now = DateTime.now().toIso8601String();
+    final String now = clock.now().toIso8601String();
     _log.fine('Inserting workout ${workout.externalWorkoutId}.');
     final existingWorkout = await _powerSync.getOptional(
       'SELECT id FROM cardio_workouts WHERE id = ?',

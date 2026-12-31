@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/powersync.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -58,7 +59,7 @@ class InfluencesRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
   }
 
   Future<void> toggleInfluence(String id, bool isActive) async {
-    final now = DateTime.now().toIso8601String();
+    final now = clock.now().toIso8601String();
     await _powerSync.execute(
       'UPDATE training_influences SET is_active = ?, updated_at = ? WHERE id = ?',
       [isActive ? 1 : 0, now, id],
@@ -66,7 +67,7 @@ class InfluencesRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
   }
 
   Future<void> updateInfluence(TrainingInfluence influence) async {
-    final now = DateTime.now().toIso8601String();
+    final now = clock.now().toIso8601String();
     await _powerSync.execute(
       '''
       UPDATE training_influences
@@ -90,7 +91,7 @@ class InfluencesRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
   }
 
   Future<void> addInfluence(TrainingInfluence influence) async {
-    final now = DateTime.now().toIso8601String();
+    final now = clock.now().toIso8601String();
     await _powerSync.execute(
       '''
       INSERT INTO training_influences (
@@ -115,7 +116,7 @@ class InfluencesRepositoryPowerSync(final PowerSyncDatabase _powerSync) {
     );
     if ((count['cnt'] as int) > 0) return;
 
-    final now = DateTime.now().toIso8601String();
+    final now = clock.now().toIso8601String();
 
     for (final influence in seedInfluences) {
       await _powerSync.execute(

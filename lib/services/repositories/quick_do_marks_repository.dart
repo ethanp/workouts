@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:powersync/sqlite_async.dart';
@@ -14,7 +15,7 @@ class QuickDoMarksRepository(final SqliteConnection _powerSync) {
 
   /// Upserts by id, so a slot is done once.
   Future<void> save(QuickDoMark mark) {
-    final String savedAt = DateTime.now().toUtc().toIso8601String();
+    final String savedAt = clock.now().toUtc().toIso8601String();
     return _powerSync.upsert('quick_do_marks', {
       ...mark.toRow(),
       'created_at': savedAt,

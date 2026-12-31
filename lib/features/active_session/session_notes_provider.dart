@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/session_note.dart';
@@ -38,7 +39,7 @@ class SessionNotesController() extends _$SessionNotesController {
       content: content,
       noteType: noteType,
       source: SessionNoteSource.user,
-      timestamp: DateTime.now(),
+      timestamp: clock.now(),
     );
     await sessionNotesRepository.saveNote(note);
   }

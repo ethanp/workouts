@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/sqlite_async.dart';
@@ -41,7 +42,7 @@ class BackgroundNotesRepositoryPowerSync(final SqliteConnection _powerSync) {
   }
 
   Future<void> saveNote(BackgroundNote note) async {
-    final now = DateTime.now().toIso8601String();
+    final now = clock.now().toIso8601String();
     final resolvedNote = note.id.isEmpty ? note.copyWith(id: _uuid.v4()) : note;
 
     await _powerSync.upsert('background_notes', {
@@ -52,7 +53,7 @@ class BackgroundNotesRepositoryPowerSync(final SqliteConnection _powerSync) {
   }
 
   Future<void> archiveNote(String noteId) async {
-    final now = DateTime.now().toIso8601String();
+    final now = clock.now().toIso8601String();
     await _powerSync.execute(
       'UPDATE background_notes SET is_active = 0, updated_at = ? WHERE id = ?',
       [now, noteId],
@@ -60,7 +61,7 @@ class BackgroundNotesRepositoryPowerSync(final SqliteConnection _powerSync) {
   }
 
   Future<void> activateNote(String noteId) async {
-    final now = DateTime.now().toIso8601String();
+    final now = clock.now().toIso8601String();
     await _powerSync.execute(
       'UPDATE background_notes SET is_active = 1, updated_at = ? WHERE id = ?',
       [now, noteId],

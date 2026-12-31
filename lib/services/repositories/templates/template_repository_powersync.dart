@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/sqlite_async.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -116,7 +117,7 @@ class TemplateRepositoryPowerSync(
       template.id,
     );
 
-    final String now = DateTime.now().toIso8601String();
+    final String now = clock.now().toIso8601String();
     await transaction.upsert('workout_templates', {
       'id': template.id,
       'name': template.name,

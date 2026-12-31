@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/powersync.dart';
@@ -64,7 +65,7 @@ class SessionMetricsStore(final PowerSyncDatabase _powerSync) {
     HrZoneTime zone, {
     required bool hasHrSamples,
   }) async {
-    final computedAt = DateTime.now().toUtc().toIso8601String();
+    final computedAt = clock.now().toUtc().toIso8601String();
     await _powerSync.upsert('session_computed_metrics', {
       'id': sessionId,
       ...zone.toRow(),

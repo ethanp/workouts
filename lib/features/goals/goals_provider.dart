@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/fitness_goal.dart';
@@ -46,7 +47,7 @@ class GoalsController() extends _$GoalsController {
       priority: priority,
       targetDate: targetDate,
       status: GoalStatus.active,
-      createdAt: DateTime.now(),
+      createdAt: clock.now(),
     );
     await goalsRepository.saveGoal(goal);
     _invalidateGoalsStreamIfMounted();

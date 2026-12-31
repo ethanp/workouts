@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
@@ -90,7 +91,7 @@ class const RestBetweenSets({
     final DateTime? restStartedAt = plan.restStartedAt;
     final Duration? rested = restStartedAt == null
         ? null
-        : DateTime.now().difference(restStartedAt);
+        : clock.now().difference(restStartedAt);
     return [
       Text('Ready when you are', style: EText.sectionTitle),
       if (rested != null && rested < _longestRestWorthShowing) ...[

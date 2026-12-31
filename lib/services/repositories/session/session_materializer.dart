@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:powersync/powersync.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/session.dart';
@@ -18,7 +19,7 @@ class SessionMaterializer(
     );
 
     final sessionId = _uuid.v4();
-    final now = DateTime.now();
+    final now = clock.now();
     final nowUtcText = now.toUtc().toIso8601String();
 
     await _insertSessionRow(sessionId, templateId, nowUtcText);

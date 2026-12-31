@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:powersync/sqlite_async.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/workout_exercise.dart';
@@ -7,7 +8,7 @@ class SessionSetLogStore(final SqliteConnection _powerSync) {
     required Session session,
     required SessionSetLog setLog,
   }) async {
-    final now = DateTime.now().toUtc().toIso8601String();
+    final now = clock.now().toUtc().toIso8601String();
 
     await _powerSync.execute(
       '''
@@ -61,7 +62,7 @@ class SessionSetLogStore(final SqliteConnection _powerSync) {
 
     await touchSessionUpdatedAt(
       session.id,
-      DateTime.now().toUtc().toIso8601String(),
+      clock.now().toUtc().toIso8601String(),
     );
   }
 

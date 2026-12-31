@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workouts/features/active_session/exercise_timer_panel.dart';
@@ -141,7 +142,7 @@ class ActiveTimerStore(final SharedPreferences _prefs) {
   /// Stores [record]. No countdown runs while the session is paused, so one
   /// written running then is stored held.
   Future<void> write(ActiveTimerRecord record) async {
-    final DateTime now = DateTime.now();
+    final DateTime now = clock.now();
     final bool mustHold =
         isSessionPaused && (record.endsAt?.isAfter(now) ?? false);
     final ActiveTimerRecord stored = mustHold ? record.heldAt(now) : record;
@@ -178,7 +179,7 @@ class ActiveTimerStore(final SharedPreferences _prefs) {
     final ActiveTimerRecord? timer = read();
     if (timer == null || !timer.isHeldBySessionPause) return null;
     final ActiveTimerRecord released = timer.runningUntil(
-      DateTime.now().add(timer.pausedRemaining!),
+      clock.now().add(timer.pausedRemaining!),
     );
     unawaited(write(released));
     return released;

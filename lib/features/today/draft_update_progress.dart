@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,7 +54,7 @@ class _DraftUpdateProgressState() extends State<DraftUpdateProgress> {
             ),
           ),
           Text(
-            DateTime.now().difference(widget.update.startedAt).formattedSeconds,
+            clock.now().difference(widget.update.startedAt).formattedSeconds,
             style: EText.body.small.muted,
           ),
           ELayout.hSpace.sm,

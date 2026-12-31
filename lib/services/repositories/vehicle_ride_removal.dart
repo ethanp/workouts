@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/sqlite_async.dart';
 import 'package:workouts/models/apple_health_unreadable.dart';
@@ -119,7 +120,7 @@ class VehicleRideRemoval({
               : heartRates.reduce((sum, bpm) => sum + bpm) / heartRates.length,
           heartRates.isEmpty ? null : heartRates.reduce(math.max),
           heartRates.isEmpty ? null : heartRates.reduce(math.min),
-          DateTime.now().toIso8601String(),
+          clock.now().toIso8601String(),
           workout.id,
         ],
       );

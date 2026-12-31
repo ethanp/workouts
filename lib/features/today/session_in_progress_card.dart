@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,7 +51,7 @@ class _SessionInProgressCardState() extends State<SessionInProgressCard> {
           Text(widget.today.name ?? 'Session', style: EText.title),
           ELayout.vSpace.xs,
           Text(
-            '${session.elapsedAt(DateTime.now()).formattedClock} elapsed · '
+            '${session.elapsedAt(clock.now()).formattedClock} elapsed · '
             '$loggedSets ${loggedSets == 1 ? 'set' : 'sets'} logged',
             style: EText.body.small,
           ),

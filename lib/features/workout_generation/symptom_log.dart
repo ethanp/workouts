@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:http/http.dart' as http;
@@ -108,7 +109,7 @@ class SymptomLogReader({required final String postgrestUrl}) {
 
   /// Empty when it cannot be read, so that a session can still be built.
   Future<SymptomLog> read(http.Client httpClient, {DateTime? now}) async {
-    final since = (now ?? DateTime.now())
+    final since = (now ?? clock.now())
         .subtract(const Duration(days: SymptomLog.days))
         .toIso8601String()
         .substring(0, 10);

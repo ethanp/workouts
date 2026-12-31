@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/sqlite_async.dart';
@@ -34,7 +35,7 @@ class GoalsRepositoryPowerSync(final SqliteQueries _powerSync) {
   }
 
   Future<void> saveGoal(FitnessGoal goal) async {
-    final now = DateTime.now().toIso8601String();
+    final now = clock.now().toIso8601String();
     final resolvedGoal = goal.id.isEmpty ? goal.copyWith(id: _uuid.v4()) : goal;
 
     await _powerSync.upsert('fitness_goals', {
@@ -45,7 +46,7 @@ class GoalsRepositoryPowerSync(final SqliteQueries _powerSync) {
   }
 
   Future<void> updateGoalStatus(String goalId, GoalStatus status) async {
-    final now = DateTime.now().toIso8601String();
+    final now = clock.now().toIso8601String();
     await _powerSync.execute(
       'UPDATE fitness_goals SET status = ?, updated_at = ? WHERE id = ?',
       [status.name, now, goalId],
@@ -53,7 +54,7 @@ class GoalsRepositoryPowerSync(final SqliteQueries _powerSync) {
   }
 
   Future<void> updateGoalPriority(String goalId, int priority) async {
-    final now = DateTime.now().toIso8601String();
+    final now = clock.now().toIso8601String();
     await _powerSync.execute(
       'UPDATE fitness_goals SET priority = ?, updated_at = ? WHERE id = ?',
       [priority, now, goalId],

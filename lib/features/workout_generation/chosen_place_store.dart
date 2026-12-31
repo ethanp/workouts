@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workouts/services/context_builder.dart';
@@ -17,7 +18,7 @@ class const ChosenPlaceStore() {
       return;
     }
     await preferences.setStringList(_prefsKey, [
-      DateTime.now().dayKey,
+      clock.now().dayKey,
       request.words.trim(),
       place.id,
     ]);
@@ -28,7 +29,7 @@ class const ChosenPlaceStore() {
     final preferences = await SharedPreferences.getInstance();
     return switch (preferences.getStringList(_prefsKey)) {
       [final day, final request, final placeId]
-          when day == DateTime.now().dayKey && request == words.trim() =>
+          when day == clock.now().dayKey && request == words.trim() =>
         placeId,
       _ => null,
     };

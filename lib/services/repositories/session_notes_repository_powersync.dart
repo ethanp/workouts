@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/powersync.dart';
@@ -36,7 +37,7 @@ class SessionNotesRepository(final PowerSyncDatabase _powerSync) {
   }
 
   Future<void> saveNote(SessionNote note) async {
-    final now = DateTime.now().toIso8601String();
+    final now = clock.now().toIso8601String();
     await _powerSync.upsert('session_notes', {
       ...note.toRow(),
       'created_at': now,

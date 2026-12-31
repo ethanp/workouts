@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:powersync/sqlite_async.dart';
@@ -24,6 +25,6 @@ class FreedomRepository(final SqliteConnection _database) {
         'day': observation.day,
         'phase': observation.phase.name,
         'reading': observation.reading,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
+        'updated_at': clock.now().toUtc().toIso8601String(),
       });
 }

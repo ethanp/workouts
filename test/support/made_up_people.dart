@@ -1,3 +1,4 @@
+import 'package:ethan_ui/testing.dart';
 import 'package:workouts/balance/training_history.dart';
 import 'package:workouts/models/body_check_in.dart';
 import 'package:workouts/models/cardio_type.dart';
@@ -27,7 +28,7 @@ class MadeUpPerson({
   final List<MovementSelfCheck> selfChecks = const [],
   final List<FitnessGoal> goals = const [],
 }) {
-  static final DateTime now = DateTime(2026, 6, 17, 12);
+  static final DateTime now = screenshotMoment;
 
   static const squatGoal = FitnessGoal(
     id: 'made-up-goal',

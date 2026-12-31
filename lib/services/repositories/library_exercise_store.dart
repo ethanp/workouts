@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/sqlite_async.dart';
@@ -40,7 +41,7 @@ class LibraryExerciseStore(final SqliteConnection _powerSync) {
           'UPDATE exercises SET cues = ?, updated_at = ? WHERE id = ?',
           [
             jsonEncode(updated),
-            DateTime.now().toUtc().toIso8601String(),
+            clock.now().toUtc().toIso8601String(),
             exerciseId,
           ],
         );
@@ -56,7 +57,7 @@ class LibraryExerciseStore(final SqliteConnection _powerSync) {
     [
       equipmentWeights.step?.label,
       equipmentWeights.shownIn?.label,
-      DateTime.now().toUtc().toIso8601String(),
+      clock.now().toUtc().toIso8601String(),
       exerciseId,
     ],
   );
@@ -115,7 +116,7 @@ class LibraryExerciseStore(final SqliteConnection _powerSync) {
         (transaction) => saveInTransaction(
           transaction,
           exercise,
-          now: now ?? DateTime.now().toIso8601String(),
+          now: now ?? clock.now().toIso8601String(),
         ),
       );
 
@@ -123,7 +124,7 @@ class LibraryExerciseStore(final SqliteConnection _powerSync) {
   /// none when a name is already taken, ignoring case.
   Future<void> addAll(List<WorkoutExercise> exercises) =>
       _powerSync.writeTransaction((transaction) async {
-        final String now = DateTime.now().toUtc().toIso8601String();
+        final String now = clock.now().toUtc().toIso8601String();
         for (final exercise in exercises) {
           final takenRow = await transaction.getOptional(
             'SELECT name FROM exercises WHERE name = ? COLLATE NOCASE',
@@ -142,7 +143,7 @@ class LibraryExerciseStore(final SqliteConnection _powerSync) {
   /// case.
   Future<void> overwriteDetails(List<WorkoutExercise> exercises) =>
       _powerSync.writeTransaction((transaction) async {
-        final String now = DateTime.now().toUtc().toIso8601String();
+        final String now = clock.now().toUtc().toIso8601String();
         for (final exercise in exercises) {
           final takenRow = await transaction.getOptional(
             'SELECT name FROM exercises '

@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:powersync/sqlite_async.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/session.dart';
@@ -252,6 +253,6 @@ class SessionExerciseStore(
   Future<void> _markSessionDirty(String sessionId) =>
       _setLogStore.touchSessionUpdatedAt(
         sessionId,
-        DateTime.now().toUtc().toIso8601String(),
+        clock.now().toUtc().toIso8601String(),
       );
 }

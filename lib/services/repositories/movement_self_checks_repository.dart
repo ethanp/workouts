@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/sqlite_async.dart';
@@ -21,7 +22,7 @@ class MovementSelfChecksRepository(final SqliteConnection _powerSync) {
     return _powerSync.upsert('movement_self_checks', {
       ...row,
       'created_at': row['recorded_at'],
-      'updated_at': DateTime.now().toUtc().toIso8601String(),
+      'updated_at': clock.now().toUtc().toIso8601String(),
     });
   }
 }

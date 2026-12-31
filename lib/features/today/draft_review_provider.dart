@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
@@ -199,7 +200,7 @@ class DraftReviewNotifier() extends _$DraftReviewNotifier {
     if (words.trim().isEmpty || state.isUpdating) return false;
     final client = http.Client();
     _activeClient = client;
-    var update = DraftUpdate(words: words.trim(), startedAt: DateTime.now());
+    var update = DraftUpdate(words: words.trim(), startedAt: clock.now());
     state = state._with(update: update);
     List<TrainingLocation> places = const [];
     try {

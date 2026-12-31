@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 
 import 'package:ethan_utils/ethan_utils.dart';
@@ -155,7 +156,7 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
 
   EAppHeader _appHeader(Session session) {
     return EAppHeader(
-      title: session.elapsedAt(DateTime.now()).formattedClock,
+      title: session.elapsedAt(clock.now()).formattedClock,
       subtitle: session.isPaused ? 'Paused' : null,
       automaticallyImplyLeading: false,
       leading: IconButton(

@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
@@ -65,7 +66,7 @@ class const ActiveSessionBanner({required final Widget child})
 
   Widget _elapsedTime(Session session) {
     return Text(
-      '${session.elapsedAt(DateTime.now()).formattedClock} elapsed',
+      '${session.elapsedAt(clock.now()).formattedClock} elapsed',
       style: EText.label.small.copyWith(
         color: Colors.white,
 

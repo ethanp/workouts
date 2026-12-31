@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -82,7 +83,7 @@ class CardioImportController() extends _$CardioImportController {
       // Nothing imported yet: the first import is the person's to start.
       if (stored.fingerprints.isEmpty) return;
       final seenOutings = await SeenOutingsStore.load();
-      final recent = RecentOutings(DateTime.now(), {
+      final recent = RecentOutings(clock.now(), {
         ...seenOutings.ids,
         for (final workout in stored.fingerprints) workout.normalizedExternalId,
       });
@@ -166,7 +167,7 @@ class CardioImportController() extends _$CardioImportController {
               outcome.stored + outcome.withoutGps + outcome.failed,
           writtenWorkouts: outcome.stored,
           inProgress: false,
-          completedAt: DateTime.now(),
+          completedAt: clock.now(),
           status: _routeStoreStatus(outcome),
         ),
       );
@@ -277,7 +278,7 @@ class CardioImportController() extends _$CardioImportController {
           );
     }
     await (await SeenOutingsStore.load()).replaceWith(
-      RecentOutings(DateTime.now(), const {}).outingIdsIn(listed),
+      RecentOutings(clock.now(), const {}).outingIdsIn(listed),
     );
     return _AppleHealthSyncOutcome(
       listedCount: listing.listedCount,
@@ -344,7 +345,7 @@ class CardioImportController() extends _$CardioImportController {
         removedWorkouts: syncOutcome.removedCount,
         newWorkouts: syncOutcome.writtenCount,
         inProgress: false,
-        completedAt: DateTime.now(),
+        completedAt: clock.now(),
         status: _completionStatus(
           syncOutcome,
           replaceStored: replaceStored,

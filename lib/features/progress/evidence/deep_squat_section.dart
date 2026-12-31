@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -127,11 +128,11 @@ class _HoldTimerButtonState() extends State<_HoldTimerButton> {
     if (startedAt != null) {
       _redrawEverySecond?.cancel();
       _startedAt = null;
-      final held = DateTime.now().difference(startedAt);
+      final held = clock.now().difference(startedAt);
       // A double tap is not a hold.
       if (held.inSeconds >= 1) widget.saveHold(held);
     } else {
-      _startedAt = DateTime.now();
+      _startedAt = clock.now();
       _redrawEverySecond = Timer.periodic(
         const Duration(seconds: 1),
         (_) => setState(() {}),
@@ -149,7 +150,7 @@ class _HoldTimerButtonState() extends State<_HoldTimerButton> {
       label: Text(
         startedAt == null
             ? 'Time a hold now'
-            : 'Stop · ${DateTime.now().difference(startedAt).inSeconds} s',
+            : 'Stop · ${clock.now().difference(startedAt).inSeconds} s',
       ),
     );
   }

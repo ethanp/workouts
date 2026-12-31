@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 
 /// Which template is today's workout, and why: the single synced
@@ -19,7 +20,7 @@ class const TodayWorkoutReference({
     required String request,
     required String reason,
   }) => TodayWorkoutReference(
-    dayKey: DateTime.now().dayKey,
+    dayKey: clock.now().dayKey,
     templateId: templateId,
     request: request,
     reason: reason,
@@ -32,5 +33,5 @@ class const TodayWorkoutReference({
     reason: row['reason'] as String? ?? '',
   );
 
-  bool get isForToday => dayKey == DateTime.now().dayKey;
+  bool get isForToday => dayKey == clock.now().dayKey;
 }

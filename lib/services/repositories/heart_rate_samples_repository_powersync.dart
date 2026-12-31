@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/sqlite_async.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -99,8 +100,8 @@ class HeartRateSamplesRepository(final SqliteConnection _powerSync) {
         sample.bpm,
         sample.source,
         sample.energyKcal,
-        DateTime.now().toIso8601String(),
-        DateTime.now().toIso8601String(),
+        clock.now().toIso8601String(),
+        clock.now().toIso8601String(),
         sample.sessionId,
         sample.timestamp.toIso8601String(),
       ],

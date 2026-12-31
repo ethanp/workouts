@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:workouts/widgets/chart_tooltip.dart';
@@ -89,13 +90,13 @@ class MetricTrendPainter({
         .expand((metricTrend) => metricTrend.points)
         .map((trendPoint) => trendPoint.date);
     final fallbackStart = allDates.isEmpty
-        ? DateTime.now()
+        ? clock.now()
         : allDates.reduce(
             (earlierDate, laterDate) =>
                 earlierDate.isBefore(laterDate) ? earlierDate : laterDate,
           );
     final fallbackEnd = allDates.isEmpty
-        ? DateTime.now()
+        ? clock.now()
         : allDates.reduce(
             (earlierDate, laterDate) =>
                 earlierDate.isAfter(laterDate) ? earlierDate : laterDate,

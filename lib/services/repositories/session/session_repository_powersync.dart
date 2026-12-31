@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 
@@ -93,7 +94,7 @@ class SessionRepositoryPowerSync(
     String? feeling,
   }) async {
     final completedAt = await LeftOpenSessions(_powerSync)
-        .endWhenFinishedAt(DateTime.now(), sessionId: session.id);
+        .endWhenFinishedAt(clock.now(), sessionId: session.id);
     await _writeCompletion(
       _powerSync,
       sessionId: session.id,
@@ -169,7 +170,7 @@ class SessionRepositoryPowerSync(
         completedAtText,
         activeDuration.inSeconds,
         notes,
-        DateTime.now().toUtc().toIso8601String(),
+        clock.now().toUtc().toIso8601String(),
         sessionId,
       ],
     );
@@ -193,7 +194,7 @@ class SessionRepositoryPowerSync(
   /// on the way; see [LeftOpenSessions.settle].
   Future<Session?> fetchResumableSession() async {
     final SettledSessions settled = await LeftOpenSessions(_powerSync).settle(
-      now: DateTime.now(),
+      now: clock.now(),
       lastSyncedAt: _powerSync.currentStatus.lastSyncedAt,
     );
     for (final finishedId in settled.finishedIds) {
@@ -208,7 +209,7 @@ class SessionRepositoryPowerSync(
   /// The session [fetchResumableSession] would offer, changing nothing.
   Future<Session?> fetchOpenSession() async {
     final String? openId = await LeftOpenSessions(_powerSync)
-        .resumableId(now: DateTime.now());
+        .resumableId(now: clock.now());
     return openId == null ? null : _sessionHydrator.fetchSessionById(openId);
   }
 
@@ -235,7 +236,7 @@ class SessionRepositoryPowerSync(
   }
 
   Future<void> pauseSession(Session session) async {
-    final now = DateTime.now().toUtc().toIso8601String();
+    final now = clock.now().toUtc().toIso8601String();
     await _powerSync.execute(
       'UPDATE sessions SET paused_at = ?, updated_at = ? WHERE id = ?',
       [now, now, session.id],
@@ -246,7 +247,7 @@ class SessionRepositoryPowerSync(
     String sessionId,
     Duration duration,
   ) async {
-    final now = DateTime.now().toUtc().toIso8601String();
+    final now = clock.now().toUtc().toIso8601String();
     await _powerSync.execute(
       'UPDATE sessions SET duration_seconds = ?, updated_at = ? WHERE id = ?',
       [duration.inSeconds, now, sessionId],

@@ -15,8 +15,8 @@ import 'program_test_app.dart';
 ///
 ///     flutter test --update-goldens test/program/readme_screenshots_test.dart
 ///
-/// Skipped otherwise: the screens show today's date, so they are not goldens to
-/// compare against.
+/// Skipped otherwise: they are pictures for the README, not goldens to compare
+/// against.
 const _phone = EScreenFixture(
   name: 'README phone',
   logicalSize: Size(390, 844),
@@ -41,7 +41,7 @@ Future<void> _writeScreenshot(WidgetTester tester, String name) async {
 void main() {
   final MadeUpPerson improver = MadeUpPerson.a();
 
-  testWidgets('Today with a session ready, Progress and Program', (
+  testWidgetsAtScreenshotMoment('Today with a session ready, Progress and Program', (
     tester,
   ) async {
     await showWorkoutsScreen(
@@ -60,7 +60,7 @@ void main() {
     );
   }, skip: !autoUpdateGoldenFiles);
 
-  testWidgets('the session ending', (tester) async {
+  testWidgetsAtScreenshotMoment('the session ending', (tester) async {
     await showWorkoutsScreen(
       tester,
       screen: _phone,

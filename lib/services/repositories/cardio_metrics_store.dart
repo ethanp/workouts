@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/sqlite_async.dart';
@@ -50,7 +51,7 @@ class CardioMetricsStore(final SqliteQueries _powerSync) {
       [workout.id],
     );
     if (existingMetrics == null) return;
-    final computedAt = DateTime.now().toUtc().toIso8601String();
+    final computedAt = clock.now().toUtc().toIso8601String();
     await _powerSync.upsert('cardio_computed_metrics', {
       'id': workout.id,
       'pace_seconds_per_mile': fitnessSignals.paceSecondsPerMile,
@@ -107,7 +108,7 @@ class CardioMetricsStore(final SqliteQueries _powerSync) {
     await _powerSync.upsert('cardio_computed_metrics', {
       'id': workoutId,
       ..._zoneColumns(hrSamples),
-      'computed_at': DateTime.now().toUtc().toIso8601String(),
+      'computed_at': clock.now().toUtc().toIso8601String(),
     });
   }
 

@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:powersync/sqlite_async.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/workout_exercise.dart';
@@ -64,7 +65,7 @@ class TemplateExerciseStore(final SqliteConnection _powerSync) {
     required String exerciseId,
     required List<PlannedSet> plannedSets,
   }) async {
-    final now = DateTime.now().toUtc().toIso8601String();
+    final now = clock.now().toUtc().toIso8601String();
     await _powerSync.execute(
       '''
       UPDATE workout_block_exercises

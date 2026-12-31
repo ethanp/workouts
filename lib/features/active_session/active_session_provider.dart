@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart'
@@ -239,7 +240,7 @@ class ActiveSessionNotifier() extends _$ActiveSessionNotifier {
       reps: input.reps,
       duration: input.duration,
       unitRemaining: input.unitRemaining,
-      loggedAt: doneAt ?? DateTime.now(),
+      loggedAt: doneAt ?? clock.now(),
     );
     final repository = ref.read(sessionRepositoryPowerSyncProvider);
     await repository.logSet(session: activeSession, setLog: sessionSetLog);

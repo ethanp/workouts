@@ -111,7 +111,7 @@ void main() {
     tester,
   ) async {
     await _showProgress(tester, MadeUpPerson.c(), (_) async {
-      expect(find.text('Last session Apr 8, 10 weeks ago.'), findsOneWidget);
+      expect(find.text('Last session Jan 7, 10 weeks ago.'), findsOneWidget);
     });
   });
 

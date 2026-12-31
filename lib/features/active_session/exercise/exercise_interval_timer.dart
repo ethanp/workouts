@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workouts/features/active_session/exercise/active_timer_store.dart';
@@ -78,7 +79,7 @@ class _ExerciseIntervalTimerState()
   Duration? _liveRemaining() {
     if (_pausedRemaining != null) return _pausedRemaining;
     if (_endsAt == null) return null;
-    final Duration delta = _endsAt!.difference(DateTime.now());
+    final Duration delta = _endsAt!.difference(clock.now());
     return delta.isNegative ? Duration.zero : delta;
   }
 
@@ -245,7 +246,7 @@ class _ExerciseIntervalTimerState()
   }
 
   void _startPhase(TimerPhase phase) {
-    final DateTime endsAt = DateTime.now().add(_durationForPhase(phase));
+    final DateTime endsAt = clock.now().add(_durationForPhase(phase));
     setState(() {
       _phase = phase;
       _pausedRemaining = null;
@@ -276,7 +277,7 @@ class _ExerciseIntervalTimerState()
   /// only the first may advance it, since work running out logs a set.
   bool _advanceIfRanOut() {
     final DateTime? endsAt = _endsAt;
-    if (endsAt == null || DateTime.now().isBefore(endsAt)) return false;
+    if (endsAt == null || clock.now().isBefore(endsAt)) return false;
     _advancePhase(_phase);
     return true;
   }
@@ -330,7 +331,7 @@ class _ExerciseIntervalTimerState()
 
   void _resumeTimer() {
     if (!_isRunningPhase || !_isPaused) return;
-    final DateTime endsAt = DateTime.now().add(_pausedRemaining!);
+    final DateTime endsAt = clock.now().add(_pausedRemaining!);
     setState(() {
       _endsAt = endsAt;
       _pausedRemaining = null;

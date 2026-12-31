@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:workouts/features/active_session/exercise/active_timer_store.dart';
 import 'package:workouts/features/active_session/exercise_timer_panel.dart';
 import 'package:workouts/services/notifications/timer_notification_service.dart';
@@ -42,7 +43,7 @@ class ExerciseIntervalPersistence({
     final expired =
         !record.isPaused &&
         record.endsAt != null &&
-        !DateTime.now().isBefore(record.endsAt!);
+        !clock.now().isBefore(record.endsAt!);
     return ExerciseIntervalRestoreDecision(
       record: record,
       advanceExpired: expired,
@@ -118,6 +119,6 @@ class ExerciseIntervalPersistence({
   bool _isStale(ActiveTimerRecord record) {
     final DateTime? endsAt = record.endsAt;
     if (endsAt == null) return false;
-    return DateTime.now().difference(endsAt) > exerciseIntervalMaxRestoreAge;
+    return clock.now().difference(endsAt) > exerciseIntervalMaxRestoreAge;
   }
 }

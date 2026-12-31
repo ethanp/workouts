@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workouts/models/background_note.dart';
@@ -58,7 +59,7 @@ class BackgroundNotesController() extends _$BackgroundNotesController {
       goalId: goalId,
       isActive: true,
       source: NoteSource.user,
-      createdAt: DateTime.now(),
+      createdAt: clock.now(),
     );
     await backgroundNotesRepository.saveNote(note);
     _invalidateNotesStreamsIfMounted();
@@ -69,7 +70,7 @@ class BackgroundNotesController() extends _$BackgroundNotesController {
       backgroundNotesRepositoryPowerSyncProvider,
     );
     await backgroundNotesRepository.saveNote(
-      note.copyWith(updatedAt: DateTime.now()),
+      note.copyWith(updatedAt: clock.now()),
     );
     _invalidateNotesStreamsIfMounted();
   }

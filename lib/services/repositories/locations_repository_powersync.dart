@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:powersync/sqlite_async.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -21,7 +22,7 @@ class LocationsRepositoryPowerSync(final SqliteConnection _powerSync) {
   }
 
   Future<void> addLocation(TrainingLocation location) async {
-    final now = DateTime.now().toIso8601String();
+    final now = clock.now().toIso8601String();
     await _powerSync.execute(
       '''
       INSERT INTO training_locations (
@@ -33,7 +34,7 @@ class LocationsRepositoryPowerSync(final SqliteConnection _powerSync) {
   }
 
   Future<void> updateLocation(TrainingLocation location) async {
-    final now = DateTime.now().toIso8601String();
+    final now = clock.now().toIso8601String();
     await _powerSync.execute(
       '''
       UPDATE training_locations

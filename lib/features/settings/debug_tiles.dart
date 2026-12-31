@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -78,7 +79,7 @@ class _CardioImportDebugTileState()
       localWorkouts: localWorkouts,
       importedWorkouts: importedWorkouts,
       healthKitWorkouts: healthKitWorkouts,
-      fetchedAt: DateTime.now(),
+      fetchedAt: clock.now(),
     );
   }
 
@@ -246,7 +247,7 @@ class _SyncDebugTileState() extends ConsumerState<SyncDebugTile> {
         setState(() {
           _localWorkouts = localWorkouts;
           _serverWorkouts = serverWorkouts;
-          _countsFetchedAt = DateTime.now();
+          _countsFetchedAt = clock.now();
         });
       }
     } catch (error, stackTrace) {

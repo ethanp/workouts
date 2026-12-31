@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
@@ -44,7 +45,7 @@ class const CardioSummaryCard({required final CardioWorkout workout})
   /// "Today 8:05 AM", "Yesterday 8:05 AM", or "Jun 17 8:05 AM".
   String get _startedAt {
     final startedAt = workout.startedAt.toLocal();
-    final day = switch (startedAt.calendarDayDiff(DateTime.now())) {
+    final day = switch (startedAt.calendarDayDiff(clock.now())) {
       0 => 'Today',
       1 => 'Yesterday',
       _ => startedAt.monthDayCaption,

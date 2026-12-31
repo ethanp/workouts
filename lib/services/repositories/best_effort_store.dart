@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 
 import 'package:powersync/sqlite_async.dart';
@@ -34,7 +35,7 @@ class BestEffortStore(final SqliteQueries _powerSync) {
     if (bestEfforts.isEmpty) return;
 
     _log.fine('Storing ${bestEfforts.length} best efforts for $workoutId.');
-    final now = DateTime.now().toUtc().toIso8601String();
+    final now = clock.now().toUtc().toIso8601String();
     await _powerSync.writeTransaction((transaction) async {
       for (final effort in bestEfforts) {
         await _writeEffort(transaction, workoutId, effort, now);

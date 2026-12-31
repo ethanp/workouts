@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workouts/features/active_session/active_session_provider.dart';
@@ -47,7 +48,7 @@ final timerFollowsSessionProvider = Provider.autoDispose<void>((ref) {
     if (exercise == null) return;
     final plan = ExerciseSetPlanContext(block: block, exercise: exercise);
     final setTimer = timerOf(session, log);
-    final DateTime now = DateTime.now();
+    final DateTime now = clock.now();
     // Counted from the set itself: one logged elsewhere can arrive late.
     final DateTime restEndsAt = (log.loggedAt ?? now).toLocal().add(
       plan.restDuration,

@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -143,8 +144,8 @@ class _NewTemplateSheetState() extends ConsumerState<NewTemplateSheet> {
       name: _nameController.text.trim(),
       goal: _goalController.text.trim(),
       blocks: const [],
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
+      createdAt: clock.now(),
+      updatedAt: clock.now(),
     );
     await repository.saveTemplate(template);
     if (navigator.canPop()) navigator.pop();

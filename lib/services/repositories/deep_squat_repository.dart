@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:powersync/sqlite_async.dart';
@@ -54,7 +55,7 @@ class DeepSquatRepository(final SqliteConnection _database) {
   /// A step's mark has the step's name as its id, so marking twice keeps one.
   Future<void> markEasy(DeepSquatStep step) => _database.upsert(
     'deep_squat_easy_steps',
-    {'id': step.name, 'easy_since': DateTime.now().toUtc().toIso8601String()},
+    {'id': step.name, 'easy_since': clock.now().toUtc().toIso8601String()},
   );
 
   Future<void> unmarkEasy(DeepSquatStep step) => _database.execute(
@@ -66,7 +67,7 @@ class DeepSquatRepository(final SqliteConnection _database) {
       _database.upsert('deep_squat_holds', {
         'id': _uuid.v4(),
         'step': step.name,
-        'held_at': DateTime.now().toUtc().toIso8601String(),
+        'held_at': clock.now().toUtc().toIso8601String(),
         'seconds': duration.inSeconds,
       });
 }

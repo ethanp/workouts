@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -215,7 +216,7 @@ AsyncValue<TodayState> todayState(Ref ref) {
 
   final TrainingHistory records = history.requireValue;
 
-  final String today = DateTime.now().dayKey;
+  final String today = clock.now().dayKey;
   final chosen = reference.requireValue;
   if (chosen != null && chosen.isForToday) {
     final template = templateWithId(chosen.templateId);
