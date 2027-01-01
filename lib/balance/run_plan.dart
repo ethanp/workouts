@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:workouts/balance/physical_freedom.dart';
 import 'package:workouts/balance/training_history.dart';
+import 'package:workouts/features/workout_generation/symptom_log.dart';
 import 'package:workouts/models/freedom_observation.dart';
 import 'package:workouts/models/hr_zone_time.dart';
 
@@ -61,8 +62,9 @@ class const WalkJog({
       'ankle or Achilles.';
 }
 
-/// What to do about running today. Derived from recorded runs, next-day ankle
-/// answers and the latest check-in, so there is no plan to keep up to date.
+/// What to do about running today. The coach judges it; [RunPlan.byFixedRules]
+/// answers when the coach does not, and says how far along the walk-jogs the
+/// recorded runs have got.
 sealed class const RunPlan({required final String reason}) {
   /// The first walk-jog again after this long without a run.
   static const _daysOffToStartAgain = 28;
@@ -70,16 +72,34 @@ sealed class const RunPlan({required final String reason}) {
   /// One step easier after this long without a run.
   static const _daysOffToEaseBack = 14;
 
-  factory fromHistory(TrainingHistory history) {
+  static const _gentler = 'Walk or use the elliptical if that is comfortable.';
+
+  /// From recorded runs, next-day ankle answers, the latest check-in and any
+  /// current leg or foot symptom in the Health log.
+  factory byFixedRules(TrainingHistory history, SymptomLog symptomLog) {
     final runDays = _RunDay.allIn(history);
-    if (_reasonNotToRunToday(history, runDays) case final reason?) {
+    final ranToday = runDays.lastOrNull?.daysAgo == 0;
+    if (ranToday) return const RunAnotherDay.afterTodaysRun();
+    if (symptomLog.currentLegOrFootSymptom(history) case final symptom?) {
       return RunAnotherDay(
-        ranToday: runDays.lastOrNull?.daysAgo == 0,
-        reason: reason,
+        reason:
+            'Your Health log has ${symptom.name.toLowerCase()} from the last '
+            '3 days. $_gentler',
       );
+    }
+    if (_reasonNotToRunToday(history, runDays) case final reason?) {
+      return RunAnotherDay(reason: reason);
     }
     return _walkJogAfter(runDays);
   }
+
+  static bool hasRunToday(TrainingHistory history) =>
+      _RunDay.allIn(history).lastOrNull?.daysAgo == 0;
+
+  /// The walk-jog the recorded runs and ankle answers have earned, whether or
+  /// not today is a day to run it. The coach may pick no harder one.
+  static WalkJogToday earnedWalkJog(TrainingHistory history) =>
+      _walkJogAfter(_RunDay.allIn(history));
 
   static WalkJogToday _walkJogAfter(List<_RunDay> runDays) {
     if (runDays.isEmpty) {
@@ -155,24 +175,20 @@ sealed class const RunPlan({required final String reason}) {
     TrainingHistory history,
     List<_RunDay> runDays,
   ) {
-    const gentler = 'Walk or use the elliptical if that is comfortable.';
     final lastRun = runDays.lastOrNull;
-    if (lastRun?.daysAgo == 0) {
-      return 'Tomorrow’s ankle answer decides the next one.';
-    }
     if (history.soreAnkles.firstOrNull case final ankle?) {
       return 'Your latest check-in has ${ankle.label.toLowerCase()} pain. '
-          '$gentler';
+          '$_gentler';
     }
     if (history.freedom.yesterday?.response?.asksForRest ?? false) {
-      return 'Your ankles are not happy today. $gentler';
+      return 'Your ankles are not happy today. $_gentler';
     }
     if (lastRun?.daysAgo == 1) {
       return 'You ran yesterday, and your ankles get a day between runs.';
     }
     if (lastRun?.daysAgo == 2 && (lastRun!.response?.asksForRest ?? false)) {
       return 'Your last run left your ankles sore, so they get two full days. '
-          '$gentler';
+          '$_gentler';
     }
     return null;
   }
@@ -191,8 +207,14 @@ class const WalkJogToday({
       '${walkJog.totalSeconds ~/ 60} min in all. $reason';
 }
 
-class const RunAnotherDay({required final bool ranToday, required super.reason})
+class const RunAnotherDay({required super.reason, final bool ranToday = false})
     extends RunPlan {
+  const new afterTodaysRun()
+    : this(
+        ranToday: true,
+        reason: 'Tomorrow’s ankle answer decides the next one.',
+      );
+
   String get title => ranToday ? 'Run done for today' : 'No run today';
 
   @override

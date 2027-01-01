@@ -1,3 +1,4 @@
+import 'package:workouts/features/running/run_plan_provider.dart';
 import 'package:workouts/features/progress/ankle_question.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:ethan_utils/ethan_utils.dart';
@@ -158,7 +159,7 @@ class _TodayScreenState() extends ConsumerState<TodayScreen> {
         if (ref.watch(trainingHistoryProvider).value case final history?) ...[
           QuickDosCard(history),
           _botheringEntry(history),
-          RunPlanCard(history.runPlan),
+          ?_runCard(),
         ],
       ],
       _ when build is SessionBuilding => [
@@ -181,7 +182,7 @@ class _TodayScreenState() extends ConsumerState<TodayScreen> {
         _botheringEntry(today.history),
         if (today.history.freedom.ask)
           AnkleQuestion(today.history.freedom.yesterday!),
-        RunPlanCard(today.history.runPlan),
+        ?_runCard(),
       ],
       TodayOpen() => [
         if (today.history.returnAfterGap case final gap?) WelcomeBack(gap),
@@ -191,10 +192,16 @@ class _TodayScreenState() extends ConsumerState<TodayScreen> {
         CardioPointsCard(today.history.cardioPointsPastSevenDays),
         if (today.history.freedom.ask)
           AnkleQuestion(today.history.freedom.yesterday!),
-        RunPlanCard(today.history.runPlan),
+        ?_runCard(),
       ],
     };
   }
+
+  /// Absent until the first answer about today's run is in.
+  Widget? _runCard() => switch (ref.watch(runPlanProvider).value) {
+    final plan? => RunPlanCard(plan),
+    null => null,
+  };
 
   Widget _requestField(SessionBuild build, RequestPrompt prompt) {
     return RequestField(

@@ -190,7 +190,11 @@ $_healthLogRule''';
       ],
     ]);
     _appendSection(buffer, 'Hard exclusions', _exclusions(context));
-    _appendSection(buffer, _healthLogTitle, _health(context, symptomLog));
+    _appendSection(
+      buffer,
+      _healthLogTitle,
+      symptomLog.coachLines(context.history),
+    );
     _appendSection(
       buffer,
       'Place',
@@ -234,7 +238,11 @@ $_healthLogRule''';
       context.history.freedom.coachNotes,
     );
     _appendSection(buffer, 'Complaints', _complaints(context));
-    _appendSection(buffer, _healthLogTitle, _health(context, symptomLog));
+    _appendSection(
+      buffer,
+      _healthLogTitle,
+      symptomLog.coachLines(context.history),
+    );
     _appendSection(buffer, 'Suggested loads for main lifts', _loads(context));
     _appendSection(buffer, 'Cardio, last $_cardioDays days', [
       if (context.history.cardioPointsPastSevenDays.points case final points?)
@@ -244,7 +252,7 @@ $_healthLogRule''';
     _appendSection(
       buffer,
       'Running (context only: the watch leads it, so never a block)',
-      [context.history.runPlan.coachNote],
+      [?context.runPlan?.coachNote],
     );
     _appendSection(buffer, 'Strength sessions', _sessions(context));
     _appendSection(buffer, 'Training influences', [
@@ -364,24 +372,6 @@ $_healthLogRule''';
   }
 
   static const _healthLogTitle = 'Health log, last ${SymptomLog.days} days';
-
-  List<String> _health(WorkoutContext context, SymptomLog symptomLog) {
-    String ago(DateTime moment) => switch (context.history.daysAgo(moment)) {
-      0 => 'today',
-      1 => 'yesterday',
-      final days => '$days days ago',
-    };
-    return [
-      for (final condition in symptomLog.conditions)
-        '- Condition: ${condition.name}, '
-            '${condition.resolvedAt == null ? 'ongoing since ${_date(condition.startedAt)}' : 'resolved ${ago(condition.resolvedAt!)}'}, '
-            '${condition.lastNotedAt == null ? 'nothing logged against it lately' : 'last logged ${ago(condition.lastNotedAt!)}'}',
-      for (final symptom in symptomLog.symptoms)
-        '- ${symptom.name}: ${symptom.latestSeverity}/10 ${ago(symptom.latestAt)}'
-            '${symptom.timesNoted == 1 ? '' : ', noted ${symptom.timesNoted} times, worst ${symptom.worstSeverity}/10'}'
-            '${symptom.remarks.isEmpty ? '' : '. Notes: ${symptom.remarks.join('; ')}'}',
-    ];
-  }
 
   List<String> _loads(WorkoutContext context) => [
     for (final lift in context.weightedLifts)

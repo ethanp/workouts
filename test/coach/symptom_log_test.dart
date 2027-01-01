@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workouts/features/workout_generation/symptom_log.dart';
 import 'package:workouts/services/context_builder.dart';
 import 'package:workouts/services/llm/llm_workout_prompt.dart';
@@ -34,6 +35,8 @@ void main() {
     history: history,
   );
   final now = MadeUpPerson.now;
+
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   http.Client server({int status = 200}) => MockClient((request) async {
     final rows = request.url.path == '/conditions'

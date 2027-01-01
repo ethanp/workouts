@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:powersync/sqlite_async.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
+import 'package:workouts/balance/run_plan.dart';
+import 'package:workouts/features/running/run_plan_provider.dart';
 import 'package:workouts/agent_api/agent_api_planning_context_routes.dart';
 import 'package:workouts/balance/training_history.dart';
 import 'package:workouts/features/goals/background_notes_provider.dart';
@@ -94,6 +96,9 @@ void main() {
         templateRepositoryPowerSyncProvider.overrideWithValue(
           TemplateRepositoryPowerSync(database, waitForFirstSync: () async {}),
         ),
+        runPlanProvider.overrideWith(
+          (ref) async => const RunAnotherDay(reason: 'Made-up run reason.'),
+        ),
         llmServiceProvider.overrideWithValue(
           LlmService(
             llmProxy: _CoachNotToBeAsked(),
@@ -132,6 +137,7 @@ void main() {
     expect(context, isNot(contains('An archived note')));
     expect(context, contains('Leave reps in the tank'));
     expect(context, contains('City Gym'));
+    expect(context, contains('No run today. Made-up run reason.'));
     expect(context, contains('Home'));
   });
 

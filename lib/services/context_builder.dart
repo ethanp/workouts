@@ -4,6 +4,7 @@ import 'package:ethan_sync/ethan_sync.dart';
 import 'package:collection/collection.dart';
 import 'package:workouts/balance/lift_suggestion.dart';
 import 'package:workouts/balance/return_after_gap.dart';
+import 'package:workouts/balance/run_plan.dart';
 import 'package:workouts/balance/training_history.dart';
 import 'package:workouts/balance/training_mix.dart';
 import 'package:workouts/features/workout_generation/location_equipment.dart';
@@ -38,6 +39,9 @@ class const WeightedLift({
 class WorkoutContext({
   required final SessionRequest request,
   required final TrainingHistory history,
+
+  /// Today's run suggestion, null when it was not worked out.
+  final RunPlan? runPlan,
   final List<BackgroundNote> backgroundNotes = const [],
   final List<TrainingInfluence> influences = const [],
   final List<WorkoutExercise> library = const [],

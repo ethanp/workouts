@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workouts/balance/physical_freedom.dart';
 import 'package:workouts/balance/run_plan.dart';
 import 'package:workouts/balance/training_history.dart';
+import 'package:workouts/features/workout_generation/symptom_log.dart';
 import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/training_kind.dart';
 import 'package:workouts/services/powersync/powersync_schema.dart';
@@ -63,9 +64,10 @@ void main() {
   }, skip: skipReason);
 
   test('there is a run to suggest or a reason against one', () {
-    printOnFailure(history.runPlan.coachNote);
-    expect(history.runPlan.reason, endsWith('.'));
-    if (history.runPlan case WalkJogToday(:final walkJog)) {
+    final RunPlan runPlan = RunPlan.byFixedRules(history, const SymptomLog());
+    printOnFailure(runPlan.coachNote);
+    expect(runPlan.reason, endsWith('.'));
+    if (runPlan case WalkJogToday(:final walkJog)) {
       final longestInFourWeeks = history.cardioWorkouts
           .where(
             (workout) =>

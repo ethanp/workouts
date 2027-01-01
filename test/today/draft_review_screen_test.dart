@@ -4,6 +4,9 @@ import 'package:ethan_utils/ethan_utils.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:workouts/balance/run_plan.dart';
+import 'package:workouts/features/running/run_plan_provider.dart';
+import 'package:workouts/features/workout_generation/symptom_log.dart';
 import 'package:workouts/features/active_session/active_session_provider.dart';
 import 'package:workouts/features/library/locations_provider.dart';
 import 'package:workouts/features/library/templates_provider.dart';
@@ -263,6 +266,10 @@ List<Override> _overrides(
     ]),
   ),
   sessionBuildProvider.overrideWith(_Idle.new),
+  runPlanProvider.overrideWith(
+    (ref) async =>
+        RunPlan.byFixedRules(MadeUpPerson.a().history, const SymptomLog()),
+  ),
   if (review != null) draftReviewProvider.overrideWith(() => _Reviewed(review)),
 ];
 

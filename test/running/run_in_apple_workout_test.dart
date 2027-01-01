@@ -3,12 +3,14 @@ import 'package:ethan_utils/ethan_utils.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:workouts/features/running/run_plan_provider.dart';
+import 'package:workouts/features/workout_generation/symptom_log.dart';
 import 'package:workouts/balance/run_plan.dart';
 import 'package:workouts/balance/training_history.dart';
 import 'package:workouts/features/running/run_in_apple_workout.dart';
 import 'package:workouts/features/today/run_plan_card.dart';
 import 'package:workouts/models/body_check_in.dart';
-import 'package:workouts/providers/training_history_provider.dart';
+import 'package:workouts/providers/current_time_provider.dart';
 import 'package:workouts/services/apple_workout_app.dart';
 
 import '../support/made_up_people.dart';
@@ -50,6 +52,9 @@ TrainingHistory _history({int daysLater = 0, bool soreAnkle = false}) =>
       now: MadeUpPerson.now.shiftedByDays(daysLater),
     );
 
+RunPlan _planFor(TrainingHistory history) =>
+    RunPlan.byFixedRules(history, const SymptomLog());
+
 void main() {
   test('each day’s run is offered once, and taken out on a day without '
       'one', () async {
@@ -57,8 +62,12 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         appleWorkoutAppProvider.overrideWithValue(appleWorkout),
-        trainingHistoryProvider.overrideWith(
-          (ref) async => ref.watch(_historyTodayProvider),
+        runPlanProvider.overrideWith(
+          (ref) async => _planFor(ref.watch(_historyTodayProvider)),
+        ),
+        currentTimeProvider.overrideWith(
+          (ref) =>
+              () => ref.read(_historyTodayProvider).now,
         ),
       ],
     );
@@ -66,7 +75,7 @@ void main() {
     Future<void> show(TrainingHistory history) async {
       container.read(_historyTodayProvider.notifier).replaceWith(history);
       await container.pump();
-      await container.read(trainingHistoryProvider.future);
+      await container.read(runPlanProvider.future);
       await container.pump();
     }
 
@@ -89,12 +98,13 @@ void main() {
         tester,
         overrides: [
           appleWorkoutAppProvider.overrideWithValue(appleWorkout),
-          trainingHistoryProvider.overrideWith((ref) async => _history()),
+          runPlanProvider.overrideWith((ref) async => _planFor(_history())),
+          currentTimeProvider.overrideWithValue(() => _history().now),
         ],
         home: EScaffoldShell(
           body: Align(
             alignment: Alignment.topCenter,
-            child: RunPlanCard(_history().runPlan),
+            child: RunPlanCard(_planFor(_history())),
           ),
         ),
         body: (rendered) async {

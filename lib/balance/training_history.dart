@@ -6,7 +6,6 @@ import 'package:workouts/balance/physical_freedom.dart';
 import 'package:workouts/models/freedom_observation.dart';
 import 'package:workouts/balance/progress_answer.dart';
 import 'package:workouts/balance/return_after_gap.dart';
-import 'package:workouts/balance/run_plan.dart';
 import 'package:workouts/balance/session_improvements.dart';
 import 'package:workouts/balance/strength_answer.dart';
 import 'package:workouts/balance/training_mix.dart';
@@ -123,8 +122,6 @@ class TrainingHistory({
   late final ComfortAnswer comfort = ComfortAnswer.fromHistory(this);
   late final StrengthAnswer strength = StrengthAnswer.fromHistory(this);
   late final PhysicalFreedom freedom = PhysicalFreedom(this, observations);
-
-  late final RunPlan runPlan = RunPlan.fromHistory(this);
 
   List<ProgressAnswer> get answers => [strength, comfort];
 

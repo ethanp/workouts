@@ -1,10 +1,16 @@
+import 'dart:async';
+
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:workouts/balance/quick_do_day.dart';
+import 'package:workouts/balance/run_plan.dart';
+import 'package:workouts/balance/training_history.dart';
+import 'package:workouts/features/running/run_answer_store.dart';
 import 'package:workouts/features/workout_generation/symptom_log.dart';
+import 'package:workouts/features/workout_generation/workout_generation_provider.dart';
 import 'package:workouts/models/chat_message.dart';
 import 'package:workouts/models/exercise_cue_edit.dart';
 import 'package:workouts/models/exercise_replacement_suggestion.dart';
@@ -22,6 +28,7 @@ import 'package:workouts/services/llm/llm_influence_prompt.dart';
 import 'package:workouts/services/llm/llm_location_equipment_prompt.dart';
 import 'package:workouts/services/llm/llm_replacement_prompt.dart';
 import 'package:workouts/services/llm/llm_response_parser.dart';
+import 'package:workouts/services/llm/llm_run_prompt.dart';
 import 'package:workouts/services/llm/llm_workout_prompt.dart';
 
 part 'llm_service.g.dart';
@@ -31,6 +38,9 @@ const _workoutCompletionTokenLimit = 6000;
 
 /// How long a streamed reply may go without another word.
 const _longestSilence = Duration(seconds: 60);
+
+/// How long Today goes without a run suggestion before the fixed rules give one.
+const _longestRunAnswerWait = Duration(seconds: 20);
 
 class LlmService({
   required final LlmProxy _llmProxy,
@@ -50,6 +60,46 @@ class LlmService({
       maxCompletionTokens: _workoutCompletionTokenLimit,
     );
     return const LlmResponseParser().parseWorkoutResponse(reply);
+  }
+
+  /// Today's run as the coach judges it from [history] and the Health log. The
+  /// coach is asked only when what it would be told has changed since its saved
+  /// answer. When it does not answer, [RunPlan.byFixedRules].
+  Future<RunPlan> planRun(
+    TrainingHistory history, {
+    required http.Client httpClient,
+  }) async {
+    if (RunPlan.hasRunToday(history)) {
+      return const RunAnotherDay.afterTodaysRun();
+    }
+    final symptomLog = await _symptomLogReader.read(
+      httpClient,
+      now: history.now,
+    );
+    final prompt = LlmRunPrompt(history: history, symptomLog: symptomLog);
+    const answers = RunAnswerStore();
+    try {
+      if (await answers.replyTo(prompt.userPrompt) case final saved?) {
+        return prompt.readReply(saved);
+      }
+      final reply = await _llmProxy
+          .askForJson(
+            systemPrompt: LlmRunPrompt.systemPrompt,
+            userPrompt: prompt.userPrompt,
+            httpClient: httpClient,
+            maxCompletionTokens: 600,
+          )
+          .timeout(_longestRunAnswerWait);
+      final plan = prompt.readReply(reply);
+      await answers.save(prompt: prompt.userPrompt, reply: reply);
+      return plan;
+    } catch (error, stackTrace) {
+      _log.warn('No run answer from the coach: $error');
+      if (error is! LlmRequestException && error is! TimeoutException) {
+        error.offerReport('Coach run answer', stackTrace);
+      }
+      return RunPlan.byFixedRules(history, symptomLog);
+    }
   }
 
   /// The symptoms [words] describe and the quick-do swaps they call for.

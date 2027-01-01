@@ -4,7 +4,8 @@ import 'package:ethan_utils/ethan_utils.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workouts/balance/run_plan.dart';
-import 'package:workouts/providers/training_history_provider.dart';
+import 'package:workouts/features/running/run_plan_provider.dart';
+import 'package:workouts/providers/current_time_provider.dart';
 import 'package:workouts/services/apple_workout_app.dart';
 
 const _logger = ELogger('RunInAppleWorkout');
@@ -23,17 +24,18 @@ class RunInAppleWorkout() extends Notifier<AppleWorkoutAccess?> {
 
   @override
   AppleWorkoutAccess? build() {
-    ref.listen(trainingHistoryProvider, (_, next) {
-      final history = next.value;
-      if (history == null) return;
-      final walkJog = switch (history.runPlan) {
+    ref.listen(runPlanProvider, (_, next) {
+      // While it reloads, the value is still the plan from before the change.
+      if (next.isLoading) return;
+      final plan = next.value;
+      if (plan == null) return;
+      final walkJog = switch (plan) {
         WalkJogToday(:final walkJog) => walkJog,
         RunAnotherDay() => null,
       };
-      if (history.now.dayKey == _offeredDay && walkJog == _offeredWalkJog) {
-        return;
-      }
-      _offeredDay = history.now.dayKey;
+      final day = ref.read(currentTimeProvider)().dayKey;
+      if (day == _offeredDay && walkJog == _offeredWalkJog) return;
+      _offeredDay = day;
       _offeredWalkJog = walkJog;
       unawaited(_ask((appleWorkout) => appleWorkout.offerRun(walkJog)));
     }, fireImmediately: true);

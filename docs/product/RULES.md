@@ -69,6 +69,8 @@ For the seven-day calculation see [cardio points](PROGRESS.md#cardio-points).
 
 ## Health log
 
-The coach reads what Health has synced to the home server: symptoms from the last 14 days (how often, how bad, when last, and what you wrote with them), and the names and dates of ongoing conditions and those resolved in that time. Free notes, condition notes, medications, doses and check-ins are not read. Like the rest of the request, this goes to the coach's AI provider.
+The coach reads what Health has synced to the home server: symptoms from the last 14 days (how often, how bad, when last, and what you wrote with them), and the names and dates of ongoing conditions and those resolved in that time. Free notes, condition notes, medications, doses and check-ins are not read. Like the rest of the request, this goes to the coach's AI provider. It also goes there when the coach is asked about [today's run](RUNNING.md#who-decides).
+
+This device keeps a copy of the last log it read. When the home server cannot be reached, that copy is used, so a current symptom is not lost while offline.
 
 It is asked to go lighter or shorter after something rated 7 or more, to leave out what would likely aggravate a current problem, and to weigh mild or old entries lightly. What you ask to train still decides the session. When health changed a new plan, its reason says how. This is the coach's judgment, not a guaranteed filter, and it does not touch manual edits or saved workouts you start yourself. If Health cannot be read, the plan is built without it.

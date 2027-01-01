@@ -2,12 +2,18 @@ import 'package:ethan_utils/ethan_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workouts/balance/run_plan.dart';
 import 'package:workouts/balance/training_history.dart';
+import 'package:workouts/features/workout_generation/symptom_log.dart';
 import 'package:workouts/models/body_check_in.dart';
 import 'package:workouts/models/cardio_type.dart';
 import 'package:workouts/models/cardio_workout.dart';
 import 'package:workouts/models/freedom_observation.dart';
 
 import '../support/made_up_people.dart';
+
+extension on TrainingHistory {
+  RunPlan get planByFixedRules =>
+      RunPlan.byFixedRules(this, const SymptomLog());
+}
 
 class const _Outing(
   final int ago,
@@ -55,7 +61,7 @@ void main() {
         MadeUpPerson.checkIn(daysAgo: 0, complaints: complaints),
     ],
     now: now,
-  ).runPlan;
+  ).planByFixedRules;
 
   int stepAfter(List<_Outing> outings) =>
       WalkJog.steps.indexOf((planAfter(outings) as WalkJogToday).walkJog);

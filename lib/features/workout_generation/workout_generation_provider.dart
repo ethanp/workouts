@@ -6,6 +6,7 @@ import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:workouts/features/running/run_plan_provider.dart';
 import 'package:workouts/features/workout_generation/chosen_place_store.dart';
 import 'package:workouts/features/goals/background_notes_provider.dart';
 import 'package:workouts/features/library/influences_provider.dart';
@@ -131,6 +132,7 @@ extension GatheredWorkoutContext on Ref {
     return WorkoutContext(
       request: request,
       history: history,
+      runPlan: await _loaded(runPlanProvider.future),
       backgroundNotes: notes.whereL((note) => note.isActive),
       influences: await _loaded(activeInfluencesProvider.future),
       locations: await _loaded(locationsProvider.future),

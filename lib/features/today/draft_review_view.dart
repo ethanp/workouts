@@ -5,6 +5,7 @@ import 'package:workouts/features/active_session/active_session_provider.dart';
 import 'package:workouts/features/active_session/replace_exercise/replace_exercise_picker_screen.dart';
 import 'package:workouts/features/body_check_in/body_check_in_sheet.dart';
 import 'package:workouts/features/library/exercise_picker_screen.dart';
+import 'package:workouts/features/running/run_plan_provider.dart';
 import 'package:workouts/features/today/draft_change_sheet.dart';
 import 'package:workouts/features/today/draft_plan_view.dart';
 import 'package:workouts/features/today/draft_review_provider.dart';
@@ -71,13 +72,19 @@ class _DraftReviewViewState() extends ConsumerState<DraftReviewView> {
     return widget.today;
   }
 
+  /// Absent until the first answer about today's run is in.
+  Widget? _runCard() => switch (ref.watch(runPlanProvider).value) {
+    final plan? => RunPlanCard(plan),
+    null => null,
+  };
+
   Widget _planAboveDock(TodayReady shown, DraftReview review) => Column(
     children: [
       Expanded(
         child: _scrolling([
           ..._summary(shown, review),
           _plan(shown, review),
-          RunPlanCard(shown.history.runPlan),
+          ?_runCard(),
           ?_botheringEntry(shown),
         ]),
       ),
@@ -112,7 +119,7 @@ class _DraftReviewViewState() extends ConsumerState<DraftReviewView> {
             child: _scrolling([
               ..._summary(shown, review),
               _controls(shown, review),
-              RunPlanCard(shown.history.runPlan),
+              ?_runCard(),
               ?_botheringEntry(shown),
             ]),
           ),

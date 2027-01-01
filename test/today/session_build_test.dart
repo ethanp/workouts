@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:powersync/sqlite_async.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:workouts/balance/run_plan.dart';
+import 'package:workouts/features/running/run_plan_provider.dart';
 import 'package:workouts/models/workout_template.dart';
 import 'package:workouts/models/workout_block.dart';
 import 'package:workouts/models/weight.dart';
@@ -62,6 +64,9 @@ void main() {
         locationsProvider.overrideWith((ref) => Stream.value([_home])),
         templateRepositoryPowerSyncProvider.overrideWithValue(repository),
         llmServiceProvider.overrideWithValue(coach),
+        runPlanProvider.overrideWith(
+          (ref) async => const RunAnotherDay(reason: 'Made-up run reason.'),
+        ),
       ],
     );
     addTearDown(container.dispose);

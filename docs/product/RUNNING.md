@@ -1,6 +1,12 @@
 # Running
 
-What should I run today without paying for it in my ankles and Achilles tomorrow? Workouts picks one walk-jog from your recorded runs and what your ankles said the day after. Today shows it and Apple's Workout app on the Watch leads you through it. You can always run something else: any recorded run counts.
+What should I run today without paying for it in my ankles and Achilles tomorrow? The coach decides whether you run and which walk-jog, from your recorded runs, what your ankles said the day after, your latest check-in and your [Health log](RULES.md#health-log). Today shows it and Apple's Workout app on the Watch leads you through it. You can always run something else: any recorded run counts.
+
+## Who decides
+
+The coach judges all of it together, so a sore shin logged only in Health can rule out a run. It picks a step no harder than the one your runs have earned, described below, and says why in a sentence. The rules under [How a run is picked](#how-a-run-is-picked) and [When it says not today](#when-it-says-not-today) are its starting point, and it may differ from them. Only "you ran today" is settled without asking.
+
+The coach is asked again only when something it judges from changes, a new day included. Today's run appears once it answers. Without an answer within 20 seconds, those rules decide, and there is no run while a leg or foot symptom is current: one logged in Health today or on the 2 days before.
 
 ## How a run is picked
 
@@ -37,11 +43,12 @@ For example, step 1 reaches the end of its last jog after 21 minutes. A 21-minut
 
 ## When it says not today
 
-The first reason that applies is shown.
+Without the coach, the first reason that applies is shown.
 
 | Situation | What it says |
 | --- | --- |
 | You ran today | Done. Tomorrow's answer decides the next one. |
+| Your Health log has a leg or foot symptom from the last 3 days | Walk or use the elliptical if that is comfortable. |
 | The latest [Comfort check-in](PROGRESS.md#read-the-answers) has an ankle complaint, Achilles included | Walk or use the elliptical if that is comfortable. It clears with a check-in that has no ankle complaint. |
 | Today's ankle answer is Sore or Changed my movement, after any walk or run | The same |
 | You ran yesterday | A day between runs |

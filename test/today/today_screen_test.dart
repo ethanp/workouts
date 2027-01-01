@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:workouts/features/running/run_plan_provider.dart';
+import 'package:workouts/features/workout_generation/symptom_log.dart';
 import 'package:workouts/balance/run_plan.dart';
 import 'package:workouts/balance/quick_do_day.dart';
 import 'package:workouts/balance/training_history.dart';
@@ -123,6 +125,12 @@ List<Override> _overrides(
   locationsProvider.overrideWith((ref) => Stream.value(_locations)),
   sessionBuildProvider.overrideWith(() => _RecordingBuild(build)),
   quickDoMarksProvider.overrideWithValue(AsyncData(marks)),
+  runPlanProvider.overrideWith(
+    (ref) async => RunPlan.byFixedRules(
+      await ref.watch(trainingHistoryProvider.future),
+      const SymptomLog(),
+    ),
+  ),
 ];
 
 /// Renders one state on the phone and then in a Mac window.
