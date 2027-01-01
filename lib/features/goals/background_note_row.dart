@@ -1,6 +1,7 @@
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:workouts/features/goals/goals_actions_sheet.dart';
 import 'package:workouts/features/goals/background_notes_provider.dart';
 import 'package:workouts/features/goals/note_form_sheet.dart';
 import 'package:workouts/models/background_note.dart';
@@ -22,7 +23,7 @@ class const BackgroundNoteRow({
     return Padding(
       padding: const EdgeInsets.only(bottom: ELayout.spaceSm),
       child: GestureDetector(
-        onTap: () => _showActions(context, ref),
+        onTap: () => _showActions(context, ref, linkedGoal),
         child: Dismissible(
           key: ValueKey(note.id),
           direction: DismissDirection.endToStart,
@@ -137,67 +138,48 @@ class const BackgroundNoteRow({
     ),
   ];
 
-  void _showActions(BuildContext context, WidgetRef ref) {
-    final notesNotifier = ref.read(backgroundNotesControllerProvider.notifier);
-    final preview = note.content.length > 50
-        ? '${note.content.substring(0, 50)}…'
-        : note.content;
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (sheetCtx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(title: Text(preview)),
-            ..._noteActionSheetActions(sheetCtx, context, ref, notesNotifier),
-            ListTile(
-              title: const Text('Cancel'),
-              onTap: () => Navigator.of(sheetCtx).pop(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  List<Widget> _noteActionSheetActions(
-    BuildContext sheetCtx,
-    BuildContext parentCtx,
+  void _showActions(
+    BuildContext context,
     WidgetRef ref,
-    BackgroundNotesController notesNotifier,
+    FitnessGoal? linkedGoal,
   ) {
-    return [
-      ListTile(
-        title: const Text('Edit'),
-        onTap: () {
-          Navigator.of(sheetCtx).pop();
-          _showEditSheet(parentCtx, ref);
-        },
+    final notesNotifier = ref.read(backgroundNotesControllerProvider.notifier);
+    GoalsActionsSheet.show(
+      context,
+      fullText: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: ELayout.spaceSm,
+        children: [
+          _noteMeta(linkedGoal, note.category.color),
+          Text(note.content, style: EText.body.medium),
+        ],
       ),
-      if (note.isActive)
-        ListTile(
-          title: const Text('Archive'),
-          onTap: () {
-            Navigator.of(sheetCtx).pop();
-            notesNotifier.archiveNote(note.id);
-          },
+      actions: [
+        GoalsSheetAction(
+          label: 'Edit',
+          icon: Icons.edit_outlined,
+          onSelected: () => _showEditSheet(context, ref),
         ),
-      if (!note.isActive)
-        ListTile(
-          title: const Text('Reactivate'),
-          onTap: () {
-            Navigator.of(sheetCtx).pop();
-            notesNotifier.activateNote(note.id);
-          },
+        if (note.isActive)
+          GoalsSheetAction(
+            label: 'Archive',
+            icon: Icons.archive_outlined,
+            onSelected: () => notesNotifier.archiveNote(note.id),
+          )
+        else
+          GoalsSheetAction(
+            label: 'Reactivate',
+            icon: Icons.unarchive_outlined,
+            onSelected: () => notesNotifier.activateNote(note.id),
+          ),
+        GoalsSheetAction(
+          label: 'Delete',
+          icon: Icons.delete_outline,
+          isDestructive: true,
+          onSelected: () => notesNotifier.deleteNote(note.id),
         ),
-      ListTile(
-        title: Text('Delete', style: TextStyle(color: EColors.danger)),
-        onTap: () {
-          Navigator.of(sheetCtx).pop();
-          notesNotifier.deleteNote(note.id);
-        },
-      ),
-    ];
+      ],
+    );
   }
 
   void _showEditSheet(BuildContext context, WidgetRef ref) {

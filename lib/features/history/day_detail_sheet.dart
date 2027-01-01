@@ -17,30 +17,45 @@ class const DayDetailSheet({required final DateTime date})
   Widget build(BuildContext context, WidgetRef ref) {
     final itemsAsync = ref.watch(activityForDateProvider(date));
 
-    return SafeArea(
+    return ESheetPanel.compact(
       child: Padding(
         padding: const EdgeInsets.all(ELayout.spaceLg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          // The panel takes its child's width; this spans the sheet.
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(date.relativeDayOrDate, style: EText.sectionTitle),
+            Text(
+              date.relativeDayOrDate,
+              textAlign: TextAlign.center,
+              style: EText.sectionTitle,
+            ),
             ELayout.vSpace.md,
             itemsAsync.when(
               data: (items) => items.isEmpty
-                  ? const Text('No activity on this day')
+                  ? const Text(
+                      'No activity on this day',
+                      textAlign: TextAlign.center,
+                    )
                   : ConstrainedBox(
                       constraints: const BoxConstraints(maxHeight: 300),
-                      child: SingleChildScrollView(
-                        child: DayDetailItemList(items: items),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: SingleChildScrollView(
+                          child: DayDetailItemList(items: items),
+                        ),
                       ),
                     ),
-              loading: () => const CircularProgressIndicator(),
-              error: (_, _) => const Text('Unable to load'),
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (_, _) =>
+                  const Text('Unable to load', textAlign: TextAlign.center),
             ),
             ELayout.vSpace.md,
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Close'),
+            Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Close'),
+              ),
             ),
           ],
         ),

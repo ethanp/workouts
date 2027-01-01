@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:workouts/features/goals/goals_actions_sheet.dart';
 import 'package:workouts/features/goals/goal_category_style.dart';
 import 'package:workouts/features/goals/goal_form_sheet.dart';
 import 'package:workouts/features/goals/goals_provider.dart';
@@ -84,7 +85,10 @@ class const GoalCard({
             color: isArchived ? EColors.textTertiary : EColors.textSecondary,
           ),
         ),
-        if (_showsStatusRow) ...[ELayout.vSpace.xs, _statusRow(categoryStyle)],
+        if (_showsStatusRow) ...[
+          ELayout.vSpace.xs,
+          _statusRow(categoryStyle, showPill: showCategoryPill),
+        ],
         if (goal.description.isNotEmpty) ...[
           ELayout.vSpace.xs,
           _descriptionText(),
@@ -97,10 +101,10 @@ class const GoalCard({
     return showCategoryPill || !goal.isActive;
   }
 
-  Widget _statusRow(GoalCategoryStyle categoryStyle) {
+  Widget _statusRow(GoalCategoryStyle categoryStyle, {required bool showPill}) {
     return Row(
       children: [
-        if (showCategoryPill)
+        if (showPill)
           _CategoryPill(
             label: categoryStyle.label,
             color: categoryStyle.color,
@@ -138,71 +142,52 @@ class const GoalCard({
 
   void _showActions(BuildContext context, WidgetRef ref) {
     final goalsNotifier = ref.read(goalsControllerProvider.notifier);
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (sheetCtx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(title: Text(goal.title)),
-            ..._actionSheetActions(sheetCtx, context, ref, goalsNotifier),
-            ListTile(
-              title: const Text('Cancel'),
-              onTap: () => Navigator.of(sheetCtx).pop(),
-            ),
-          ],
-        ),
+    GoalsActionsSheet.show(
+      context,
+      fullText: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: ELayout.spaceSm,
+        children: [
+          Text(goal.title, style: EText.sectionTitle),
+          _statusRow(GoalCategoryStyle(goal.category), showPill: true),
+          if (goal.description.isNotEmpty)
+            Text(goal.description, style: EText.body.medium),
+        ],
       ),
+      actions: [
+        GoalsSheetAction(
+          label: 'Edit',
+          icon: Icons.edit_outlined,
+          onSelected: () => _showEditSheet(context, ref),
+        ),
+        if (goal.isActive) ...[
+          GoalsSheetAction(
+            label: 'Mark as Achieved',
+            icon: Icons.verified_outlined,
+            onSelected: () =>
+                goalsNotifier.setGoalStatus(goal.id, GoalStatus.achieved),
+          ),
+          GoalsSheetAction(
+            label: 'Archive',
+            icon: Icons.archive_outlined,
+            onSelected: () =>
+                goalsNotifier.setGoalStatus(goal.id, GoalStatus.paused),
+          ),
+        ] else
+          GoalsSheetAction(
+            label: 'Reactivate',
+            icon: Icons.unarchive_outlined,
+            onSelected: () =>
+                goalsNotifier.setGoalStatus(goal.id, GoalStatus.active),
+          ),
+        GoalsSheetAction(
+          label: 'Delete',
+          icon: Icons.delete_outline,
+          isDestructive: true,
+          onSelected: () => goalsNotifier.deleteGoal(goal.id),
+        ),
+      ],
     );
-  }
-
-  List<Widget> _actionSheetActions(
-    BuildContext sheetCtx,
-    BuildContext parentCtx,
-    WidgetRef ref,
-    GoalsController goalsNotifier,
-  ) {
-    final isActive = goal.isActive;
-    return [
-      ListTile(
-        title: const Text('Edit'),
-        onTap: () {
-          Navigator.of(sheetCtx).pop();
-          _showEditSheet(parentCtx, ref);
-        },
-      ),
-      if (isActive)
-        ListTile(
-          title: const Text('Mark as Achieved'),
-          onTap: () {
-            Navigator.of(sheetCtx).pop();
-            goalsNotifier.setGoalStatus(goal.id, GoalStatus.achieved);
-          },
-        ),
-      if (isActive)
-        ListTile(
-          title: const Text('Archive'),
-          onTap: () {
-            Navigator.of(sheetCtx).pop();
-            goalsNotifier.setGoalStatus(goal.id, GoalStatus.paused);
-          },
-        ),
-      if (!isActive)
-        ListTile(
-          title: const Text('Reactivate'),
-          onTap: () {
-            Navigator.of(sheetCtx).pop();
-            goalsNotifier.setGoalStatus(goal.id, GoalStatus.active);
-          },
-        ),
-      ListTile(
-        title: Text('Delete', style: TextStyle(color: EColors.danger)),
-        onTap: () {
-          Navigator.of(sheetCtx).pop();
-          goalsNotifier.deleteGoal(goal.id);
-        },
-      ),
-    ];
   }
 
   void _showEditSheet(BuildContext context, WidgetRef ref) {

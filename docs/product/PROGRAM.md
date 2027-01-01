@@ -4,8 +4,8 @@ The mix explains what each kind looks after. It carries no timetable. Use the se
 
 ## Give the coach context
 
-- **Goals** have a title, category, priority (1 is highest) and optional description. Open one to edit, mark achieved, archive, reactivate when offered or delete. Only active targets qualify for [Strength goal comparisons](RULES.md#progress-verdicts).
-- **Background** holds categorized notes, general or linked to a goal. Edit, archive, reactivate or delete them. Active notes go to the coach. Avoid and injury notes are explicit restrictions in the instructions to the coach. They are free text, so check the result yourself.
+- **Goals** have a title, category, priority (1 is highest) and optional description. Tap one to read all of it in a bottom sheet, then edit, mark achieved, archive, reactivate when offered or delete. Only active targets qualify for [Strength goal comparisons](RULES.md#progress-verdicts).
+- **Background** holds categorized notes, general or linked to a goal. Tap a note to read all of it in a bottom sheet, then edit, archive, reactivate or delete it. Active notes go to the coach. Avoid and injury notes are explicit restrictions in the instructions to the coach. They are free text, so check the result yourself.
 - **Influences** describe coaches or approaches and their principles. Enter them by hand or generate or revise the description and principles with AI. Review the fields before saving. Selected influences shape exercise instructions.
 - **Locations** pair a name with equipment. List bells and clubs with their weights and units so the coach can choose among actual loads. Edit a place or swipe to delete it. See [how a place is chosen](RULES.md#what-is-due).
 
