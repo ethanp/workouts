@@ -14,12 +14,6 @@ These notes cover only what is specific to Workouts.
   `healthLogProvider` reads Health's server (keeping a copy for offline), and
   the coach judges from it. Do not add a question or a name filter here.
 
-## Dates in tests
-
-The app reads the time with `clock.now()`. A test dates its sample data from the
-same clock, or from `screenshotMoment` under `testWidgetsAtScreenshotMoment`,
-never from `DateTime.now()`.
-
 ## Planning a workout
 
 Whenever Ethan asks for a workout or what to train, follow the
