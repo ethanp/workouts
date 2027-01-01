@@ -122,7 +122,7 @@ class _SessionResumeBodyState() extends ConsumerState<SessionResumeBody> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (!keyboardVisible) ...[
-                  SelectionArea(
+                  ESelectionArea(
                     child: SessionResumeMetricsPanel(
                       session: session,
                       heartRateSamples: heartRateSamples,

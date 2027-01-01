@@ -80,7 +80,7 @@ class const SessionDetailScreen({required final Session session})
         ),
       ),
     );
-    return SelectionArea(child: page);
+    return ESelectionArea(child: page);
   }
 
   List<Widget> _heartRateSlot(Session session, List<HeartRateSample> samples) {

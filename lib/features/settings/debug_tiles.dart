@@ -333,7 +333,7 @@ class _SyncDebugTileState() extends ConsumerState<SyncDebugTile> {
   }
 
   Widget _body() {
-    return SelectionArea(
+    return ESelectionArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [_rowCountSection(), ELayout.vSpace.md, _actionButtons()],

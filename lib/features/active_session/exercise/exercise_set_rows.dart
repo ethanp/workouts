@@ -143,7 +143,7 @@ class const ExerciseSetRows({
   void _showExtraSets(BuildContext context, List<SessionSetLog> extras) {
     showModalBottomSheet<void>(
       context: context,
-      builder: (_) => SelectionArea(
+      builder: (_) => ESelectionArea(
         child: SafeArea(
           child: ListView(
             shrinkWrap: true,

@@ -29,7 +29,7 @@ class _TemplateDetailScreenState() extends ConsumerState<TemplateDetailScreen> {
     );
     if (template == null) return _missingTemplateScaffold();
     _ensureFirstBlockExpanded(template);
-    return SelectionArea(child: _scaffold(template));
+    return ESelectionArea(child: _scaffold(template));
   }
 
   void _ensureFirstBlockExpanded(WorkoutTemplate template) {

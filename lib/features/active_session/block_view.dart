@@ -67,7 +67,7 @@ class _BlockViewState() extends ConsumerState<BlockView> {
   }
 
   Widget _stickyHeader(BuildContext context, {required String? roundLabel}) {
-    return SelectionArea(
+    return ESelectionArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
