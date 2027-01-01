@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:ethan_ui/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/features/history/apple_health_sync_button.dart';
@@ -107,13 +108,14 @@ void main() {
     });
   });
 
-  testWidgets('after a long gap the last session is named once', (
-    tester,
-  ) async {
-    await _showProgress(tester, MadeUpPerson.c(), (_) async {
-      expect(find.text('Last session Jan 7, 10 weeks ago.'), findsOneWidget);
-    });
-  });
+  testWidgetsAtScreenshotMoment(
+    'after a long gap the last session is named once',
+    (tester) async {
+      await _showProgress(tester, MadeUpPerson.c(), (_) async {
+        expect(find.text('Last session Jan 7, 10 weeks ago.'), findsOneWidget);
+      });
+    },
+  );
 
   testWidgets('a kettlebell steps to the next bell that exists', (
     tester,

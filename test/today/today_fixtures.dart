@@ -3,6 +3,9 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:workouts/balance/run_plan.dart';
+import 'package:workouts/balance/training_history.dart';
+import 'package:workouts/features/workout_generation/symptom_log.dart';
 import 'package:workouts/services/context_builder.dart';
 import 'package:workouts/models/llm_workout_option.dart';
 import 'package:workouts/models/workout_template.dart';
@@ -36,6 +39,13 @@ class FakeCoach({var Map<String, Object?>? reply, var Object? failure})
   /// The draft and context of each change asked for.
   final List<WorkoutTemplate> revisedDrafts = [];
   final List<WorkoutContext> revisions = [];
+
+  /// A coach with nothing to add to the fixed run rules.
+  @override
+  Future<RunPlan> planRun(
+    TrainingHistory history, {
+    required http.Client httpClient,
+  }) async => RunPlan.byFixedRules(history, const SymptomLog());
 
   @override
   Stream<DraftReply> reviseSession({
