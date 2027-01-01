@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,7 +102,7 @@ void main() {
   late ProviderContainer container;
 
   Map<String, dynamic> recording(String id, {int hoursAgo = 1}) {
-    final end = DateTime.now().subtract(Duration(hours: hoursAgo));
+    final end = clock.now().subtract(Duration(hours: hoursAgo));
     return {
       'externalWorkoutId': id,
       'activityType': 'outdoorWalk',

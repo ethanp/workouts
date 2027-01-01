@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:powersync/sqlite_async.dart';
@@ -130,9 +131,7 @@ void main() {
     late Directory emptySnapshot;
     late SqliteDatabase database;
     late HeartRateSamplesRepository heartRate;
-    final DateTime started = DateTime.now().subtract(
-      const Duration(minutes: 40),
-    );
+    final DateTime started = clock.now().subtract(const Duration(minutes: 40));
 
     setUp(() async {
       emptySnapshot = await Directory.systemTemp.createTemp('cut_time_test');
@@ -174,7 +173,7 @@ void main() {
 
         await SessionClockStore(database).cut(
           session(started: started),
-          since: DateTime.now().subtract(_quarterHour),
+          since: clock.now().subtract(_quarterHour),
         );
         await read(35);
         await read(20);

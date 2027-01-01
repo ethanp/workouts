@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -112,7 +113,7 @@ void main() {
     timerStore = ActiveTimerStore(preferences);
     repository = _SessionRepository(_session);
     watch = StreamController();
-    lastMarkedAt = DateTime.now().subtract(const Duration(seconds: 20));
+    lastMarkedAt = clock.now().subtract(const Duration(seconds: 20));
   });
 
   ProviderContainer startApp() {
@@ -220,8 +221,8 @@ void main() {
     watch
       ..add(done)
       ..add(done)
-      ..add(mark(0, isDone: true, markedAt: DateTime.now()))
-      ..add(mark(5, isDone: false, markedAt: DateTime.now()));
+      ..add(mark(0, isDone: true, markedAt: clock.now()))
+      ..add(mark(5, isDone: false, markedAt: clock.now()));
     await pumpEventQueue();
     expect(logs(), hasLength(1));
 
@@ -232,7 +233,7 @@ void main() {
         1,
         isDone: true,
         sessionId: 'older',
-        markedAt: DateTime.now().add(const Duration(seconds: 1)),
+        markedAt: clock.now().add(const Duration(seconds: 1)),
       ),
     );
     await pumpEventQueue();
@@ -241,7 +242,7 @@ void main() {
 
   test('a set marked while the app was not running is logged once the session '
       'loads, without a rest that is already over', () async {
-    final longAgo = DateTime.now().subtract(const Duration(minutes: 10));
+    final longAgo = clock.now().subtract(const Duration(minutes: 10));
     watch.add(mark(0, isDone: true, markedAt: longAgo));
     startApp();
     await pumpEventQueue();

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_ui/testing.dart';
@@ -87,7 +88,7 @@ void main() {
       return TrainingHistory(
         sessions: history.sessions,
         checkIns: [...history.checkIns, ...checkIns.saved],
-        now: DateTime.now(),
+        now: clock.now(),
       );
     }),
   ];

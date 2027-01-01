@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -89,7 +90,7 @@ void main() {
 
     test('leaves paused readings out of the session, its average and its '
         'maximum', () async {
-      final DateTime began = DateTime.now().toUtc().subtract(
+      final DateTime began = clock.now().toUtc().subtract(
         const Duration(hours: 30),
       );
       DateTime at(int minutes) => began.add(Duration(minutes: minutes));
@@ -127,7 +128,7 @@ void main() {
       }
 
       await LeftOpenSessions(database)
-          .settle(now: DateTime.now(), lastSyncedAt: null);
+          .settle(now: clock.now(), lastSyncedAt: null);
 
       final sessionRow = await database.get('SELECT * FROM sessions');
       expect(sessionRow['average_heart_rate'], 90);

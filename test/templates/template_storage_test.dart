@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -76,7 +77,7 @@ void main() {
   Future<void> startSession(String sessionId, String templateId) =>
       database.execute(
         'INSERT INTO sessions (id, template_id, started_at) VALUES (?, ?, ?)',
-        [sessionId, templateId, DateTime.now().toUtc().toIso8601String()],
+        [sessionId, templateId, clock.now().toUtc().toIso8601String()],
       );
 
   Future<void> build(String id, {String request = 'something short'}) =>

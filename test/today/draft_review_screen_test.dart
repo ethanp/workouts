@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:ethan_ui/testing.dart';
 import 'package:ethan_utils/ethan_utils.dart';
@@ -251,7 +252,7 @@ List<Override> _overrides(
   todayWorkoutReferenceProvider.overrideWith(
     (ref) => Stream.value(
       TodayWorkoutReference(
-        dayKey: DateTime.now().dayKey,
+        dayKey: clock.now().dayKey,
         templateId: template.id,
         request: template.request!,
         reason: reason,
@@ -374,7 +375,7 @@ void main() {
       templateId: 'neck',
       update: DraftUpdate(
         words: words,
-        startedAt: DateTime.now().subtract(const Duration(seconds: 6)),
+        startedAt: clock.now().subtract(const Duration(seconds: 6)),
         step: DraftUpdateStep.changing,
         preview: changed,
         positionUnderway: const DraftPosition(0, 0),
@@ -396,7 +397,7 @@ void main() {
     isUpdating: true,
     reason: 'You asked for ten minutes on your neck, so it stays there.',
     review: () => DraftReview(
-      update: DraftUpdate(words: words, startedAt: DateTime.now()),
+      update: DraftUpdate(words: words, startedAt: clock.now()),
     ),
     expectations: (tester, rendered) async {
       expect(find.text('Reading your request'), findsOneWidget);

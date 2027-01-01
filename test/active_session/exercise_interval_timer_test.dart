@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -97,7 +98,7 @@ void main() {
         blockId: 'block',
         exerciseId: 'lift',
         phase: store.read()!.phase,
-        endsAt: DateTime.now().subtract(const Duration(seconds: 1)),
+        endsAt: clock.now().subtract(const Duration(seconds: 1)),
       ),
     );
     await tester.pump();
@@ -120,7 +121,7 @@ void main() {
         blockId: 'block',
         exerciseId: 'lift',
         phase: TimerPhase.setup,
-        endsAt: DateTime.now().subtract(const Duration(minutes: 1)),
+        endsAt: clock.now().subtract(const Duration(minutes: 1)),
       ),
     );
 
@@ -156,7 +157,7 @@ void main() {
         blockId: 'block',
         exerciseId: 'lift',
         phase: TimerPhase.rest,
-        endsAt: DateTime.now().add(const Duration(seconds: 5)),
+        endsAt: clock.now().add(const Duration(seconds: 5)),
       ),
     );
     await tester.pump();
@@ -175,7 +176,7 @@ void main() {
       blockId: 'block',
       exerciseId: 'row',
       phase: TimerPhase.rest,
-      endsAt: DateTime.now().add(const Duration(minutes: 1)),
+      endsAt: clock.now().add(const Duration(minutes: 1)),
     );
     await store.write(other);
     await tester.pump();
@@ -186,7 +187,7 @@ void main() {
 
   testWidgets('a timed set does not start counting while the session is '
       'paused', (tester) async {
-    await store.holdForSessionPause(DateTime.now());
+    await store.holdForSessionPause(clock.now());
     await pumpTimer(tester, workDuration: const Duration(seconds: 10));
     await tester.pump();
 

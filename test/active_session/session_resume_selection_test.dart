@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,7 +59,7 @@ class _TwoBlockSession() extends ActiveSessionNotifier {
   Future<Session?> build() async => Session(
     id: 'session',
     templateId: 'template',
-    startedAt: DateTime.now(),
+    startedAt: clock.now(),
     blocks: [
       _emptyBlock(0, WorkoutBlockType.warmup),
       _emptyBlock(1, WorkoutBlockType.strength),

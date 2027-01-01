@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,7 +18,7 @@ import '../support/rendered_screen.dart';
 
 void main() {
   late SharedPreferences preferences;
-  final startedAt = DateTime.now().subtract(const Duration(minutes: 20));
+  final startedAt = clock.now().subtract(const Duration(minutes: 20));
   final session = Session(
     id: 'session',
     templateId: 'template',

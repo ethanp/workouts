@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:ethan_ui/testing.dart';
@@ -93,7 +94,7 @@ void main() {
   late SharedPreferences preferences;
 
   setUp(() async {
-    _testStartedAt = DateTime.now();
+    _testStartedAt = clock.now();
     SharedPreferences.setMockInitialValues({});
     preferences = await SharedPreferences.getInstance();
     store = ActiveTimerStore(preferences);
@@ -431,7 +432,7 @@ class _SessionInProgress(
   Future<Session?> build() async => Session(
     id: 'session',
     templateId: 'template',
-    startedAt: DateTime.now().subtract(const Duration(minutes: 24)),
+    startedAt: clock.now().subtract(const Duration(minutes: 24)),
     blocks: [_block(_exercises, _setsLoggedAgo, _repsLogged)],
   );
 

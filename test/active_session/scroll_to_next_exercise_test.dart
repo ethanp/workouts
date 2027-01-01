@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -151,7 +152,7 @@ class _LoggableSession(final List<String> alreadyLogged)
   Future<Session?> build() async => Session(
     id: 'session',
     templateId: 'template',
-    startedAt: DateTime.now(),
+    startedAt: clock.now(),
     blocks: [
       _block(0, ['a', 'b', 'c', 'd', 'e', 'f'], alreadyLogged),
       _block(1, ['last'], const []),

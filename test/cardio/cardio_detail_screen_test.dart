@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:ethan_ui/testing.dart';
 import 'package:ethan_utils/ethan_utils.dart';
@@ -244,7 +245,7 @@ void main() {
         tester,
         workout: _cardioWorkout(
           daysAgo: 0,
-          startingAt: DateTime.now().shiftedByDays(-daysAgo),
+          startingAt: clock.now().shiftedByDays(-daysAgo),
         ),
         heartRate: () async => const [],
         body: (rendered) async =>
@@ -256,7 +257,8 @@ void main() {
   testWidgets('the longest summary fits on one line of the phone', (
     tester,
   ) async {
-    final lateYesterday = DateTime.now()
+    final lateYesterday = clock
+        .now()
         .shiftedByDays(-1)
         .startOfDay
         .add(const Duration(hours: 22, minutes: 58));

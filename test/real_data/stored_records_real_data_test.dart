@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workouts/balance/physical_freedom.dart';
@@ -31,7 +32,7 @@ void main() {
           .watchCardioWorkouts()
           .first,
       goals: await GoalsRepositoryPowerSync(database).fetchGoals(),
-      now: DateTime.now(),
+      now: clock.now(),
       checkIns: await BodyCheckInsRepository(database).watchAll().first,
       observations: await FreedomRepository(database).watchAll().first,
     );

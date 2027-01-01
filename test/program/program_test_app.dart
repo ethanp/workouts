@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:workouts/services/repositories/freedom_repository.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
@@ -122,7 +123,7 @@ List<Override> appRecordsOf(
     (ref) => Stream.value(
       ready
           ? TodayWorkoutReference(
-              dayKey: DateTime.now().dayKey,
+              dayKey: clock.now().dayKey,
               templateId: builtTemplate.id,
               request: madeUpRequest,
               reason:

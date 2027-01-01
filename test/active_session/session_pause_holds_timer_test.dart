@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,7 +53,7 @@ void main() {
       blockId: 'lifts',
       exerciseId: 'squat',
       phase: TimerPhase.rest,
-      endsAt: DateTime.now().add(const Duration(seconds: 90)),
+      endsAt: clock.now().add(const Duration(seconds: 90)),
     ),
   );
 
@@ -60,7 +61,7 @@ void main() {
       'session resumes', () async {
     await startRest();
 
-    session.show(pausedAt: DateTime.now());
+    session.show(pausedAt: clock.now());
     await pumpEventQueue();
 
     expect(store.read()!.endsAt, isNull);
@@ -71,7 +72,7 @@ void main() {
     await pumpEventQueue();
 
     final DateTime endsAt = store.read()!.endsAt!;
-    expect(endsAt.difference(DateTime.now()).inSeconds, closeTo(90, 1));
+    expect(endsAt.difference(clock.now()).inSeconds, closeTo(90, 1));
     expect(notifications.pendingEndsAt, endsAt);
   });
 
@@ -80,9 +81,7 @@ void main() {
     () async {
       await startRest();
 
-      session.show(
-        pausedAt: DateTime.now().subtract(const Duration(seconds: 30)),
-      );
+      session.show(pausedAt: clock.now().subtract(const Duration(seconds: 30)));
       await pumpEventQueue();
 
       expect(store.read()!.pausedRemaining!.inSeconds, closeTo(120, 1));
@@ -90,10 +89,10 @@ void main() {
   );
 
   test('rest after a set logged while paused waits for the session', () async {
-    session.show(pausedAt: DateTime.now());
+    session.show(pausedAt: clock.now());
     await pumpEventQueue();
 
-    session.show(pausedAt: DateTime.now(), loggedSets: 1);
+    session.show(pausedAt: clock.now(), loggedSets: 1);
     await pumpEventQueue();
 
     expect(store.read()!.phase, TimerPhase.rest);
@@ -120,7 +119,7 @@ void main() {
         ),
       );
 
-      session.show(pausedAt: DateTime.now());
+      session.show(pausedAt: clock.now());
       await pumpEventQueue();
       session.show();
       await pumpEventQueue();
@@ -134,7 +133,7 @@ void main() {
 Session _session({DateTime? pausedAt, int loggedSets = 0}) => Session(
   id: 'session',
   templateId: 'template',
-  startedAt: DateTime.now().subtract(const Duration(minutes: 10)),
+  startedAt: clock.now().subtract(const Duration(minutes: 10)),
   isPaused: pausedAt != null,
   pausedAt: pausedAt,
   blocks: [
@@ -153,7 +152,7 @@ Session _session({DateTime? pausedAt, int loggedSets = 0}) => Session(
             exerciseId: 'squat',
             setIndex: setIndex,
             reps: 5,
-            loggedAt: DateTime.now(),
+            loggedAt: clock.now(),
           ),
       ],
     ),

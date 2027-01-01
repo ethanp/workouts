@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:ethan_ui/testing.dart';
 import 'package:ethan_utils/ethan_utils.dart';
@@ -169,12 +170,12 @@ Session _openSession() =>
       isComplete: false,
     ).copyWith(
       templateId: _sessionTemplate,
-      startedAt: DateTime.now().subtract(const Duration(minutes: 25)),
+      startedAt: clock.now().subtract(const Duration(minutes: 25)),
     );
 
 /// A made-up session finished today, whenever the test runs.
 Session _finishedToday() {
-  final now = DateTime.now();
+  final now = clock.now();
   return MadeUpPerson.session(
     daysAgo: 0,
     exercises: [MadeUpPerson.backSquat(pounds: 95)],
@@ -182,7 +183,7 @@ Session _finishedToday() {
 }
 
 TodayWorkoutReference _referenceForToday() => TodayWorkoutReference(
-  dayKey: DateTime.now().dayKey,
+  dayKey: clock.now().dayKey,
   templateId: _sessionTemplate,
   request: 'something short at the gym',
   reason:
@@ -246,7 +247,7 @@ void main() {
     'paused_while_building',
     () => _overrides(
       MadeUpPerson.a(),
-      active: _openSession().copyWith(isPaused: true, pausedAt: DateTime.now()),
+      active: _openSession().copyWith(isPaused: true, pausedAt: clock.now()),
       reference: _referenceForToday(),
       build: const SessionBuilding(SessionRequest(words: 'something else')),
     ),
@@ -286,7 +287,7 @@ void main() {
     () => _overrides(
       MadeUpPerson(sessions: [_finishedToday()]),
       reference: _referenceForToday(),
-      now: DateTime.now(),
+      now: clock.now(),
     ),
     (tester) {
       expect(find.text('Done for today'), findsOneWidget);

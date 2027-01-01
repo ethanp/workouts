@@ -11,6 +11,12 @@ These notes cover only what is specific to Workouts.
 - `allExercisesProvider` (revision) and `sessionHistoryProvider` (watch stream)
   already re-read after a local write. Do not `ref.invalidate` them.
 
+## Dates in tests
+
+The app reads the time with `clock.now()`. A test dates its sample data from the
+same clock, or from `screenshotMoment` under `testWidgetsAtScreenshotMoment`,
+never from `DateTime.now()`.
+
 ## Planning a workout
 
 Whenever Ethan asks for a workout or what to train, follow the
