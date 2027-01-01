@@ -9,7 +9,6 @@ import 'package:workouts/balance/run_plan.dart';
 import 'package:workouts/balance/training_history.dart';
 import 'package:workouts/features/running/run_in_apple_workout.dart';
 import 'package:workouts/features/today/run_plan_card.dart';
-import 'package:workouts/models/body_check_in.dart';
 import 'package:workouts/providers/current_time_provider.dart';
 import 'package:workouts/services/apple_workout_app.dart';
 
@@ -46,14 +45,14 @@ final _historyTodayProvider = NotifierProvider<_HistoryToday, TrainingHistory>(
 TrainingHistory _history({int daysLater = 0, bool soreAnkle = false}) =>
     TrainingHistory(
       sessions: const [],
-      checkIns: soreAnkle
-          ? MadeUpPerson.withSoreAnkle().history.checkIns
-          : const <BodyCheckIn>[],
+      healthLog: soreAnkle
+          ? MadeUpPerson.withSoreAnkle().healthLog
+          : const HealthLog.empty(),
       now: MadeUpPerson.now.shiftedByDays(daysLater),
     );
 
 RunPlan _planFor(TrainingHistory history) =>
-    RunPlan.byFixedRules(history, const SymptomLog());
+    RunPlan.byFixedRules(history, history.symptomLog);
 
 void main() {
   test('each day’s run is offered once, and taken out on a day without '

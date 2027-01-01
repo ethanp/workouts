@@ -1,6 +1,8 @@
+import 'dart:convert';
+
 import 'package:ethan_ui/testing.dart';
 import 'package:workouts/balance/training_history.dart';
-import 'package:workouts/models/body_check_in.dart';
+import 'package:workouts/features/workout_generation/symptom_log.dart';
 import 'package:workouts/models/cardio_type.dart';
 import 'package:workouts/models/cardio_workout.dart';
 import 'package:workouts/models/exercise_set_metrics.dart';
@@ -17,14 +19,16 @@ import 'package:workouts/models/workout_exercise.dart';
 /// Wednesday noon). None of them has a today's workout.
 ///
 /// - [MadeUpPerson.a] and [MadeUpPerson.b]: 16 gym sessions in 8 weeks and 90
-///   cardio points a week. A's squat goes 95 to 135 lb and weekly complaints
-///   fall from 5 to 2; B's stay at 95 lb and 5.
+///   cardio points a week. A's squat goes 95 to 135 lb and the days a week
+///   with something bothering them fall from 5 to 2; B's stay at 95 lb and 5.
 /// - [MadeUpPerson.c]: trained for 8 weeks, then nothing for 10.
 /// - [MadeUpPerson.d]: two weeks of gym sessions only.
 class MadeUpPerson({
   final List<Session> sessions = const [],
   final List<CardioWorkout> cardioWorkouts = const [],
-  final List<BodyCheckIn> checkIns = const [],
+
+  /// As rows of Health's `health_notes`.
+  final List<Map<String, dynamic>> healthNotes = const [],
   final List<MovementSelfCheck> selfChecks = const [],
   final List<FitnessGoal> goals = const [],
 }) {
@@ -36,10 +40,13 @@ class MadeUpPerson({
     category: GoalCategory.strength,
   );
 
+  HealthLog get healthLog =>
+      HealthLog.fromRows(noteRows: healthNotes, conditionRows: const []);
+
   TrainingHistory get history => TrainingHistory(
     sessions: sessions,
     cardioWorkouts: cardioWorkouts,
-    checkIns: checkIns,
+    healthLog: healthLog,
     selfChecks: selfChecks,
     goals: goals,
     now: now,
@@ -85,16 +92,12 @@ class MadeUpPerson({
     ],
   );
 
-  static const soreLeftAnkle = BodyComplaint(
-    majorComponent: 'Ankle',
-    minorComponent: 'Left outer',
-    severityLevel: 3,
-  );
+  static const soreLeftAnkle = ('Ankle', 'Left outer', 3);
 
   /// Nothing recorded but a mildly sore outer left ankle, today.
   factory withSoreAnkle() => MadeUpPerson(
-    checkIns: [
-      checkIn(daysAgo: 0, complaints: const [soreLeftAnkle]),
+    healthNotes: [
+      healthNote(daysAgo: 0, symptoms: const [soreLeftAnkle]),
     ],
   );
 
@@ -122,19 +125,14 @@ class MadeUpPerson({
           for (final daysIntoWeek in const [2, 5])
             cardio(daysAgo: 7 * weeksBack + daysIntoWeek, zoneTwoMinutes: 45),
       ],
-      checkIns: [
+      healthNotes: [
         for (var weeksBack = 7; weeksBack >= 0; weeksBack--)
           for (var daysIntoWeek = 5; daysIntoWeek >= 1; daysIntoWeek--)
-            checkIn(
+            healthNote(
               daysAgo: 7 * weeksBack + daysIntoWeek,
-              complaints: [
+              symptoms: [
                 if (daysIntoWeek > 5 - complaintsByWeeksBack[weeksBack])
-                  daysIntoWeek == 3
-                      ? soreLeftAnkle
-                      : const BodyComplaint(
-                          majorComponent: 'Back',
-                          severityLevel: 3,
-                        ),
+                  daysIntoWeek == 3 ? soreLeftAnkle : ('Back', '', 3),
               ],
             ),
       ],
@@ -260,14 +258,22 @@ class MadeUpPerson({
     );
   }
 
-  static BodyCheckIn checkIn({
+  /// A note written at 10 that morning. [symptoms] are (major, minor,
+  /// severity).
+  static Map<String, dynamic> healthNote({
     required int daysAgo,
-    List<BodyComplaint> complaints = const [],
-  }) => BodyCheckIn(
-    id: 'made-up-check-in-$daysAgo',
-    recordedAt: daysBeforeNow(daysAgo, hour: 10),
-    complaints: complaints,
-  );
+    List<(String, String, int)> symptoms = const [],
+  }) => {
+    'date_time': daysBeforeNow(daysAgo, hour: 10).toIso8601String(),
+    'symptoms_list': jsonEncode([
+      for (final (major, minor, severity) in symptoms)
+        {
+          'major_component': major,
+          'minor_component': minor,
+          'severity_level': severity,
+        },
+    ]),
+  };
 
   static MovementSelfCheck selfCheck({
     required int daysAgo,

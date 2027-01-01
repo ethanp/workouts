@@ -95,19 +95,7 @@ abstract class LlmExercise with _$LlmExercise {
     caseSensitive: false,
   );
 
-  static final _jumpingRunningOrHardBalance = RegExp(
-    r'jump|\bhop(s|ping)?\b|plyo|\bbound(s|ing)?\b|skater|burpee|'
-    r'\bskip(s|ping)?\b|sprint|\brun(s|ning)?\b|\bjog(s|ging)?\b|pistol|'
-    r'bosu|balance board|golden rooster|'
-    r'(single|one)[\s-](leg|foot)(?!.*(bridge|lying))',
-    caseSensitive: false,
-  );
-
   bool get isCardioOrSauna => _cardioOrSaunaName.hasMatch(name);
-
-  /// Jumping, running or hard balance work, judged by the exercise's name.
-  static bool isRuledOutByASoreAnkle(String exerciseName) =>
-      _jumpingRunningOrHardBalance.hasMatch(exerciseName);
 }
 
 /// One change the coach makes to a draft. Rows are numbered from 1 across the

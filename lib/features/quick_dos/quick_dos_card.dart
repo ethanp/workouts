@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/balance/quick_do_day.dart';
 import 'package:workouts/balance/training_history.dart';
+import 'package:workouts/features/quick_dos/quick_do_swaps.dart';
 import 'package:workouts/models/quick_do_mark.dart';
 import 'package:workouts/services/repositories/quick_do_marks_repository.dart';
 
@@ -17,7 +18,7 @@ class const QuickDosCard(final TrainingHistory history, {super.key})
     if (marks == null) return const SizedBox.shrink();
     final today = QuickDoDay(
       day: history.now,
-      checkIns: history.checkIns,
+      swapRounds: ref.watch(quickDoSwapRoundsProvider).value ?? const [],
       marks: marks,
     );
     final PlannedQuickDo? toDo = today.toDoAt(history.now);
@@ -39,11 +40,7 @@ class const QuickDosCard(final TrainingHistory history, {super.key})
     );
   }
 
-  Widget _row(
-    WidgetRef ref,
-    PlannedQuickDo quickDo, {
-    required bool showsHow,
-  }) {
+  Widget _row(WidgetRef ref, PlannedQuickDo quickDo, {required bool showsHow}) {
     final TextStyle nameStyle = quickDo.isDone
         ? EText.label.medium.copyWith(color: EColors.textMuted)
         : EText.label.medium;

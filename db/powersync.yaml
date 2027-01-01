@@ -117,10 +117,6 @@ sync_rules:
         priority: 0
         data:
           - SELECT * FROM training_locations
-      body_check_ins:
-        priority: 2
-        data:
-          - SELECT * FROM body_check_ins
       quick_do_marks:
         priority: 2
         data:

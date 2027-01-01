@@ -68,6 +68,7 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  url_launcher_platform_interface: ^2.3.2
 
   flutter_lints: ^5.0.0
   build_runner: ^2.16.0

@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:workouts/balance/training_history.dart';
 import 'package:workouts/features/progress/answer_sparkline.dart';
 import 'package:workouts/features/progress/strength_value_scale.dart';
-import 'package:workouts/models/body_check_in.dart';
 
 /// A sparkline and the line that says what it shows.
 class const AnswerTrend({
@@ -26,17 +25,19 @@ class const AnswerTrend({
 
 /// The small trend on each answer card; null where there is nothing to draw.
 class const AnswerTrends(final TrainingHistory _history) {
+  static const _worstSeverity = 10.0;
+
   AnswerTrend? comfort() {
     final weeks = _history.comfort.weeks;
     if (weeks.isEmpty) return null;
     final notes = [
       if (weeks.any((week) => week.meanBurden == 0)) 'flat: nothing',
-      if (weeks.any((week) => week.meanBurden == null)) '?: no check-in',
+      if (weeks.any((week) => week.meanBurden == null)) '?: no Health notes',
     ];
     return AnswerTrend(
       sparkline: AnswerSparkline.bars(
         weeks.map((week) => week.meanBurden).toList(),
-        fullHeight: BodyComplaint.highestSeverity.toDouble(),
+        fullHeight: _worstSeverity,
       ),
       caption: [
         'Bothering you by week, full height is 10 out of 10',

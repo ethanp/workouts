@@ -2,25 +2,19 @@ import 'package:collection/collection.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:workouts/balance/progress_answer.dart';
 import 'package:workouts/balance/training_history.dart';
-import 'package:workouts/models/body_check_in.dart';
+import 'package:workouts/features/workout_generation/symptom_log.dart';
 
-extension ComplaintBurden on BodyCheckIn {
-  /// The severities of its complaints, added up.
-  int get burden =>
-      complaints.map((complaint) => complaint.severityLevel).sum;
-}
-
-/// One week of check-ins, for charting.
+/// One week of the Health log, for charting.
 class const ComfortWeek({
   required final DateTime weekStart,
-  required final int checkInCount,
-  required final int complaintCount,
+  required final int noteCount,
+  required final int symptomCount,
 
-  /// Mean burden per check-in; null in a week without one.
+  /// Mean burden per day; null in a week without a Health note.
   final double? meanBurden,
 });
 
-/// Ankle complaints at one spot over the last 8 weeks.
+/// Ankle symptoms at one spot over the last 8 weeks.
 class const AnkleSpot({
   /// "Left outer ankle".
   required final String label,
@@ -30,8 +24,10 @@ class const AnkleSpot({
   required final int latestSeverity,
 });
 
-/// Is less bothering the person? Compares the burden of an average check-in,
-/// so logging more often does not read as hurting more.
+/// Is less bothering the person? A day's burden adds up the worst score of
+/// each symptom noted that day, so noting one thing often does not read as
+/// hurting more. Health records what hurts, so a day without a symptom counts
+/// as nothing, from the first note on.
 class const ComfortAnswer({
   required super.verdict,
   required super.sentence,
@@ -40,31 +36,38 @@ class const ComfortAnswer({
   final double? meanBurdenInLastFourWeeks,
   final double? meanBurdenInFourWeeksBefore,
 }) extends ProgressAnswer {
-  /// A change must be at least this much burden per check-in, and a quarter.
+  /// A change must be at least this much burden per day, and a quarter.
   static const _smallestBurdenChange = 0.75;
 
   factory fromHistory(TrainingHistory history) {
-    final recent = history.checkIns
-        .where((checkIn) => history.isInLastFourWeeks(checkIn.recordedAt))
-        .toList();
-    final earlier = history.checkIns
-        .where((checkIn) => history.isInFourWeeksBefore(checkIn.recordedAt))
-        .toList();
-    final eightWeeks = [...earlier, ...recent];
-    final recentMean = _meanBurden(recent);
-    final earlierMean = _meanBurden(earlier);
-    final verdict = _verdict(recent, earlier);
+    bool isInEightWeeks(DateTime moment) =>
+        history.isInLastFourWeeks(moment) ||
+        history.isInFourWeeksBefore(moment);
+    final List<DateTime> noteDays = history.healthLog.noteTimes
+        .where(isInEightWeeks)
+        .map((moment) => moment.startOfDay)
+        .sortedBy((day) => day);
+    final List<NotedSymptom> symptoms = history.healthLog.symptoms
+        .where((symptom) => isInEightWeeks(symptom.notedAt))
+        .sortedBy((symptom) => symptom.notedAt);
+    final burdens = _burdenByDay(history, noteDays, symptoms);
+    final recentMean = _meanBurden(burdens, history.isInLastFourWeeks);
+    final earlierMean = _meanBurden(burdens, history.isInFourWeeksBefore);
+    final verdict =
+        _loggedDays(noteDays, history.isInLastFourWeeks) <
+                ProgressAnswer.fewestPointsPerWindow ||
+            _loggedDays(noteDays, history.isInFourWeeksBefore) <
+                ProgressAnswer.fewestPointsPerWindow
+        ? AnswerVerdict.notEnoughYet
+        : _verdict(recentMean!, earlierMean!);
     return ComfortAnswer(
       verdict: verdict,
       sentence: switch (verdict) {
-        AnswerVerdict.notEnoughYet => switch (eightWeeks.length) {
-          0 => 'Say if anything is bothering you to start tracking this.',
-          1 =>
-            '1 check-in so far. Comparing takes a few in each of two months.',
-          final count =>
-            '$count check-ins so far. Comparing takes a few in each of two '
-                'months.',
-        },
+        AnswerVerdict.notEnoughYet =>
+          noteDays.isEmpty
+              ? 'Note what bothers you in Health to start tracking this.'
+              : 'Comparing takes a few days of Health notes in each of two '
+                    'months.',
         AnswerVerdict.better =>
           'Less has been bothering you than the month before.',
         AnswerVerdict.worse =>
@@ -74,8 +77,8 @@ class const ComfortAnswer({
               ? 'Nothing has been bothering you.'
               : 'About as much has been bothering you as the month before.',
       },
-      weeks: _weeks(history, eightWeeks),
-      ankleSpots: _ankleSpots(history, eightWeeks),
+      weeks: _weeks(history, burdens, noteDays, symptoms),
+      ankleSpots: _ankleSpots(history, symptoms),
       meanBurdenInLastFourWeeks: recentMean,
       meanBurdenInFourWeeksBefore: earlierMean,
     );
@@ -84,22 +87,49 @@ class const ComfortAnswer({
   @override
   String get title => 'Comfort';
 
-  static double? _meanBurden(List<BodyCheckIn> checkIns) {
-    if (checkIns.isEmpty) return null;
-    return checkIns.map((checkIn) => checkIn.burden).sum / checkIns.length;
+  /// Every day from the first note through today.
+  static Map<DateTime, int> _burdenByDay(
+    TrainingHistory history,
+    List<DateTime> noteDays,
+    List<NotedSymptom> symptoms,
+  ) {
+    if (noteDays.isEmpty) return const {};
+    final byDay = groupBy(symptoms, (symptom) => symptom.notedAt.startOfDay);
+    return {
+      for (
+        var day = noteDays.first;
+        history.daysAgo(day) >= 0;
+        day = day.shiftedByDays(1)
+      )
+        day: groupBy(byDay[day] ?? const <NotedSymptom>[], (noted) => noted.key)
+            .values
+            .map(
+              (sameSymptom) => sameSymptom.map((noted) => noted.severity).max,
+            )
+            .sum,
+    };
   }
 
-  static AnswerVerdict _verdict(
-    List<BodyCheckIn> recent,
-    List<BodyCheckIn> earlier,
+  static double? _meanBurden(
+    Map<DateTime, int> burdens,
+    bool Function(DateTime day) isCounted,
   ) {
-    if (recent.length < ProgressAnswer.fewestPointsPerWindow ||
-        earlier.length < ProgressAnswer.fewestPointsPerWindow) {
-      return AnswerVerdict.notEnoughYet;
-    }
-    final before = _meanBurden(earlier)!;
-    final change = _meanBurden(recent)! - before;
-    if (change.abs() < _smallestBurdenChange || change.abs() < before / 4) {
+    final counted = [
+      for (final MapEntry(key: day, value: burden) in burdens.entries)
+        if (isCounted(day)) burden,
+    ];
+    return counted.isEmpty ? null : counted.sum / counted.length;
+  }
+
+  static int _loggedDays(
+    List<DateTime> noteDays,
+    bool Function(DateTime day) isCounted,
+  ) => noteDays.toSet().where(isCounted).length;
+
+  static AnswerVerdict _verdict(double recentMean, double earlierMean) {
+    final change = recentMean - earlierMean;
+    if (change.abs() < _smallestBurdenChange ||
+        change.abs() < earlierMean / 4) {
       return AnswerVerdict.steady;
     }
     return change < 0 ? AnswerVerdict.better : AnswerVerdict.worse;
@@ -107,62 +137,57 @@ class const ComfortAnswer({
 
   static List<ComfortWeek> _weeks(
     TrainingHistory history,
-    List<BodyCheckIn> eightWeeks,
+    Map<DateTime, int> burdens,
+    List<DateTime> noteDays,
+    List<NotedSymptom> symptoms,
   ) {
-    if (eightWeeks.isEmpty) return const [];
-    final byWeek = groupBy(
-      eightWeeks,
-      (checkIn) => TrainingHistory.weekStartOf(checkIn.recordedAt),
+    if (noteDays.isEmpty) return const [];
+    final notesByWeek = groupBy(noteDays, TrainingHistory.weekStartOf);
+    final symptomsByWeek = groupBy(
+      symptoms,
+      (symptom) => TrainingHistory.weekStartOf(symptom.notedAt),
     );
     final currentWeek = TrainingHistory.weekStartOf(history.now);
     return [
       for (
-        var weekStart = byWeek.keys.first;
+        var weekStart = TrainingHistory.weekStartOf(noteDays.first);
         !weekStart.isAfter(currentWeek);
         weekStart = weekStart.shiftedByDays(7)
       )
         ComfortWeek(
           weekStart: weekStart,
-          checkInCount: byWeek[weekStart]?.length ?? 0,
-          complaintCount:
-              byWeek[weekStart]
-                  ?.map((checkIn) => checkIn.complaints.length)
-                  .sum ??
-              0,
-          meanBurden: _meanBurden(byWeek[weekStart] ?? const []),
+          noteCount: notesByWeek[weekStart]?.length ?? 0,
+          symptomCount: symptomsByWeek[weekStart]?.length ?? 0,
+          meanBurden: notesByWeek.containsKey(weekStart)
+              ? _meanBurden(
+                  burdens,
+                  (day) => TrainingHistory.weekStartOf(day) == weekStart,
+                )
+              : null,
         ),
     ];
   }
 
   static List<AnkleSpot> _ankleSpots(
     TrainingHistory history,
-    List<BodyCheckIn> eightWeeks,
+    List<NotedSymptom> symptoms,
   ) {
-    final reportsBySpot = <String, List<BodyCheckIn>>{};
-    final latestBySpot = <String, BodyComplaint>{};
-    for (final checkIn in eightWeeks) {
-      for (final complaint in checkIn.complaints.where(
-        (complaint) => complaint.isAnkle,
-      )) {
-        final spot = complaint.minorComponent.toLowerCase();
-        reportsBySpot.putIfAbsent(spot, () => []).add(checkIn);
-        latestBySpot[spot] = complaint;
-      }
-    }
+    final reportsBySpot = groupBy(
+      symptoms.where((symptom) => symptom.isAnkle),
+      (symptom) => symptom.key,
+    );
     return [
-      for (final MapEntry(key: spot, value: reports) in reportsBySpot.entries)
+      for (final reports in reportsBySpot.values)
         AnkleSpot(
-          label: latestBySpot[spot]!.label,
+          label: reports.last.label,
           countInLastFourWeeks: reports
-              .where((checkIn) => history.isInLastFourWeeks(checkIn.recordedAt))
+              .where((noted) => history.isInLastFourWeeks(noted.notedAt))
               .length,
           countInFourWeeksBefore: reports
-              .where(
-                (checkIn) => history.isInFourWeeksBefore(checkIn.recordedAt),
-              )
+              .where((noted) => history.isInFourWeeksBefore(noted.notedAt))
               .length,
-          lastReportedAt: reports.last.recordedAt,
-          latestSeverity: latestBySpot[spot]!.severityLevel,
+          lastReportedAt: reports.last.notedAt,
+          latestSeverity: reports.last.severity,
         ),
     ].sortedBy<num>((spot) => -spot.lastReportedAt.millisecondsSinceEpoch);
   }

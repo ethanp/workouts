@@ -1,5 +1,5 @@
 /// A one-minute move. The ones [inRotation] fill the day's three slots in
-/// turn; the others only stand in when a check-in calls for relief.
+/// turn; the others only stand in when something hurts.
 enum QuickDo({
   required final String title,
 
@@ -79,4 +79,55 @@ enum QuickDo({
   static final List<QuickDo> rotation = values
       .where((move) => move.inRotation)
       .toList(growable: false);
+}
+
+/// A move that stands in for the one the rotation put in [slot] that day.
+class const QuickDoSwap({
+  required final int slot,
+  required final QuickDo move,
+
+  /// Why, such as "For your neck".
+  required final String reason,
+}) {
+  /// Null when the stored move is from a newer build.
+  static QuickDoSwap? tryFromJson(Map<String, dynamic> json) {
+    final move = QuickDo.values.asNameMap()[json['move']];
+    if (move == null) return null;
+    return QuickDoSwap(
+      slot: json['slot'] as int,
+      move: move,
+      reason: json['reason'] as String,
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'slot': slot,
+    'move': move.name,
+    'reason': reason,
+  };
+}
+
+/// The swaps the coach chose at one moment, for the quick-dos still to come
+/// that day.
+class const QuickDoSwapRound({
+  required final DateTime decidedAt,
+
+  /// What was bothering the person then, to tell when it has changed.
+  required final String symptomsAnswered,
+  required final List<QuickDoSwap> swaps,
+}) {
+  factory fromJson(Map<String, dynamic> json) => QuickDoSwapRound(
+    decidedAt: DateTime.parse(json['decided_at'] as String),
+    symptomsAnswered: json['symptoms_answered'] as String,
+    swaps: [
+      for (final swap in json['swaps'] as List<dynamic>)
+        ?QuickDoSwap.tryFromJson(swap as Map<String, dynamic>),
+    ],
+  );
+
+  Map<String, Object?> toJson() => {
+    'decided_at': decidedAt.toIso8601String(),
+    'symptoms_answered': symptomsAnswered,
+    'swaps': [for (final swap in swaps) swap.toJson()],
+  };
 }

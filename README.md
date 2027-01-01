@@ -194,8 +194,6 @@ plan stores:
   a library template; the library hides the rest.
 - `todays_workout.request` and `todays_workout.reason`: what was asked and the
   sentence shown with the session.
-- `body_check_ins`: answers to "Anything bothering you?", as typed, the
-  complaints read from them and the quick-do swaps.
 - `quick_do_marks`: quick-dos marked done.
 - `freedom_observations`: ankle answers and posture and mobility checks, one per
   check, day and phase.

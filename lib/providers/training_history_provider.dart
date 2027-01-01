@@ -8,7 +8,7 @@ import 'package:workouts/features/cardio/cardio_browse_providers.dart';
 import 'package:workouts/features/goals/goals_provider.dart';
 import 'package:workouts/features/history/history_provider.dart';
 import 'package:workouts/providers/current_time_provider.dart';
-import 'package:workouts/services/repositories/body_check_ins_repository.dart';
+import 'package:workouts/providers/health_log_provider.dart';
 import 'package:workouts/services/repositories/movement_self_checks_repository.dart';
 
 part 'training_history_provider.g.dart';
@@ -27,13 +27,13 @@ Future<TrainingHistory> trainingHistory(Ref ref) async {
   final observations = ref.watch(freedomObservationsProvider.future);
   final sessions = ref.watch(sessionHistoryProvider.future);
   final cardioWorkouts = ref.watch(cardioWorkoutsProvider.future);
-  final checkIns = ref.watch(bodyCheckInsProvider.future);
+  final healthLog = ref.watch(healthLogProvider.future);
   final selfChecks = ref.watch(movementSelfChecksProvider.future);
   final goals = ref.watch(activeGoalsStreamProvider.future);
   return TrainingHistory(
     sessions: await sessions,
     cardioWorkouts: await cardioWorkouts,
-    checkIns: await checkIns,
+    healthLog: await healthLog,
     selfChecks: await selfChecks,
     goals: await goals,
     now: now,

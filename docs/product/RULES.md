@@ -13,7 +13,7 @@ A session contributes once to each kind with a logged exercise. Unclassified and
 1. Longest ago first, including never tried ahead of previously trained. Break ties by fewer sessions in eight weeks, then gym strength, kettlebell functional, heavy club, chi gong and mobility, Pilates and balance ball.
 2. A request that names several saved places goes to all of them, each with its own blocks. “Gym” means a saved place with a barbell or called a gym. When only one place is named, a tapped place wins over it. A later change that names a place the session does not already go to moves the change there. Blank equipment leaves all kinds eligible. Otherwise gym work looks for gym gear, kettlebells and clubs for their respective equipment. Mobility and Pilates remain options.
 3. Explicit minutes filter suggestions, except minutes given to cardio (“10 minutes on the elliptical”). At 9 minutes no kind qualifies, at 10 all except gym strength can qualify, at 30 gym strength joins. Half an hour counts as 30 and one hour as 60. “Short” sets no numerical cutoff. This ranks suggestions, without guaranteeing a duration or preventing a specific request.
-4. An ankle complaint in the latest check-in filters recognized jumping, running and demanding balance exercises from coach plans until another check-in has no ankle complaint. This is a name-based filter. It does not revise existing plans or police every manual choice.
+4. No exercise is filtered by a fixed list. The coach leaves out what would aggravate anything the Health log shows, such as jumping or running on a sore ankle. It does not revise existing plans or police manual choices.
 5. Each time the coach builds or changes a plan it also gets the [Health app's](#health-log) last 14 days.
 
 Changing a block recalculates its minutes. Allow setup per exercise (default 30 seconds), then work plus rest per set per side, including the final rest. Work uses stated seconds or four seconds per rep (eight reps if unspecified). Multiply by rounds and round the block up to whole minutes. Two sets of five with 30 seconds rest take 30 + 2 × (20 + 30) = 130 seconds, shown as 3 minutes. Two rounds take 260 seconds, shown as 5 minutes.
@@ -51,17 +51,17 @@ For example, 100 lb × 6 scores 120 and 105 lb × 6 scores 126, up 5%. Two quali
 
 Three one-minute moves a day, at 10:30, 2:00 and 5:30. They rotate through six moves, upper and lower posture in turn, and the rotation never restarts.
 
-A check-in can swap a move for one that eases a complaint or does not load it, and says why, such as "For your neck". Only slots still to come and not done are offered for swapping. Each slot follows the latest check-in made that day before its time, so a later answer leaves earlier slots as they were sent. Swaps end with the day.
+When the [Health log](#health-log) has a symptom from the last 3 days, the coach can swap a move for one that eases it or does not load it, and says why, such as "For your neck". It is asked when the app is opened and what hurts has changed since it last answered. Only slots still to come and not done are offered for swapping. Each slot follows the latest answer given that day before its time, so a later one leaves earlier slots as they were sent. Swaps end with the day and stay on the device that asked.
 
-| You answer | 10:30 | 2:00 | 5:30 |
+| The app reads "neck" from Health | 10:30 | 2:00 | 5:30 |
 | --- | --- | --- | --- |
-| Nothing | Rotation | Rotation | Rotation |
-| "Neck is stiff" at 8:00 | May swap | May swap | May swap |
-| "Neck is stiff" at 3:00 | Unchanged | Unchanged | May swap |
+| Not at all | Rotation | Rotation | Rotation |
+| At 8:00 | May swap | May swap | May swap |
+| At 3:00 | Unchanged | Unchanged | May swap |
 
-Today lists all three with what each is for and a done mark you can undo, and says how to do the one to do now: the last sent and not done, else the next to come. On the iPhone, each arrives with **Done** and **Another**. Another steps to the next move of the rotation. Two weeks are scheduled ahead and renewed on each check-in, done mark and return to the app. A check-in typed on the Mac reaches the phone's notifications once the app is next opened there. Settings switches the notifications off.
+Today lists all three with what each is for and a done mark you can undo, and says how to do the one to do now: the last sent and not done, else the next to come. On the iPhone, each arrives with **Done** and **Another**. Another steps to the next move of the rotation. Two weeks are scheduled ahead and renewed on each swap, done mark and return to the app. Something noted in Health reaches the notifications once Workouts is next opened on the phone. Settings switches the notifications off.
 
-**Comfort.** Add the scores (1 to 10) of the complaints within each check-in. All good contributes zero. Compare the period averages per check-in. A change must reach both 0.75 and 25% of the earlier average. A fall from 6 to 5 is Steady, to 4.5 is Better. A qualifying rise is Down.
+**Comfort.** From the Health log. A day's burden adds the worst score (1 to 10) of each symptom noted that day, so noting one thing twice does not count twice. A day without a symptom counts as zero, from the first note of the last eight weeks on. Compare the average day of the last four weeks with the four before; each needs notes on at least three days. A change must reach both 0.75 and 25% of the earlier average. A fall from 6 to 5 is Steady, to 4.5 is Better. A qualifying rise is Down.
 
 [Physical freedom](FREEDOM.md) shows counts and distances without a verdict.
 
@@ -69,7 +69,7 @@ For the seven-day calculation see [cardio points](PROGRESS.md#cardio-points).
 
 ## Health log
 
-The coach reads what Health has synced to the home server: symptoms from the last 14 days (how often, how bad, when last, and what you wrote with them), and the names and dates of ongoing conditions and those resolved in that time. Free notes, condition notes, medications, doses and check-ins are not read. Like the rest of the request, this goes to the coach's AI provider. It also goes there when the coach is asked about [today's run](RUNNING.md#who-decides).
+The coach reads what Health has synced to the home server: symptoms from the last 14 days (how often, how bad, when last, and what you wrote with them), and the names and dates of ongoing conditions and those resolved in that time. Free notes, condition notes, medications, doses and check-ins are not read. Session building, today's run, quick-do swaps and the Comfort trend all use this one log; Comfort reads eight weeks of it and sends nothing to the coach. Like the rest of the request, this goes to the coach's AI provider. It also goes there when the coach is asked about [today's run](RUNNING.md#who-decides).
 
 This device keeps a copy of the last log it read. When the home server cannot be reached, that copy is used, so a current symptom is not lost while offline.
 

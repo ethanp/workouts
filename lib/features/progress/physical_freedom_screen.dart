@@ -89,7 +89,6 @@ class const PhysicalFreedomScreen() extends ConsumerWidget {
         ),
       if ((!freedom.hidden(FreedomMeasure.ankles) &&
               freedom.yesterday == null) ||
-          freedom.nextDayComfort != null ||
           freedom.days.any((day) => day.response != null))
         _Recovery(freedom),
       MobilityChecks(freedom),
@@ -189,8 +188,6 @@ class const _Recovery(final PhysicalFreedom freedom) extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: ELayout.spaceSm,
         children: [
-          if (freedom.nextDayComfort case final summary?)
-            Text(summary, style: EText.body.small),
           if (answered.isEmpty &&
               !freedom.hidden(FreedomMeasure.ankles) &&
               freedom.yesterday == null)

@@ -1,8 +1,9 @@
 import 'package:ethan_ui/ethan_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:workouts/balance/training_history.dart';
-import 'package:workouts/features/body_check_in/body_check_in_sheet.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/providers/training_history_provider.dart';
 
@@ -40,9 +41,12 @@ class const SessionEndingScreen({
     padding: ELayout.pagePadding,
     children: [
       ..._improvements(ref.watch(trainingHistoryProvider)),
-      BodyCheckInQuestion(sessionId: finishedSession.id),
+      if (defaultTargetPlatform != TargetPlatform.macOS) _somethingHurtButton(),
     ],
   );
+
+  bool _hasSoreLegOrFoot(TrainingHistory? history) =>
+      history?.symptomLog.currentLegOrFootSymptom(history) != null;
 
   /// Nothing at all when nothing improved.
   List<Widget> _improvements(AsyncValue<TrainingHistory> history) {
@@ -70,6 +74,30 @@ class const SessionEndingScreen({
     ];
   }
 
+  /// Health has no Mac app to open.
+  Widget _somethingHurtButton() => Align(
+    alignment: Alignment.centerLeft,
+    child: OutlinedButton.icon(
+      onPressed: _openHealthQuestion,
+      icon: const Icon(Icons.healing_outlined, size: 18),
+      label: const Text('Something hurt?'),
+      style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+    ),
+  );
+
+  /// "Anything bothering you?" in Health, already listening.
+  Future<void> _openHealthQuestion() async {
+    try {
+      final bool opened = await launchUrl(
+        Uri.parse('healthnotes://bothering'),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened) throw StateError('Health did not open');
+    } catch (error, stackTrace) {
+      errorBus.add(AppError('Open Health', error, stackTrace));
+    }
+  }
+
   Widget _wayOut(BuildContext context, WidgetRef ref) => Padding(
     padding: const EdgeInsets.fromLTRB(
       ELayout.spaceLg,
@@ -82,8 +110,8 @@ class const SessionEndingScreen({
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          ref.watch(trainingHistoryProvider).value?.hasSoreAnkle ?? false
-              ? 'Cardio next? Pick something easy on the ankle, and start it '
+          _hasSoreLegOrFoot(ref.watch(trainingHistoryProvider).value)
+              ? 'Cardio next? Pick something easy on your legs, and start it '
                     'on your Watch.'
               : 'Cardio next? Start it on your Watch.',
           style: EText.caption,

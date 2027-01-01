@@ -1,18 +1,14 @@
-import 'dart:async';
-
 import 'package:ethan_ui/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/features/history/apple_health_sync_button.dart';
 import 'package:workouts/features/progress/answer_card.dart';
 import 'package:workouts/features/progress/answer_trends.dart';
-import 'package:workouts/models/body_check_in.dart';
 import 'package:workouts/models/cardio_type.dart';
 
 import 'package:workouts/models/training_kind.dart';
 import 'package:workouts/models/training_location.dart';
 import 'package:workouts/models/weight.dart';
-import 'package:workouts/services/repositories/body_check_ins_repository.dart';
 import 'package:workouts/services/repositories/movement_self_checks_repository.dart';
 
 import '../support/made_up_people.dart';
@@ -30,17 +26,11 @@ Future<void> _showProgress(
   MadeUpPerson person,
   Future<void> Function(ERenderedScreen rendered) body, {
   MovementSelfChecksRepository? selfChecks,
-  BodyCheckInsRepository? checkIns,
   List<TrainingLocation> locations = const [],
 }) => showWorkoutsScreen(
   tester,
   home: progressInTabs(),
-  overrides: recordsOf(
-    person,
-    selfChecks: selfChecks,
-    checkIns: checkIns,
-    locations: locations,
-  ),
+  overrides: recordsOf(person, selfChecks: selfChecks, locations: locations),
   body: (rendered) async {
     await openProgressTab(rendered, tester);
     await body(rendered);
@@ -153,29 +143,20 @@ void main() {
     });
   });
 
-  testWidgets('the first check-in can be made from the Comfort card', (
+  testWidgets('Comfort points to Health until something is noted there', (
     tester,
   ) async {
-    final checkIns = _CheckInsInMemory();
-    addTearDown(checkIns.close);
-    await _showProgress(tester, MadeUpPerson(), checkIns: checkIns, (
-      rendered,
-    ) async {
+    await _showProgress(tester, MadeUpPerson(), (rendered) async {
       await _scrollTo(tester, _card('Comfort'));
       await tester.ensureVisible(_card('Comfort'));
       await rendered.settle();
-      await rendered.capture('comfort_card_no_check_ins');
+      await rendered.capture('comfort_card_no_notes');
       await tester.tap(_card('Comfort'));
       await rendered.settle();
-      await rendered.capture('comfort_no_check_ins');
-      await tester.tap(find.text('All good'));
-      await rendered.settle();
 
-      expect(checkIns.stored.single.isAllGood, isTrue);
-      expect(find.text('All good.'), findsOneWidget);
-      expect(find.text('Bothering you, by week'), findsOneWidget);
-      expect(find.textContaining('1 check-in so far'), findsOneWidget);
-      await rendered.capture('comfort_first_check_in');
+      expect(find.textContaining('in Health to start'), findsOneWidget);
+      expect(find.text('Bothering you, by week'), findsNothing);
+      await rendered.capture('comfort_no_notes');
     });
   });
 
@@ -219,23 +200,4 @@ void main() {
       expect(find.textContaining('Balance L/R'), findsWidgets);
     });
   });
-}
-
-class _CheckInsInMemory() extends Fake implements BodyCheckInsRepository {
-  final List<BodyCheckIn> stored = [];
-  final _changes = StreamController<List<BodyCheckIn>>.broadcast();
-
-  @override
-  Stream<List<BodyCheckIn>> watchAll() async* {
-    yield [...stored];
-    yield* _changes.stream;
-  }
-
-  @override
-  Future<void> save(BodyCheckIn checkIn) async {
-    stored.insert(0, checkIn);
-    _changes.add([...stored]);
-  }
-
-  Future<void> close() => _changes.close();
 }

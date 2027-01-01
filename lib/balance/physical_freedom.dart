@@ -124,28 +124,8 @@ class PhysicalFreedom(
       yesterday!.answer == null &&
       !hidden(FreedomMeasure.ankles);
 
-  /// Comfort is separate evidence. A missing complaint cannot establish that
-  /// the person did not notice their ankles.
-  String? get nextDayComfort {
-    final trainingDays = {
-      for (final day in days) history.daysAgo(day.date),
-      for (final session in history.pastSessions)
-        if (session.blocks.any((block) => block.logs.isNotEmpty))
-          history.daysAgo(session.startedAt),
-    };
-    final followUps = <int, bool>{};
-    for (final check in history.checkIns) {
-      final age = history.daysAgo(check.recordedAt);
-      if (age >= 55 || !trainingDays.contains(age + 1)) continue;
-      followUps[age] = check.isAllGood;
-    }
-    if (followUps.isEmpty) return null;
-    return 'After a walk, run or logged session, ${followUps.values.where((clear) => clear).length} of ${followUps.length} days had All good as the latest check-in.';
-  }
-
   String get summary {
     if (days.isEmpty) {
-      if (nextDayComfort case final count?) return count;
       return 'Track how freely you move before and after stretching.';
     }
     final answered = days.where((day) => day.response != null);

@@ -1,23 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workouts/balance/quick_do_day.dart';
-import 'package:workouts/models/body_check_in.dart';
 import 'package:workouts/models/quick_do.dart';
 import 'package:workouts/models/quick_do_mark.dart';
-import 'package:workouts/services/llm/llm_body_check_in_prompt.dart';
+import 'package:workouts/services/llm/llm_quick_do_swap_prompt.dart';
 import 'package:workouts/services/quick_do_notifications.dart';
 
 void main() {
   final DateTime day = DateTime(2026, 3, 10);
   final usual = QuickDoDay(day: day).quickDos;
 
-  BodyCheckIn checkIn(
-    DateTime recordedAt, {
+  QuickDoSwapRound round(
+    DateTime decidedAt, {
     List<QuickDoSwap> swaps = const [],
-  }) => BodyCheckIn(
-    id: recordedAt.toIso8601String(),
-    recordedAt: recordedAt,
-    complaints: const [],
-    quickDoSwaps: swaps,
+  }) => QuickDoSwapRound(
+    decidedAt: decidedAt,
+    symptomsAnswered: '',
+    swaps: swaps,
   );
 
   const neckAt2 = QuickDoSwap(
@@ -35,11 +33,11 @@ void main() {
     for (final quickDo in planned.quickDos) quickDo.move,
   ];
 
-  test('a check-in changes only the slots still to come that day', () {
+  test('a swap round changes only the slots still to come that day', () {
     final planned = QuickDoDay(
       day: day,
-      checkIns: [
-        checkIn(DateTime(2026, 3, 10, 11), swaps: [neckAt1030, neckAt2]),
+      swapRounds: [
+        round(DateTime(2026, 3, 10, 11), swaps: [neckAt1030, neckAt2]),
       ],
     );
 
@@ -51,38 +49,41 @@ void main() {
     expect(planned.quickDos[1].insteadOf, usual[1].move);
   });
 
-  test('yesterday’s check-in changes nothing today', () {
+  test('yesterday’s swaps change nothing today', () {
     final planned = QuickDoDay(
       day: day,
-      checkIns: [
-        checkIn(DateTime(2026, 3, 9, 8), swaps: [neckAt2]),
+      swapRounds: [
+        round(DateTime(2026, 3, 9, 8), swaps: [neckAt2]),
       ],
     );
 
     expect(moves(planned), moves(QuickDoDay(day: day)));
   });
 
-  test('a later all-good leaves the slot already sent as it was', () {
-    final planned = QuickDoDay(
-      day: day,
-      checkIns: [
-        checkIn(DateTime(2026, 3, 10, 12)),
-        checkIn(DateTime(2026, 3, 10, 8), swaps: [neckAt1030, neckAt2]),
-      ],
-    );
+  test(
+    'a later round without swaps leaves the slot already sent as it was',
+    () {
+      final planned = QuickDoDay(
+        day: day,
+        swapRounds: [
+          round(DateTime(2026, 3, 10, 12)),
+          round(DateTime(2026, 3, 10, 8), swaps: [neckAt1030, neckAt2]),
+        ],
+      );
 
-    expect(moves(planned), [
-      QuickDo.neckSideStretch,
-      usual[1].move,
-      usual[2].move,
-    ]);
-  });
+      expect(moves(planned), [
+        QuickDo.neckSideStretch,
+        usual[1].move,
+        usual[2].move,
+      ]);
+    },
+  );
 
   test('a done slot keeps the move that was done', () {
     final planned = QuickDoDay(
       day: day,
-      checkIns: [
-        checkIn(DateTime(2026, 3, 10, 8), swaps: [neckAt2]),
+      swapRounds: [
+        round(DateTime(2026, 3, 10, 8), swaps: [neckAt2]),
       ],
       marks: [
         QuickDoMark(
@@ -101,7 +102,7 @@ void main() {
   test('the phone is sent only what is ahead and not done', () {
     final payload = QuickDoNotifications.payload(
       now: DateTime(2026, 3, 10, 11),
-      checkIns: const [],
+      swapRounds: const [],
       marks: [
         QuickDoMark(
           id: usual[1].id,
@@ -138,19 +139,17 @@ void main() {
   });
 
   test('a reply keeps only swaps for slots and moves it was offered', () {
-    final reading =
-        LlmBodyCheckInPrompt(
-          words: 'neck',
+    final swaps =
+        LlmQuickDoSwapPrompt(
+          symptomLines: const ['- neck: 4/10 today'],
           quickDosToCome: [usual[1]],
         ).readReply(
-          '{"complaints":[{"major_component":"Neck","severity_level":14}],'
-          '"quick_do_swaps":['
+          '{"quick_do_swaps":['
           '{"slot":1,"move":"chinTucks","reason":"For your neck"},'
           '{"slot":0,"move":"chinTucks","reason":"For your neck"},'
           '{"slot":1,"move":"backflip","reason":"For your neck"}]}',
         );
 
-    expect(reading.complaints.single.severityLevel, 10);
-    expect(reading.quickDoSwaps.map((swap) => swap.slot), [1]);
+    expect(swaps.map((swap) => swap.slot), [1]);
   });
 }

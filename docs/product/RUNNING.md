@@ -1,6 +1,6 @@
 # Running
 
-What should I run today without paying for it in my ankles and Achilles tomorrow? The coach decides whether you run and which walk-jog, from your recorded runs, what your ankles said the day after, your latest check-in and your [Health log](RULES.md#health-log). Today shows it and Apple's Workout app on the Watch leads you through it. You can always run something else: any recorded run counts.
+What should I run today without paying for it in my ankles and Achilles tomorrow? The coach decides whether you run and which walk-jog, from your recorded runs, what your ankles said the day after and your [Health log](RULES.md#health-log). Today shows it and Apple's Workout app on the Watch leads you through it. You can always run something else: any recorded run counts.
 
 ## Who decides
 
@@ -49,7 +49,6 @@ Without the coach, the first reason that applies is shown.
 | --- | --- |
 | You ran today | Done. Tomorrow's answer decides the next one. |
 | Your Health log has a leg or foot symptom from the last 3 days | Walk or use the elliptical if that is comfortable. |
-| The latest [Comfort check-in](PROGRESS.md#read-the-answers) has an ankle complaint, Achilles included | Walk or use the elliptical if that is comfortable. It clears with a check-in that has no ankle complaint. |
 | Today's ankle answer is Sore or Changed my movement, after any walk or run | The same |
 | You ran yesterday | A day between runs |
 | The last run left your ankles sore | Two full days between runs instead of one |

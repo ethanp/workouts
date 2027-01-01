@@ -23,7 +23,7 @@ import 'package:workouts/models/cardio_type.dart';
 import 'package:workouts/models/movement_self_check.dart';
 import 'package:workouts/models/training_location.dart';
 import 'package:workouts/models/workout_template.dart';
-import 'package:workouts/services/repositories/body_check_ins_repository.dart';
+import 'package:workouts/providers/health_log_provider.dart';
 import 'package:workouts/services/repositories/movement_self_checks_repository.dart';
 
 import '../support/made_up_people.dart';
@@ -51,12 +51,11 @@ Future<void> openProgressTab(
 class _OpenDatabase() extends Fake implements PowerSyncDatabase;
 
 /// Every stream Progress reads, fed from [person] instead of a database. Pass
-/// [selfChecks] or [checkIns] to keep those in a repository instead.
+/// [selfChecks] to keep those in a repository instead.
 List<Override> recordsOf(
   MadeUpPerson person, {
   MovementSelfChecksRepository? selfChecks,
   FreedomRepository? freedom,
-  BodyCheckInsRepository? checkIns,
   List<TrainingLocation> locations = const [],
   DateTime? now,
 }) => [
@@ -67,12 +66,7 @@ List<Override> recordsOf(
   cardioWorkoutsProvider.overrideWith(
     (ref) => Stream.value(person.cardioWorkouts),
   ),
-  if (checkIns == null)
-    bodyCheckInsProvider.overrideWith(
-      (ref) => Stream.value(person.checkIns.reversed.toList()),
-    )
-  else
-    bodyCheckInsRepositoryProvider.overrideWithValue(checkIns),
+  healthLogProvider.overrideWith((ref) => Stream.value(person.healthLog)),
   if (freedom == null)
     freedomObservationsProvider.overrideWith((ref) => Stream.value([]))
   else

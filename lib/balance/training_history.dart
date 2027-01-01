@@ -11,7 +11,7 @@ import 'package:workouts/balance/strength_answer.dart';
 import 'package:workouts/balance/training_mix.dart';
 import 'package:workouts/balance/cardio_points_week.dart';
 import 'package:workouts/features/history/charts/weekly_activity_aggregator.dart';
-import 'package:workouts/models/body_check_in.dart';
+import 'package:workouts/features/workout_generation/symptom_log.dart';
 import 'package:workouts/models/cardio_workout.dart';
 import 'package:workouts/models/fitness_goal.dart';
 import 'package:workouts/models/movement_self_check.dart';
@@ -26,7 +26,7 @@ import 'package:workouts/models/workout_exercise.dart';
 class TrainingHistory({
   required List<Session> sessions,
   List<CardioWorkout> cardioWorkouts = const [],
-  List<BodyCheckIn> checkIns = const [],
+  final HealthLog healthLog = const HealthLog.empty(),
   List<MovementSelfCheck> selfChecks = const [],
   final List<FreedomObservation> observations = const [],
   final List<FitnessGoal> goals = const [],
@@ -43,18 +43,14 @@ class TrainingHistory({
       for (final workout in cardioWorkouts)
         if (daysAgo(workout.startedAt) >= 0) workout.id: workout,
     }.values.sortedBy((workout) => workout.startedAt);
-    this.checkIns = checkIns
-        .where((checkIn) => daysAgo(checkIn.recordedAt) >= 0)
-        .sortedBy((checkIn) => checkIn.recordedAt);
     this.selfChecks = selfChecks
         .where((selfCheck) => daysAgo(selfCheck.recordedAt) >= 0)
         .sortedBy((selfCheck) => selfCheck.recordedAt);
   }
 
-  /// Oldest first, like the three lists below.
+  /// Oldest first, like the two lists below.
   late final List<Session> sessions;
   late final List<CardioWorkout> cardioWorkouts;
-  late final List<BodyCheckIn> checkIns;
   late final List<MovementSelfCheck> selfChecks;
 
   /// Sessions whose logged sets are history: finished ones, and ones left open
@@ -94,16 +90,8 @@ class TrainingHistory({
         (performance) => performance.key,
       );
 
-  /// Ankle complaints of the latest check-in. They stand until a later
-  /// check-in has none.
-  List<BodyComplaint> get soreAnkles =>
-      checkIns.lastOrNull?.complaints
-          .where((complaint) => complaint.isAnkle)
-          .toList() ??
-      const [];
-
-  /// While true, leave out jumping, running and hard balance work.
-  bool get hasSoreAnkle => soreAnkles.isNotEmpty;
+  /// What the Health log says of the last 14 days.
+  late final SymptomLog symptomLog = healthLog.symptomsAsOf(now);
 
   late final TrainingMix mix = TrainingMix.fromHistory(this);
 

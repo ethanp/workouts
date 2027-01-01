@@ -31,7 +31,6 @@ void main() {
     final spot = history.comfort.ankleSpots.single;
     expect(spot.label, 'Left outer ankle');
     expect(spot.countInFourWeeksBefore, greaterThan(spot.countInLastFourWeeks));
-    expect(history.hasSoreAnkle, isFalse);
   });
 
   test('C restarts lighter with nothing that reads as failure', () {

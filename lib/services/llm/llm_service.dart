@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 import 'dart:async';
 
 import 'package:ethan_sync/ethan_sync.dart';
@@ -21,8 +23,10 @@ import 'package:workouts/models/workout_exercise.dart';
 import 'package:workouts/models/workout_template.dart';
 import 'package:workouts/services/context_builder.dart';
 import 'package:workouts/services/llm/draft_reply_reader.dart';
+import 'package:workouts/providers/health_log_provider.dart';
 import 'package:workouts/services/backend/service_urls.dart';
-import 'package:workouts/services/llm/llm_body_check_in_prompt.dart';
+import 'package:workouts/models/quick_do.dart';
+import 'package:workouts/services/llm/llm_quick_do_swap_prompt.dart';
 import 'package:workouts/services/llm/llm_form_cue_prompt.dart';
 import 'package:workouts/services/llm/llm_influence_prompt.dart';
 import 'package:workouts/services/llm/llm_location_equipment_prompt.dart';
@@ -72,10 +76,10 @@ class LlmService({
     if (RunPlan.hasRunToday(history)) {
       return const RunAnotherDay.afterTodaysRun();
     }
-    final symptomLog = await _symptomLogReader.read(
+    final symptomLog = (await _symptomLogReader.read(
       httpClient,
       now: history.now,
-    );
+    )).symptomsAsOf(history.now);
     final prompt = LlmRunPrompt(history: history, symptomLog: symptomLog);
     const answers = RunAnswerStore();
     try {
@@ -102,21 +106,30 @@ class LlmService({
     }
   }
 
-  /// The symptoms [words] describe and the quick-do swaps they call for.
-  Future<BodyCheckInReading> readBodyCheckIn({
-    required String words,
+  /// Which of [quickDosToCome] should give way to a move that helps with what
+  /// [symptomLines] say hurts.
+  Future<List<QuickDoSwap>> suggestQuickDoSwaps({
+    required List<String> symptomLines,
     required List<PlannedQuickDo> quickDosToCome,
   }) async {
-    final prompt = LlmBodyCheckInPrompt(
-      words: words,
+    final prompt = LlmQuickDoSwapPrompt(
+      symptomLines: symptomLines,
       quickDosToCome: quickDosToCome,
     );
     return prompt.readReply(
       await _llmProxy.askForJson(
-        systemPrompt: LlmBodyCheckInPrompt.systemPrompt,
+        systemPrompt: LlmQuickDoSwapPrompt.systemPrompt,
         userPrompt: prompt.userPrompt,
       ),
     );
+  }
+
+  Future<SymptomLog> _symptomsNow(http.Client httpClient) async {
+    final DateTime now = clock.now();
+    return (await _symptomLogReader.read(
+      httpClient,
+      now: now,
+    )).symptomsAsOf(now);
   }
 
   /// [context] and the recent health log as the coach reads them. Asks the
@@ -126,7 +139,7 @@ class LlmService({
     required http.Client httpClient,
   }) async => const LlmWorkoutPromptBuilder().buildUserPrompt(
     context,
-    symptomLog: await _symptomLogReader.read(httpClient),
+    symptomLog: await _symptomsNow(httpClient),
   );
 
   /// The changes [context]'s words ask of [draft], given as they are written.
@@ -142,7 +155,7 @@ class LlmService({
     _log.log('Changing the draft...');
     const prompt = LlmWorkoutPromptBuilder();
     final reader = DraftReplyReader();
-    final symptomLog = await _symptomLogReader.read(httpClient);
+    final symptomLog = await _symptomsNow(httpClient);
     final pieces = _llmProxy.streamReply(
       messages: [
         {'role': 'system', 'content': prompt.buildRevisionSystemPrompt()},
@@ -285,8 +298,6 @@ LlmService llmService(Ref ref) {
   );
   return LlmService(
     llmProxy: llmProxy,
-    symptomLogReader: SymptomLogReader(
-      postgrestUrl: ref.watch(healthPostgrestUrlProvider),
-    ),
+    symptomLogReader: ref.watch(symptomLogReaderProvider),
   );
 }

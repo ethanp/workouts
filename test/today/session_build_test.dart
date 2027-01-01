@@ -183,35 +183,6 @@ void main() {
     expect(reason.toLowerCase(), isNot(matches('fail|miss|behind|lapse')));
   });
 
-  test('a sore ankle rules out jumping, running and hard balance', () async {
-    coach.reply = proposedSession(
-      blocks: [
-        proposedBlock('Power', [
-          proposedExercise('Box Jump'),
-          proposedExercise('Golden Rooster Stand'),
-          proposedExercise('Kettlebell Single-Leg Romanian Deadlift'),
-          proposedExercise('Single-Leg Glute Bridge'),
-          proposedExercise('Kettlebell Deadlift'),
-        ]),
-      ],
-    );
-    final person = MadeUpPerson.withSoreAnkle();
-    await submit(containerFor(person), 'jumps please');
-
-    expect(
-      const LlmWorkoutPromptBuilder().buildUserPrompt(coach.received.single),
-      contains(
-        'Sore left outer ankle (3/10): no jumping, no running, no hard '
-        'balance on it.',
-      ),
-    );
-    final stored = (await repository.fetchTemplates()).single;
-    expect(stored.blocks.single.exercises.map((exercise) => exercise.name), [
-      'Single-Leg Glute Bridge',
-      'Kettlebell Deadlift',
-    ]);
-  });
-
   test('cardio, Zone 2, its cooldown and sauna are dropped', () async {
     coach.reply = proposedSession(
       blocks: [
@@ -376,17 +347,6 @@ void main() {
         const LlmWorkoutPromptBuilder().buildUserPrompt(coach.received.last),
         contains('- "Full gym session" (Strength, 30 min): Plank'),
       );
-    });
-
-    test('with jumping is not started on a sore ankle', () async {
-      await save('Power day', exercise: 'Box Jump');
-      coach.reply = {'savedWorkout': 'Power day'};
-      final person = MadeUpPerson.withSoreAnkle();
-
-      final failed = await submit(containerFor(person), 'power day');
-
-      expect(failed, isA<SessionBuildFailed>());
-      expect(await repository.fetchTodaysWorkout(), isNull);
     });
   });
 }

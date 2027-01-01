@@ -26,8 +26,8 @@ import 'package:workouts/services/repositories/templates/template_repository_pow
 
 class _NoSymptoms() extends Fake implements SymptomLogReader {
   @override
-  Future<SymptomLog> read(Object httpClient, {DateTime? now}) async =>
-      const SymptomLog();
+  Future<HealthLog> read(Object httpClient, {DateTime? now}) async =>
+      const HealthLog.empty();
 }
 
 /// Any use of the coach fails the test.

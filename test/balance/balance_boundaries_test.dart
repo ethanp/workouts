@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workouts/balance/lift_suggestion.dart';
 import 'package:workouts/balance/progress_answer.dart';
 import 'package:workouts/balance/training_history.dart';
-import 'package:workouts/models/body_check_in.dart';
 import 'package:workouts/models/session.dart';
 import 'package:workouts/models/training_kind.dart';
 import 'package:workouts/models/weight.dart';
@@ -27,7 +26,6 @@ void main() {
     expect(history.mix.mostDue(), TrainingKind.gymStrength);
     expect(history.mix.mostDue(canBeDone: (kind) => false), isNull);
     expect(history.cardioPointsPastSevenDays.points, 0);
-    expect(history.hasSoreAnkle, isFalse);
   });
 
   test('exactly 4 weeks ago belongs to the weeks before', () {
@@ -42,15 +40,27 @@ void main() {
     );
   });
 
-  test('two check-ins in one window is too little', () {
+  test('two days of Health notes in one window is too little', () {
     final history = MadeUpPerson(
-      checkIns: [
+      healthNotes: [
         for (final daysAgo in [1, 2, 30, 31, 32])
-          MadeUpPerson.checkIn(daysAgo: daysAgo),
+          MadeUpPerson.healthNote(daysAgo: daysAgo),
       ],
     ).history;
 
     expect(history.comfort.verdict, AnswerVerdict.notEnoughYet);
+  });
+
+  test('noting one thing twice in a day does not read as hurting more', () {
+    double? lately(List<(String, String, int)> noted) => MadeUpPerson(
+      healthNotes: [
+        for (var note = 0; note < 2; note++)
+          MadeUpPerson.healthNote(daysAgo: 1, symptoms: noted),
+      ],
+    ).history.comfort.meanBurdenInLastFourWeeks;
+
+    expect(lately([('Neck', '', 4)]), 2);
+    expect(lately([('Neck', '', 4), ('Back', '', 6)]), 5);
   });
 
   test('3 weeks away lowers the weight and 20 days does not', () {
@@ -299,28 +309,6 @@ void main() {
     ).history;
 
     expect(history.cardioPointsPastSevenDays.points, 30);
-  });
-
-  test('a sore ankle lasts until a check-in without one', () {
-    const sore = BodyComplaint(
-      majorComponent: 'Ankle',
-      minorComponent: 'Right front',
-      severityLevel: 8,
-    );
-    final stillSore = MadeUpPerson(
-      checkIns: [
-        MadeUpPerson.checkIn(daysAgo: 40, complaints: [sore]),
-      ],
-    ).history;
-    final recovered = MadeUpPerson(
-      checkIns: [
-        MadeUpPerson.checkIn(daysAgo: 1),
-        MadeUpPerson.checkIn(daysAgo: 40, complaints: [sore]),
-      ],
-    ).history;
-
-    expect(stillSore.hasSoreAnkle, isTrue);
-    expect(recovered.hasSoreAnkle, isFalse);
   });
 
   test('improvements name only what beat last time', () {

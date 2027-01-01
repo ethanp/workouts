@@ -28,7 +28,7 @@ Skipping adds no evidence either way. Correct an answer in Physical freedom unti
 
 The running milestone is a mile with ankles unnoticed the next day. It needs a day of running alone, a run of at least one mile and the answer Didn't notice.
 
-**Next-day resilience** counts answers over eight weeks by kind of day. It also counts how often the latest [Comfort check-in](PROGRESS.md#read-the-answers) the day after a walk, run or logged session was All good. These are counts from your history. They do not say what caused a sore day.
+**Next-day resilience** counts answers over eight weeks by kind of day. These are counts from your history. They do not say what caused a sore day.
 
 ## Posture and mobility
 
@@ -56,7 +56,7 @@ Below each check, compare the last four weeks with the four before: how many ans
 
 ## What the coach sees
 
-A new request includes [today's run](RUNNING.md), yesterday's activity with today's ankle answer, and today's baselines from before stretching. Older and hidden answers are left out. This is context only. An ankle complaint in the latest Comfort check-in is still what [filters exercises](RULES.md#what-is-due).
+A new request includes [today's run](RUNNING.md), yesterday's activity with today's ankle answer, and today's baselines from before stretching. Older and hidden answers are left out. This is context only. The coach judges what is sore from the [Health log](RULES.md#health-log).
 
 ## Earlier movement checks
 

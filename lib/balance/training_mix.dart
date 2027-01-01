@@ -107,7 +107,7 @@ class const TrainingMix(final List<KindAttention> mostDueFirst) {
       mostDueFirst.firstWhere((attention) => attention.kind == kind);
 
   /// The most due kind that can be done: [canBeDone] is where the caller
-  /// applies the location, its equipment, the time and a sore ankle. Null when
+  /// applies the location, its equipment and the time. Null when
   /// it rules out every kind.
   TrainingKind? mostDue({bool Function(TrainingKind kind)? canBeDone}) =>
       mostDueFirst

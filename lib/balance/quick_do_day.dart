@@ -1,6 +1,5 @@
 import 'package:collection/collection.dart';
 import 'package:ethan_utils/ethan_utils.dart';
-import 'package:workouts/models/body_check_in.dart';
 import 'package:workouts/models/quick_do.dart';
 import 'package:workouts/models/quick_do_mark.dart';
 
@@ -31,7 +30,7 @@ class QuickDoDay({
   required final DateTime day,
 
   /// Any order; only those of [day] count.
-  final List<BodyCheckIn> checkIns = const [],
+  final List<QuickDoSwapRound> swapRounds = const [],
   final List<QuickDoMark> marks = const [],
 }) {
   static const timesOfDay = [(10, 30), (14, 0), (17, 30)];
@@ -54,16 +53,17 @@ class QuickDoDay({
     final usual = _rotationMove(slot);
     final unmarked = PlannedQuickDo(slot: slot, at: at, move: usual);
     final mark = marks.firstWhereOrNull((mark) => mark.id == unmarked.id);
-    // The latest check-in made before the slot's time decides it, so a later
+    // The latest round decided before the slot's time decides it, so a later
     // one leaves earlier slots as they were sent.
-    final swap = checkIns
-        .where((checkIn) {
-          final recordedAt = checkIn.recordedAt.toLocal();
-          return recordedAt.startOfDay == day.startOfDay && recordedAt.isBefore(at);
-        })
-        .sortedBy((checkIn) => checkIn.recordedAt)
+    final swap = swapRounds
+        .where(
+          (round) =>
+              round.decidedAt.startOfDay == day.startOfDay &&
+              round.decidedAt.isBefore(at),
+        )
+        .sortedBy((round) => round.decidedAt)
         .lastOrNull
-        ?.quickDoSwaps
+        ?.swaps
         .firstWhereOrNull((swap) => swap.slot == slot);
     final move = mark?.move ?? swap?.move ?? usual;
     final isSwapped = swap != null && swap.move == move && move != usual;

@@ -21,7 +21,7 @@ conversation: goals, notes and loads change in the app.
 ## 1. Read
 
 - `get_planning_context` with Ethan's own words: hard exclusions, places and
-  equipment, how long ago each kind of training was, body check-in, health log,
+  equipment, how long ago each kind of training was, health log,
   loads with the last sets, cardio, past sessions, goals, influences, saved
   workouts and exercise names. Its order is not a ranking of what matters.
   Without a health log section, use the health MCP server: `list_symptoms`
@@ -35,7 +35,7 @@ conversation: goals, notes and loads change in the app.
 If the API is unreachable, open the Mac app: `open -g -a /Applications/workouts.app`.
 If `get_planning_context` is missing or fails, read `list_goals` and query
 `background_notes`, `training_influences`, `training_locations`,
-`session_set_logs`, `body_check_ins` and `cardio_workouts`.
+`session_set_logs` and `cardio_workouts`.
 
 ## 2. Decide, in this order
 
@@ -55,10 +55,10 @@ If `get_planning_context` is missing or fails, read `list_goals` and query
 5. **Influences.** Let their principles shape selection, loading, order and
    cues. Where two disagree, such as adding weight every session against
    staying submaximal, choose by the goals and recent results, and say which.
-6. **Today's body.** Swap or lighten what would aggravate a complaint, and keep
+6. **Today's body.** Swap or lighten what would aggravate anything sore, and keep
    the goal the exercise served: a split squat for a hinge, a supported row for
    a bent-over one. Stiffness that stretching has not eased is a reason to add
-   strength around the joint. An ankle complaint rules out jumping, running and
+   strength around the joint. A sore ankle rules out jumping, running and
    hard balance.
 
 **Loads.** Use the suggested load or lighter, never heavier. Repeat a weight

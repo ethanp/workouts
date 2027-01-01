@@ -1,14 +1,11 @@
 import 'package:workouts/features/running/run_plan_provider.dart';
 import 'package:workouts/features/progress/ankle_question.dart';
 import 'package:ethan_ui/ethan_ui.dart';
-import 'package:ethan_utils/ethan_utils.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:workouts/balance/training_history.dart';
 import 'package:workouts/features/today/draft_review_provider.dart';
 import 'package:workouts/features/today/draft_review_view.dart';
 import 'package:workouts/features/active_session/active_session_provider.dart';
-import 'package:workouts/features/body_check_in/body_check_in_sheet.dart';
 import 'package:workouts/features/quick_dos/quick_dos_card.dart';
 import 'package:workouts/features/library/locations_provider.dart';
 import 'package:workouts/features/settings/settings_gear.dart';
@@ -158,7 +155,6 @@ class _TodayScreenState() extends ConsumerState<TodayScreen> {
         ),
         if (ref.watch(trainingHistoryProvider).value case final history?) ...[
           QuickDosCard(history),
-          _botheringEntry(history),
           ?_runCard(),
         ],
       ],
@@ -179,7 +175,6 @@ class _TodayScreenState() extends ConsumerState<TodayScreen> {
         const DoneForTodayCard(),
         _requestField(build, RequestPrompt.somethingElse),
         QuickDosCard(today.history),
-        _botheringEntry(today.history),
         if (today.history.freedom.ask)
           AnkleQuestion(today.history.freedom.yesterday!),
         ?_runCard(),
@@ -188,7 +183,6 @@ class _TodayScreenState() extends ConsumerState<TodayScreen> {
         if (today.history.returnAfterGap case final gap?) WelcomeBack(gap),
         _requestField(build, RequestPrompt.firstOfTheDay),
         QuickDosCard(today.history),
-        _botheringEntry(today.history),
         CardioPointsCard(today.history.cardioPointsPastSevenDays),
         if (today.history.freedom.ask)
           AnkleQuestion(today.history.freedom.yesterday!),
@@ -213,32 +207,6 @@ class _TodayScreenState() extends ConsumerState<TodayScreen> {
           setState(() => _locationId = locationId),
       onSubmitted: _buildSession,
       failureMessage: build is SessionBuildFailed ? build.message : null,
-    );
-  }
-
-  /// Today's answer once given; before that the question, with what was last
-  /// bothering kept in view.
-  Widget _botheringEntry(TrainingHistory history) {
-    final latest = history.checkIns.lastOrNull;
-    final answeredToday =
-        latest != null && history.daysAgo(latest.recordedAt) == 0
-        ? latest
-        : null;
-    return ECard(
-      padding: const EdgeInsets.all(ELayout.spaceMd),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          BodyCheckInQuestion(
-            key: ValueKey(history.now.dayKey),
-            answered: answeredToday,
-          ),
-          if (answeredToday == null && latest != null && !latest.isAllGood) ...[
-            ELayout.vSpace.sm,
-            Text(history.lastBothering(latest), style: EText.body.small.muted),
-          ],
-        ],
-      ),
     );
   }
 

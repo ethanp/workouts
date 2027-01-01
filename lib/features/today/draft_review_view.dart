@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/features/active_session/active_session_provider.dart';
 import 'package:workouts/features/active_session/replace_exercise/replace_exercise_picker_screen.dart';
-import 'package:workouts/features/body_check_in/body_check_in_sheet.dart';
 import 'package:workouts/features/library/exercise_picker_screen.dart';
 import 'package:workouts/features/running/run_plan_provider.dart';
 import 'package:workouts/features/today/draft_change_sheet.dart';
@@ -15,7 +14,6 @@ import 'package:workouts/features/today/exercise_edit_sheet.dart';
 import 'package:workouts/features/today/ready_session_cards.dart';
 import 'package:workouts/features/today/run_plan_card.dart';
 import 'package:workouts/features/today/session_draft.dart';
-import 'package:workouts/features/today/today_cards.dart';
 import 'package:workouts/features/today/today_state.dart';
 import 'package:workouts/models/workout_exercise.dart';
 
@@ -85,7 +83,6 @@ class _DraftReviewViewState() extends ConsumerState<DraftReviewView> {
           ..._summary(shown, review),
           _plan(shown, review),
           ?_runCard(),
-          ?_botheringEntry(shown),
         ]),
       ),
       Container(
@@ -120,7 +117,6 @@ class _DraftReviewViewState() extends ConsumerState<DraftReviewView> {
               ..._summary(shown, review),
               _controls(shown, review),
               ?_runCard(),
-              ?_botheringEntry(shown),
             ]),
           ),
           Expanded(child: _scrolling([_plan(shown, review)])),
@@ -259,15 +255,6 @@ class _DraftReviewViewState() extends ConsumerState<DraftReviewView> {
     ref.read(draftReviewProvider.notifier).finishReview();
     ref.read(activeSessionProvider.notifier).start(shown.template.id);
   }
-
-  /// Only a standing complaint bears on the plan in hand.
-  Widget? _botheringEntry(TodayReady shown) =>
-      shown.history.checkIns.lastOrNull?.complaints.isNotEmpty ?? false
-      ? BotheringEntry(
-          history: shown.history,
-          onActivated: () => BodyCheckInSheet.show(context),
-        )
-      : null;
 
   Future<void> _askForChange() async {
     final DraftReviewNotifier review = ref.read(draftReviewProvider.notifier);

@@ -2,8 +2,6 @@ import 'package:ethan_utils/ethan_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workouts/balance/run_plan.dart';
 import 'package:workouts/balance/training_history.dart';
-import 'package:workouts/features/workout_generation/symptom_log.dart';
-import 'package:workouts/models/body_check_in.dart';
 import 'package:workouts/models/cardio_type.dart';
 import 'package:workouts/models/cardio_workout.dart';
 import 'package:workouts/models/freedom_observation.dart';
@@ -11,8 +9,7 @@ import 'package:workouts/models/freedom_observation.dart';
 import '../support/made_up_people.dart';
 
 extension on TrainingHistory {
-  RunPlan get planByFixedRules =>
-      RunPlan.byFixedRules(this, const SymptomLog());
+  RunPlan get planByFixedRules => RunPlan.byFixedRules(this, symptomLog);
 }
 
 class const _Outing(
@@ -27,7 +24,7 @@ void main() {
 
   RunPlan planAfter(
     List<_Outing> outings, {
-    List<BodyComplaint> complaints = const [],
+    List<(String, String, int)> noted = const [],
   }) => TrainingHistory(
     sessions: const [],
     cardioWorkouts: [
@@ -56,10 +53,12 @@ void main() {
             reading: nextDay.label,
           ),
     ],
-    checkIns: [
-      if (complaints.isNotEmpty)
-        MadeUpPerson.checkIn(daysAgo: 0, complaints: complaints),
-    ],
+    healthLog: MadeUpPerson(
+      healthNotes: [
+        if (noted.isNotEmpty)
+          MadeUpPerson.healthNote(daysAgo: 0, symptoms: noted),
+      ],
+    ).healthLog,
     now: now,
   ).planByFixedRules;
 
@@ -148,17 +147,8 @@ void main() {
 
   test('sore ankles today mean no run, whatever made them sore', () {
     expect(
-      planAfter(
-        [],
-        complaints: const [
-          BodyComplaint(
-            majorComponent: 'Ankle',
-            minorComponent: 'Right back',
-            severityLevel: 3,
-          ),
-        ],
-      ).reason,
-      contains('right back ankle'),
+      planAfter([], noted: const [('Ankle', 'Right back', 3)]).reason,
+      contains('ankle (right back)'),
     );
     const walkThen = _Outing.new;
     expect(

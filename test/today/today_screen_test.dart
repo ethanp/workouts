@@ -7,11 +7,10 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/features/running/run_plan_provider.dart';
-import 'package:workouts/features/workout_generation/symptom_log.dart';
 import 'package:workouts/balance/run_plan.dart';
 import 'package:workouts/balance/quick_do_day.dart';
 import 'package:workouts/balance/training_history.dart';
-import 'package:workouts/models/body_check_in.dart';
+import 'package:workouts/features/quick_dos/quick_do_swaps.dart';
 import 'package:workouts/models/quick_do.dart';
 import 'package:workouts/models/quick_do_mark.dart';
 import 'package:workouts/services/repositories/quick_do_marks_repository.dart';
@@ -109,16 +108,12 @@ List<Override> _overrides(
   SessionBuild build = const SessionBuildIdle(),
   DateTime? now,
   List<QuickDoMark> marks = const [],
-  List<BodyCheckIn> checkIns = const [],
+  List<QuickDoSwapRound> swapRounds = const [],
 }) => [
   trainingHistoryProvider.overrideWith(
     (ref) async => now == null
         ? person.history
-        : TrainingHistory(
-            sessions: person.sessions,
-            checkIns: checkIns,
-            now: now,
-          ),
+        : TrainingHistory(sessions: person.sessions, now: now),
   ),
   activeSessionProvider.overrideWith(() => _ActiveSession(active)),
   todayWorkoutReferenceProvider.overrideWith((ref) => Stream.value(reference)),
@@ -126,10 +121,11 @@ List<Override> _overrides(
   locationsProvider.overrideWith((ref) => Stream.value(_locations)),
   sessionBuildProvider.overrideWith(() => _RecordingBuild(build)),
   quickDoMarksProvider.overrideWithValue(AsyncData(marks)),
+  quickDoSwapRoundsProvider.overrideWithValue(AsyncData(swapRounds)),
   runPlanProvider.overrideWith(
     (ref) async => RunPlan.byFixedRules(
       await ref.watch(trainingHistoryProvider.future),
-      const SymptomLog(),
+      (await ref.watch(trainingHistoryProvider.future)).symptomLog,
     ),
   ),
 ];
@@ -199,7 +195,7 @@ void main() {
     expect(find.text('90 of 150 cardio points'), findsOneWidget);
     expect(find.byType(RunPlanCard), findsOneWidget);
     expect(find.text(WalkJog.stopCue), findsOneWidget);
-    expect(find.text('Anything bothering you?'), findsOneWidget);
+    expect(find.text('Anything bothering you?'), findsNothing);
     expect(find.text('Start'), findsNothing);
   });
 
@@ -344,14 +340,14 @@ void main() {
     );
   });
 
-  testWidgets('a sore spot from the latest check-in is shown', (tester) async {
+  testWidgets('a sore ankle in the Health log means no run', (tester) async {
     final person = MadeUpPerson.withSoreAnkle();
     await showWorkoutsScreen(
       tester,
       overrides: _overrides(person),
       home: const EScaffoldShell(body: TodayScreen()),
       body: (rendered) async {
-        expect(find.textContaining('Left outer ankle'), findsOneWidget);
+        expect(find.text('Anything bothering you?'), findsNothing);
         expect(find.text('No run today'), findsOneWidget);
         expect(find.text(WalkJog.paceCue), findsNothing);
         await rendered.captureScrolled('today_sore_phone');
@@ -359,23 +355,14 @@ void main() {
     );
   });
 
-  group('quick-dos after a morning check-in', () {
+  group('quick-dos after something hurt this morning', () {
     final DateTime morning = DateTime(2026, 3, 10, 8);
     final DateTime lateMorning = DateTime(2026, 3, 10, 11);
     final usual = QuickDoDay(day: morning).quickDos;
-    final checkIn = BodyCheckIn(
-      id: 'morning',
-      recordedAt: morning,
-      words: 'neck is stiff and I slept badly',
-      complaints: const [
-        BodyComplaint(
-          majorComponent: 'Neck',
-          severityLevel: 4,
-          notes: 'stiff on waking',
-        ),
-        BodyComplaint(majorComponent: 'Sleep', severityLevel: 5),
-      ],
-      quickDoSwaps: const [
+    final round = QuickDoSwapRound(
+      decidedAt: morning,
+      symptomsAnswered: 'neck:4',
+      swaps: const [
         QuickDoSwap(
           slot: 1,
           move: QuickDo.neckSideStretch,
@@ -390,7 +377,7 @@ void main() {
         ..._overrides(
           MadeUpPerson.a(),
           now: lateMorning,
-          checkIns: [checkIn],
+          swapRounds: [round],
           marks: [
             QuickDoMark(
               id: usual.first.id,
@@ -407,8 +394,6 @@ void main() {
           find.text('For your neck, in place of ${usual[1].move.title}'),
           findsOneWidget,
         );
-        expect(find.text('4/10'), findsOneWidget);
-        expect(find.text('stiff on waking'), findsOneWidget);
       },
     );
   });

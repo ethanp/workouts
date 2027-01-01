@@ -1,9 +1,6 @@
 import 'package:ethan_ui/ethan_ui.dart';
-import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/balance/return_after_gap.dart';
-import 'package:workouts/balance/training_history.dart';
-import 'package:workouts/models/body_check_in.dart';
 import 'package:workouts/balance/cardio_points_week.dart';
 
 class const WelcomeBack(final ReturnAfterGap gap) extends StatelessWidget {
@@ -78,54 +75,5 @@ class const DoneForTodayCard() extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-/// Opens the check-in, showing quietly what the latest one said is bothering.
-class const BotheringEntry({
-  required final TrainingHistory history,
-  required final VoidCallback onActivated,
-}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final latest = history.checkIns.lastOrNull;
-    return ECard(
-      kind: ESurfaceKind.row,
-      padding: const EdgeInsets.all(ELayout.spaceMd),
-      onActivated: onActivated,
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Anything bothering you?', style: EText.label.medium),
-                if (latest != null && !latest.isAllGood)
-                  Text(
-                    history.lastBothering(latest),
-                    style: EText.body.small.muted,
-                  ),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right, color: EColors.textMuted),
-        ],
-      ),
-    );
-  }
-}
-
-extension LastBothering on TrainingHistory {
-  /// "Back 3/10, Neck 4/10 yesterday".
-  String lastBothering(BodyCheckIn checkIn) {
-    final String day = switch (daysAgo(checkIn.recordedAt)) {
-      0 => 'today',
-      1 => 'yesterday',
-      _ => checkIn.recordedAt.toLocal().mdyy,
-    };
-    final String listed = checkIn.complaints
-        .map((complaint) => '${complaint.label} ${complaint.severityLevel}/10')
-        .join(', ');
-    return '$listed, $day';
   }
 }

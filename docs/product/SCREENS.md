@@ -4,8 +4,8 @@
 
 | [Today](WORKFLOWS.md) | [Session saved](SESSION.md) | [Program](PROGRAM.md) |
 | --- | --- | --- |
-| ![Two blocks ready for review](../../screenshots/today.png) | ![Improvement and optional check-in](../../screenshots/session-ending.png) | ![Five training kinds above Goals and Templates](../../screenshots/program.png) |
-| Open Back Squat to change one lift. Add exercise belongs to its block. Change below both blocks can affect the whole plan. | The increase from 130 to 135 compares with last time. All good records a check-in. Done leaves the screen. | Read what each kind supports. Scroll below Templates for exercises and coach context. The gear opens Settings from any main tab. |
+| ![Two blocks ready for review](../../screenshots/today.png) | ![Improvement and a Something hurt button](../../screenshots/session-ending.png) | ![Five training kinds above Goals and Templates](../../screenshots/program.png) |
+| Open Back Squat to change one lift. Add exercise belongs to its block. Change below both blocks can affect the whole plan. | The increase from 130 to 135 compares with last time. Something hurt? opens Health's question. Done leaves the screen. | Read what each kind supports. Scroll below Templates for exercises and coach context. The gear opens Settings from any main tab. |
 
 During a session, use the top bar to hide or finish. The block arrows change what you see. The exercise menu contains History and swap options. On Watch, swipe to the session page for pause and stop.
 

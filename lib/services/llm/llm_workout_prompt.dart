@@ -30,9 +30,9 @@ Priorities, highest first:
 2. The request, in the person's own words. It decides what the session is.
 3. Whatever the request leaves open, fill from "My goals", highest priority first. Goals of priority 1 get the first claim on the session's time, and lower ones get what is left. For an open request, choose the main work by asking which exercises here move the priority 1 goals, posture ones included, and give those the most sets. Prefer exercises that serve several goals. Asking for the gym asks for strength training there, chosen for the goals. Leave goals that only cardio can move to the watch, and keep legs fresh for them.
 4. Where goals tie or leave a choice, use "Most due": the kinds of training that have gone longest without attention, most due first. With no goals listed, build mainly the first kind there.
-5. The place and its equipment, any stated time, complaints, the health log, recent cardio (do not load tired legs), training history and suggested loads.
+5. The place and its equipment, any stated time, the health log, recent cardio (do not load tired legs), training history and suggested loads.
 
-How the body feels today, whether in the request or under complaints, changes which exercises serve a goal and how much of them to do. It does not become what the session is for, unless the request asks for that, such as a stretch for a stiff back. "My back is tired" with a gym request is still a full gym session: keep the loaded lifts the goals need, in versions that spare the sore part (a chest-supported row instead of a bent-over one, a split squat instead of a deadlift, a lighter squat), and do not replace them with mobility, breathing or floor work.
+How the body feels today, whether in the request or the health log, changes which exercises serve a goal and how much of them to do. It does not become what the session is for, unless the request asks for that, such as a stretch for a stiff back. "My back is tired" with a gym request is still a full gym session: keep the loaded lifts the goals need, in versions that spare the sore part (a chest-supported row instead of a bent-over one, a split squat instead of a deadlift, a lighter squat), and do not replace them with mobility, breathing or floor work.
 
 A gym session has a strength block with 3 to 5 loaded lifts on the place's equipment, after a short warm-up, and most of its time goes there. Only the request, coming back after time away, or illness today or yesterday makes it less.
 
@@ -159,7 +159,7 @@ $_healthLogRule''';
       'Every load must be a weight the equipment really has. Pick it in the equipment\'s own unit first, then convert it to `weightKg` with two decimals, never rounding the kilograms further: 35 lb is 15.88, not 15.9 (which is 35.05 lb). Barbells, machines, cables and dumbbells go in 5 lb steps (2.5 lb steps under 20 lb), unless the library line gives that exercise other steps or a metric unit: "steps of 5 kg" means 5, 10, 15 kg and nothing between. This holds for warm-up sets too. Kettlebell and club loads must be ones the place\'s equipment lists. A load the person states is used as stated.';
 
   static const _healthLogRule =
-      '"Health log" is what the person recorded in their health app. Use it to keep the session comfortable today: go lighter or shorter when something is 7 or more out of 10 today or yesterday, or they have been ill; leave out what would likely aggravate a current symptom or an ongoing condition (loaded neck and heavy overhead work with a nerve problem in the neck, head-down positions with a headache or a blocked nose, jumping and hard bracing with gut trouble); weigh mild or old entries, and conditions with nothing logged lately, lightly, and hold nothing back for a condition their own notes say is cleared for training. It never changes what the request asks to train. Do not diagnose, give medical advice or list their symptoms back. When it changed the plan, say how in plain words in `reason`, such as "it goes easy on your neck".';
+      '"Health log" is what the person recorded in their health app. Use it to keep the session comfortable today: go lighter or shorter when something is 7 or more out of 10 today or yesterday, or they have been ill; with a sore or hurt ankle, Achilles or foot, no jumping, running or hard balance on it; leave out what would likely aggravate a current symptom or an ongoing condition (loaded neck and heavy overhead work with a nerve problem in the neck, head-down positions with a headache or a blocked nose, jumping and hard bracing with gut trouble); weigh mild or old entries, and conditions with nothing logged lately, lightly, and hold nothing back for a condition their own notes say is cleared for training. It never changes what the request asks to train. Do not diagnose, give medical advice or list their symptoms back. When it changed the plan, say how in plain words in `reason`, such as "it goes easy on your neck".';
 
   /// [rejection] says why the reply before this one could not be used.
   String buildRevisionPrompt(
@@ -237,7 +237,6 @@ $_healthLogRule''';
       'Physical freedom (context only, respect all exclusions and avoid inferring causes)',
       context.history.freedom.coachNotes,
     );
-    _appendSection(buffer, 'Complaints', _complaints(context));
     _appendSection(
       buffer,
       _healthLogTitle,
@@ -301,8 +300,7 @@ $_healthLogRule''';
   List<String> _savedWorkouts(WorkoutContext context) => [
     for (final template in context.savedWorkouts)
       '- "${template.name}" (${template.goal}, ${template.minutes} min): '
-          '${[for (final block in template.blocks) ...block.exercises.map((exercise) => exercise.name)].join(', ')}'
-          '${context.ruledOutIn(template).isEmpty ? '' : ' [not usable today: ${context.ruledOutIn(template).join(', ')}]'}',
+          '${[for (final block in template.blocks) ...block.exercises.map((exercise) => exercise.name)].join(', ')}',
   ];
 
   /// Background notes that rule things out, rather than describe the person.
@@ -317,9 +315,6 @@ $_healthLogRule''';
       if (_limitingNotes.contains(note.category))
         '- ${note.category.displayName}, from their notes: ${note.content}. '
             'Leave out anything this rules out or would aggravate.',
-    for (final ankle in context.soreAnkles)
-      '- Sore ${ankle.label.toLowerCase()} (${ankle.severityLevel}/10): no '
-          'jumping, no running, no hard balance on it.',
   ];
 
   List<String> _comingBack(WorkoutContext context) {
@@ -359,17 +354,6 @@ $_healthLogRule''';
           '- ${kind.name} (${kind.looksAfterLabel}): $days days ago',
       },
   ];
-
-  List<String> _complaints(WorkoutContext context) {
-    final checkIn = context.history.checkIns.lastOrNull;
-    if (checkIn == null) return const [];
-    return [
-      for (final complaint in checkIn.complaints)
-        '- ${complaint.label}: ${complaint.severityLevel}/10, '
-            '${context.history.daysAgo(checkIn.recordedAt)} days ago'
-            '${complaint.notes.isEmpty ? '' : ' (${complaint.notes})'}',
-    ];
-  }
 
   static const _healthLogTitle = 'Health log, last ${SymptomLog.days} days';
 

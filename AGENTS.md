@@ -10,6 +10,9 @@ These notes cover only what is specific to Workouts.
   (`lib/agent_api/`, on `ethan_sync`'s `AgentApiServer`).
 - `allExercisesProvider` (revision) and `sessionHistoryProvider` (watch stream)
   already re-read after a local write. Do not `ref.invalidate` them.
+- What hurts lives in Health. This app stores no complaints and no avoid list:
+  `healthLogProvider` reads Health's server (keeping a copy for offline), and
+  the coach judges from it. Do not add a question or a name filter here.
 
 ## Dates in tests
 

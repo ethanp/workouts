@@ -64,8 +64,9 @@ void main() {
   });
 
   test('the coach is told of recent symptoms and ongoing conditions', () async {
-    final symptomLog = await SymptomLogReader(postgrestUrl: 'http://health')
-        .read(server());
+    final symptomLog = (await SymptomLogReader(
+      postgrestUrl: 'http://health',
+    ).read(server())).symptomsAsOf(now);
 
     final prompt = const LlmWorkoutPromptBuilder().buildUserPrompt(
       context,
@@ -82,8 +83,9 @@ void main() {
   });
 
   test('a Health server that fails leaves the session buildable', () async {
-    final symptomLog = await SymptomLogReader(postgrestUrl: 'http://health')
-        .read(server(status: 500));
+    final symptomLog = (await SymptomLogReader(
+      postgrestUrl: 'http://health',
+    ).read(server(status: 500))).symptomsAsOf(now);
 
     expect(
       const LlmWorkoutPromptBuilder().buildUserPrompt(
@@ -92,5 +94,15 @@ void main() {
       ),
       isNot(contains('## Health log')),
     );
+  });
+
+  test('a server out of reach leaves the copy of what was last read', () async {
+    final reader = SymptomLogReader(postgrestUrl: 'http://health');
+    await reader.read(server(), now: now);
+
+    final offline = await reader.read(server(status: 500), now: now);
+
+    expect(offline.symptoms.map((noted) => noted.severity), [8, 2]);
+    expect((await reader.savedCopy()).symptomsAsOf(now).symptoms, hasLength(1));
   });
 }

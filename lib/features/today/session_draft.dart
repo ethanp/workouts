@@ -229,8 +229,7 @@ class SessionDraft(
   );
 
   /// Applies the coach's [changes], which number the rows as they are now.
-  /// Loads of new and heavier work are limited as when a session is built, and
-  /// what a sore ankle rules out is not let in.
+  /// Loads of new and heavier work are limited as when a session is built.
   ///
   /// Throws [LlmException] when nothing would change or nothing would be left.
   SessionDraft revised(

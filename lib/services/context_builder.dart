@@ -9,7 +9,6 @@ import 'package:workouts/balance/training_history.dart';
 import 'package:workouts/balance/training_mix.dart';
 import 'package:workouts/features/workout_generation/location_equipment.dart';
 import 'package:workouts/models/background_note.dart';
-import 'package:workouts/models/body_check_in.dart';
 import 'package:workouts/models/llm_workout_option.dart';
 import 'package:workouts/models/training_influence.dart';
 import 'package:workouts/models/training_kind.dart';
@@ -122,14 +121,11 @@ class WorkoutContext({
     return minutes >= (kind == TrainingKind.gymStrength ? 30 : 10);
   }
 
-  /// Library exercises of a kind the place can do, sore ankles respected.
-  /// Unclassified ones are kept.
+  /// Library exercises of a kind the place can do. Unclassified ones are kept.
   late final List<WorkoutExercise> offeredLibrary = [
     for (final exercise in library)
-      if (allowsExercise(exercise.name))
-        if (exercise.trainingKind == null ||
-            _placesAllow(exercise.trainingKind!))
-          exercise,
+      if (exercise.trainingKind == null || _placesAllow(exercise.trainingKind!))
+        exercise,
   ];
 
   /// The templates a request can name: not the ones built for a request.
@@ -137,34 +133,19 @@ class WorkoutContext({
       .where((template) => !template.isFromRequest)
       .toList();
 
-  /// Exercises of [template] that today's hard exclusions rule out.
-  List<String> ruledOutIn(WorkoutTemplate template) => [
-    for (final block in template.blocks)
-      for (final exercise in block.exercises)
-        if (!allowsExercise(exercise.name)) exercise.name,
-  ];
-
   /// The saved workout [proposed] picks. Null when it picks none, when no
-  /// single template has that exact name (case aside), or when the template
-  /// holds something ruled out today.
+  /// single template has that exact name (case aside).
   WorkoutTemplate? savedWorkoutPickedBy(LlmWorkoutSession proposed) {
     final name = proposed.savedWorkout.trim().toLowerCase();
     final named = savedWorkouts
         .where((template) => template.name.trim().toLowerCase() == name)
         .toList();
-    if (named.length != 1 || ruledOutIn(named.single).isNotEmpty) return null;
-    return named.single;
+    return named.length == 1 ? named.single : null;
   }
 
   /// Why a picked saved workout: the reply's sentence, else the request.
   String reasonForSavedWorkout(LlmWorkoutSession proposed) =>
       proposed.reason.trim().isEmpty ? _quotedRequest : proposed.reason.trim();
-
-  List<BodyComplaint> get soreAnkles => history.soreAnkles;
-
-  bool allowsExercise(String exerciseName) =>
-      !history.hasSoreAnkle ||
-      !LlmExercise.isRuledOutByASoreAnkle(exerciseName);
 
   /// Weighted lifts, most recently done first.
   late final List<WeightedLift> weightedLifts = [
@@ -172,13 +153,12 @@ class WorkoutContext({
         in history.performancesByExercise.values
             .sortedBy((performances) => performances.last.performedAt)
             .reversed)
-      if (allowsExercise(performances.last.exercise.name))
-        if (suggestionFor(performances.last.exercise) case final suggestion?)
-          if (suggestion.lastWeight != null)
-            WeightedLift(
-              exerciseName: performances.last.exercise.name,
-              suggestion: suggestion,
-            ),
+      if (suggestionFor(performances.last.exercise) case final suggestion?)
+        if (suggestion.lastWeight != null)
+          WeightedLift(
+            exerciseName: performances.last.exercise.name,
+            suggestion: suggestion,
+          ),
   ].take(_mostLiftsSent).toList();
 
   /// Steps kettlebells and clubs through the weights at [places], or at any
@@ -191,7 +171,7 @@ class WorkoutContext({
         ],
       );
 
-  /// [proposed] without what a sore ankle rules out, with kettlebell and club
+  /// [proposed] with kettlebell and club
   /// loads moved to ones the place has, no barbell, kettlebell or club set
   /// heavier than the suggested load (the lightest one there for a first time),
   /// and with a reason. A load typed in the request is kept unless the person
@@ -204,8 +184,7 @@ class WorkoutContext({
       for (final block in proposed.blocks)
         block.copyWith(
           exercises: [
-            for (final exercise in block.exercises)
-              if (allowsExercise(exercise.name)) withLimitedLoads(exercise),
+            for (final exercise in block.exercises) withLimitedLoads(exercise),
           ],
         ),
     ].where((block) => block.exercises.isNotEmpty).toList();
@@ -422,9 +401,6 @@ class WorkoutContext({
   /// Why [proposed] cannot be brought into the session, in words for the
   /// person; null when it can.
   String? whyLeftOut(LlmExercise proposed) {
-    if (!allowsExercise(proposed.name)) {
-      return '${proposed.name} is ruled out by a sore ankle';
-    }
     if (!hasGearFor(proposed)) {
       return 'no gear for ${proposed.name} at '
           '${places.map((place) => place.name).join(' or ')}';

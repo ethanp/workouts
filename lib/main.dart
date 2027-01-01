@@ -80,7 +80,6 @@ const _fkDependencies = <String, Set<String>>{
   'exercises': {},
   'workout_templates': {},
   'fitness_goals': {},
-  'body_check_ins': {},
   'quick_do_marks': {},
   'movement_self_checks': {},
   'freedom_observations': {},

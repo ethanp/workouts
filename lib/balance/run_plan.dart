@@ -74,8 +74,8 @@ sealed class const RunPlan({required final String reason}) {
 
   static const _gentler = 'Walk or use the elliptical if that is comfortable.';
 
-  /// From recorded runs, next-day ankle answers, the latest check-in and any
-  /// current leg or foot symptom in the Health log.
+  /// From recorded runs, next-day ankle answers and any current leg or foot
+  /// symptom in the Health log.
   factory byFixedRules(TrainingHistory history, SymptomLog symptomLog) {
     final runDays = _RunDay.allIn(history);
     final ranToday = runDays.lastOrNull?.daysAgo == 0;
@@ -176,10 +176,6 @@ sealed class const RunPlan({required final String reason}) {
     List<_RunDay> runDays,
   ) {
     final lastRun = runDays.lastOrNull;
-    if (history.soreAnkles.firstOrNull case final ankle?) {
-      return 'Your latest check-in has ${ankle.label.toLowerCase()} pain. '
-          '$_gentler';
-    }
     if (history.freedom.yesterday?.response?.asksForRest ?? false) {
       return 'Your ankles are not happy today. $_gentler';
     }

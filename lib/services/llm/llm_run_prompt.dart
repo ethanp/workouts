@@ -21,7 +21,7 @@ You decide whether a person who is building up running should run today, and
 which walk-jog. Their ankles and Achilles adapt slower than their fitness.
 
 Judge from everything given: the runs and what the ankles said the day after
-each, the latest check-in, and the health log. Anything sore or hurt that
+each, and the health log. Anything sore or hurt that
 running would load or aggravate, anywhere in the body, or an illness, is a
 reason to go easier or not to run. Weigh mild or old entries, and conditions
 with nothing logged lately, lightly. Normally leave a day between runs, and two
@@ -70,16 +70,6 @@ as "you".
           },
     ],
     'ankles_today': history.freedom.yesterday?.response?.name,
-    'latest_check_in': [
-      if (history.checkIns.lastOrNull case final checkIn?)
-        for (final complaint in checkIn.complaints)
-          {
-            'what': complaint.label,
-            'severity_out_of_10': complaint.severityLevel,
-            'note': complaint.notes,
-            'days_ago': history.daysAgo(checkIn.recordedAt),
-          },
-    ],
     'health_log_last_${SymptomLog.days}_days': symptomLog.coachLines(history),
     'fixed_rules': RunPlan.byFixedRules(history, symptomLog).coachNote,
   });

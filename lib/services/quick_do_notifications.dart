@@ -2,7 +2,6 @@ import 'package:ethan_utils/ethan_utils.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workouts/balance/quick_do_day.dart';
-import 'package:workouts/models/body_check_in.dart';
 import 'package:workouts/models/quick_do.dart';
 import 'package:workouts/models/quick_do_mark.dart';
 
@@ -33,31 +32,31 @@ class const QuickDoNotifications() {
     ];
   }
 
-  Future<void> forgetDoneAnswers(List<QuickDoMark> saved) => _channel
-      .invokeMethod<void>('forgetDoneAnswers', [
+  Future<void> forgetDoneAnswers(List<QuickDoMark> saved) =>
+      _channel.invokeMethod<void>('forgetDoneAnswers', [
         for (final mark in saved) mark.id,
       ]);
 
   /// Replaces every pending quick-do with the ones still to come and not done.
   Future<void> schedule({
     required DateTime now,
-    required List<BodyCheckIn> checkIns,
+    required List<QuickDoSwapRound> swapRounds,
     required List<QuickDoMark> marks,
   }) => _channel.invokeMethod<void>(
     'schedule',
-    payload(now: now, checkIns: checkIns, marks: marks),
+    payload(now: now, swapRounds: swapRounds, marks: marks),
   );
 
   static Map<String, Object?> payload({
     required DateTime now,
-    required List<BodyCheckIn> checkIns,
+    required List<QuickDoSwapRound> swapRounds,
     required List<QuickDoMark> marks,
   }) {
     final days = [
       for (var daysFromToday = 0; daysFromToday < _daysAhead; daysFromToday++)
         QuickDoDay(
           day: now.startOfDay.shiftedByDays(daysFromToday),
-          checkIns: checkIns,
+          swapRounds: swapRounds,
           marks: marks,
         ),
     ];

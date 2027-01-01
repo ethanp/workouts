@@ -296,7 +296,7 @@ const tools = [
   },
   {
     name: 'get_planning_context',
-    description: 'Read everything a workout is planned from, in one call, as the app\'s own coach gets it: hard exclusions from background notes, places and equipment, kinds of training by how long ago, the latest body check-in, the health log of the last 14 days, suggested loads with the last sets, cardio, today\'s suggested run or why not to run, past sessions, goals with priorities, training influences, saved workouts and library exercise names. Call this first when planning a workout. Changes nothing.',
+    description: 'Read everything a workout is planned from, in one call, as the app\'s own coach gets it: hard exclusions from background notes, places and equipment, kinds of training by how long ago, the health log of the last 14 days, suggested loads with the last sets, cardio, today\'s suggested run or why not to run, past sessions, goals with priorities, training influences, saved workouts and library exercise names. Call this first when planning a workout. Changes nothing.',
     inputSchema: object({
       request: text(1000, 'The person\'s own words about what they want. A place or minutes named in them narrow what is offered.'),
     }, ['request']),

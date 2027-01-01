@@ -10,7 +10,6 @@ import 'package:workouts/features/workout_generation/symptom_log.dart';
 import 'package:workouts/models/muscle_group.dart';
 import 'package:workouts/models/training_kind.dart';
 import 'package:workouts/services/powersync/powersync_schema.dart';
-import 'package:workouts/services/repositories/body_check_ins_repository.dart';
 import 'package:workouts/services/repositories/cardio_repository_powersync.dart';
 import 'package:workouts/services/repositories/freedom_repository.dart';
 import 'package:workouts/services/repositories/goals_repository_powersync.dart';
@@ -33,7 +32,6 @@ void main() {
           .first,
       goals: await GoalsRepositoryPowerSync(database).fetchGoals(),
       now: clock.now(),
-      checkIns: await BodyCheckInsRepository(database).watchAll().first,
       observations: await FreedomRepository(database).watchAll().first,
     );
     storedMuscleGroups = [

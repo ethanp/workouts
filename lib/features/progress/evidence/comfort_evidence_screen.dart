@@ -4,18 +4,17 @@ import 'package:ethan_utils/ethan_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:workouts/balance/comfort_answer.dart';
 import 'package:workouts/balance/training_history.dart';
-import 'package:workouts/features/body_check_in/body_check_in_sheet.dart';
 import 'package:workouts/features/progress/evidence/evidence_screen.dart';
 import 'package:workouts/features/progress/evidence/evidence_section.dart';
-import 'package:workouts/features/progress/progress_panel.dart';
-import 'package:workouts/models/body_check_in.dart';
 
-/// A check-in to answer now, then complaint burden by week with the training of
-/// the same weeks beside it, and each ankle spot on its own.
+/// Burden from the Health log by week with the training of the same weeks
+/// beside it, and each ankle spot on its own.
 class const ComfortEvidenceScreen() extends StatelessWidget {
   static const _chartHeight = 130.0;
 
-  /// Tall enough to see that a week without complaints was asked about.
+  static const _worstSeverity = 10.0;
+
+  /// Tall enough to see that a week without symptoms has notes.
   static const _nothingBotheredMark = 0.06;
 
   /// The same as the comfort trend on the answer card.
@@ -30,7 +29,6 @@ class const ComfortEvidenceScreen() extends StatelessWidget {
       evidenceOf: (history, comfort) => [
         // Always first, so the first answer stays in view while the charts
         // appear below it.
-        const ProgressPanel(child: BodyCheckInQuestion()),
         if (comfort.weeks.isNotEmpty) ...[
           _burdenByWeek(comfort.weeks),
           _trainingByWeek(history, comfort.weeks),
@@ -46,12 +44,12 @@ class const ComfortEvidenceScreen() extends StatelessWidget {
   Widget _burdenByWeek(List<ComfortWeek> weeks) {
     final unasked = weeks.where((week) => week.meanBurden == null).toList();
     final peak = weeks.map((week) => week.meanBurden).nonNulls.maxOrNull ?? 0;
-    final bad = BodyComplaint.highestSeverity.toDouble();
+    final bad = _worstSeverity;
     return EvidenceSection(
       title: 'Bothering you, by week',
       explanation:
-          'Each check-in adds up its scores out of 10. '
-          'A bar is the week\'s average.',
+          'From your Health notes. A day adds up its scores out of 10; '
+          'a bar is the week\'s average day.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -87,10 +85,10 @@ class const ComfortEvidenceScreen() extends StatelessWidget {
             ),
           ),
           if (weeks.any((week) => week.meanBurden == 0))
-            _chartNote('A flat mark: checked in, nothing bothered you.'),
+            _chartNote('A flat mark: notes, and nothing bothering you.'),
           if (unasked.isNotEmpty)
             _chartNote(
-              'No check-in, so no mark: week of '
+              'No Health notes, so no mark: week of '
               '${unasked.map((week) => _weekLabel(week.weekStart)).join(', ')}.',
             ),
         ],
@@ -168,10 +166,10 @@ class const ComfortEvidenceScreen() extends StatelessWidget {
   Widget _ankleSpots(List<AnkleSpot> spots) {
     return EvidenceSection(
       title: 'Ankle spots',
-      explanation: 'Check-ins naming each spot.',
+      explanation: 'Times noted in Health at each spot.',
       child: spots.isEmpty
           ? Text(
-              'No ankle complaints in the last 8 weeks.',
+              'Nothing noted at an ankle in the last 8 weeks.',
               style: EText.body.small,
             )
           : ELabelValueTable(

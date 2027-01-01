@@ -10,7 +10,7 @@ Read down to the first matching situation.
 | A build is underway | Wait or cancel. A cancelled build saves no new plan. |
 | Today's reference points to an available template with no session started from it today | Review and start it. |
 | A session ended today | See Done for today and ask for something else. |
-| Otherwise | See the request field, seven-day cardio points, today's [quick-dos](RULES.md#quick-dos), a check-in and, the day after a walk or run, the [ankle question](FREEDOM.md#the-ankle-question). After at least three weeks away from logged sessions, look for Welcome back. |
+| Otherwise | See the request field, seven-day cardio points, today's [quick-dos](RULES.md#quick-dos) and, the day after a walk or run, the [ankle question](FREEDOM.md#the-ankle-question). After at least three weeks away from logged sessions, look for Welcome back. |
 
 The date check uses local days. Yesterday's unstarted plan drops out. An open session can cross midnight. Starting and finishing on different dates can affect different rows of this table.
 
