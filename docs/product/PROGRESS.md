@@ -49,7 +49,7 @@ Swipe between charts or select a label. Use the range control to narrow the date
 
 Open Strength for the deep squat path, where your sets went, best sets and next weights. Open [Physical freedom](FREEDOM.md) for walking, running, next-day ankles, posture and mobility.
 
-Comfort comes from what you note in [Health](RULES.md#health-log); Workouts asks nothing about it and stores none of it. After saving a session, **Something hurt?** on the iPhone opens Health's question. The log can change [future sessions](RULES.md#what-is-due), [today's run](RUNNING.md) and today's [quick-dos](RULES.md#quick-dos) before there is enough for a [trend](RULES.md#progress-verdicts).
+Progress shows nothing about what hurts. That is noted in [Health](RULES.md#health-log). After saving a session, **Something hurt?** on the iPhone opens Health's question. The log can change [future sessions](RULES.md#what-is-due), [today's run](RUNNING.md) and today's [quick-dos](RULES.md#quick-dos).
 
 ## Inspect or correct history
 

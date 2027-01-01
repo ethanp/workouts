@@ -1,10 +1,8 @@
 import 'package:collection/collection.dart';
-import 'package:workouts/balance/comfort_answer.dart';
 import 'package:workouts/balance/exercise_performance.dart';
 import 'package:workouts/balance/lift_suggestion.dart';
 import 'package:workouts/balance/physical_freedom.dart';
 import 'package:workouts/models/freedom_observation.dart';
-import 'package:workouts/balance/progress_answer.dart';
 import 'package:workouts/balance/return_after_gap.dart';
 import 'package:workouts/balance/session_improvements.dart';
 import 'package:workouts/balance/strength_answer.dart';
@@ -107,11 +105,8 @@ class TrainingHistory({
     List<Weight> availableWeights = const [],
   }) => LiftSuggestion.fromHistory(this, exercise, availableWeights);
 
-  late final ComfortAnswer comfort = ComfortAnswer.fromHistory(this);
   late final StrengthAnswer strength = StrengthAnswer.fromHistory(this);
   late final PhysicalFreedom freedom = PhysicalFreedom(this, observations);
-
-  List<ProgressAnswer> get answers => [strength, comfort];
 
   /// Today and the 6 days before it, so a new week never starts at zero.
   CardioPointsWeek get cardioPointsPastSevenDays =>

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:workouts/features/history/apple_health_sync_button.dart';
 import 'package:workouts/features/progress/answer_card.dart';
 import 'package:workouts/features/progress/answer_trends.dart';
+import 'package:workouts/features/progress/physical_freedom_screen.dart';
 import 'package:workouts/models/cardio_type.dart';
 
 import 'package:workouts/models/training_kind.dart';
@@ -64,37 +65,40 @@ void main() {
         _onCard('Strength', '135 lb x 5, from 115 lb x 5'),
         findsOneWidget,
       );
-      await _scrollTo(tester, _card('Comfort'));
-      expect(_onCard('Comfort', 'Better'), findsOneWidget);
     });
   });
 
-  testWidgets('the cardio points chart leads and Comfort is the last answer', (
-    tester,
-  ) async {
-    await _showProgress(tester, MadeUpPerson.a(), (_) async {
-      expect(
-        tester
-            .widgetList<AnswerCard>(
-              find.byType(AnswerCard, skipOffstage: false),
-            )
-            .map((card) => card.answer.title),
-        ['Strength', 'Comfort'],
-      );
-      expect(
-        tester.getTopLeft(find.text('Cardio points')).dy,
-        lessThan(tester.getTopLeft(find.byType(AnswerCard).first).dy),
-      );
-    });
-  });
+  testWidgets(
+    'the cardio points chart leads, then Strength and Physical freedom',
+    (tester) async {
+      await _showProgress(tester, MadeUpPerson.a(), (_) async {
+        expect(
+          tester
+              .widgetList<AnswerCard>(
+                find.byType(AnswerCard, skipOffstage: false),
+              )
+              .map((card) => card.answer.title),
+          ['Strength'],
+        );
+        expect(
+          tester.getTopLeft(find.byType(AnswerCard)).dy,
+          lessThan(
+            tester.getTopLeft(find.byType(FreedomCard, skipOffstage: false)).dy,
+          ),
+        );
+        expect(
+          tester.getTopLeft(find.text('Cardio points')).dy,
+          lessThan(tester.getTopLeft(find.byType(AnswerCard)).dy),
+        );
+      });
+    },
+  );
 
-  testWidgets('B reads steady in strength and comfort', (tester) async {
+  testWidgets('B reads steady in strength', (tester) async {
     await _showProgress(tester, MadeUpPerson.b(), (_) async {
       expect(_onCard('Strength', 'Steady'), findsOneWidget);
       expect(_onCard('Strength', '95 lb x 5 → 95 lb x 5'), findsOneWidget);
       expect(_onCard('Strength', 'Next time: try 100 lb'), findsOneWidget);
-      await _scrollTo(tester, _card('Comfort'));
-      expect(_onCard('Comfort', 'Steady'), findsOneWidget);
     });
   });
 
@@ -131,32 +135,12 @@ void main() {
     });
   });
 
-  testWidgets('no history reads as not enough yet everywhere', (tester) async {
+  testWidgets('no history reads as not enough yet', (tester) async {
     await _showProgress(tester, MadeUpPerson(), (rendered) async {
-      for (final title in ['Strength', 'Comfort']) {
-        await _scrollTo(tester, _card(title));
-        expect(_onCard(title, 'Not enough yet'), findsWidgets);
-      }
+      expect(_onCard('Strength', 'Not enough yet'), findsWidgets);
       expect(find.byType(AnswerTrend), findsNothing);
       await _scrollTo(tester, find.text('No activity yet'));
       expect(find.text('Cardio'), findsNothing);
-    });
-  });
-
-  testWidgets('Comfort points to Health until something is noted there', (
-    tester,
-  ) async {
-    await _showProgress(tester, MadeUpPerson(), (rendered) async {
-      await _scrollTo(tester, _card('Comfort'));
-      await tester.ensureVisible(_card('Comfort'));
-      await rendered.settle();
-      await rendered.capture('comfort_card_no_notes');
-      await tester.tap(_card('Comfort'));
-      await rendered.settle();
-
-      expect(find.textContaining('in Health to start'), findsOneWidget);
-      expect(find.text('Bothering you, by week'), findsNothing);
-      await rendered.capture('comfort_no_notes');
     });
   });
 

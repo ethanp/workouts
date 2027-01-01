@@ -63,7 +63,7 @@ void main() {
           body: (rendered) async {
             await openProgressTab(rendered, tester);
             await rendered.captureScrolled('${window}_$name');
-            for (final answer in ['Strength', 'Comfort', 'Physical freedom']) {
+            for (final answer in ['Strength', 'Physical freedom']) {
               final card = answer == 'Physical freedom'
                   ? find.text(answer)
                   : find.ancestor(

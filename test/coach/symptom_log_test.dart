@@ -102,7 +102,8 @@ void main() {
 
     final offline = await reader.read(server(status: 500), now: now);
 
-    expect(offline.symptoms.map((noted) => noted.severity), [8, 2]);
+    final symptom = offline.symptomsAsOf(now).symptoms.single;
+    expect((symptom.worstSeverity, symptom.latestSeverity), (8, 2));
     expect((await reader.savedCopy()).symptomsAsOf(now).symptoms, hasLength(1));
   });
 }

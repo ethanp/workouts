@@ -79,12 +79,10 @@ void main() {
     }
   }, skip: skipReason);
 
-  test('each answer reads as a sentence', () {
-    for (final answer in history.answers) {
-      // Printed for whoever runs this by hand; the rows stay on this machine.
-      printOnFailure('${answer.title}: ${answer.verdict} ${answer.sentence}');
-      expect(answer.sentence, endsWith('.'));
-    }
+  test('the strength answer reads as a sentence', () {
+    // Printed for whoever runs this by hand; the rows stay on this machine.
+    printOnFailure('${history.strength.verdict} ${history.strength.sentence}');
+    expect(history.strength.sentence, endsWith('.'));
   }, skip: skipReason);
 
   test('every stored muscle group is one the app knows', () {

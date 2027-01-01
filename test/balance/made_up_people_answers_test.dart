@@ -6,7 +6,7 @@ import 'package:workouts/models/training_kind.dart';
 import '../support/made_up_people.dart';
 
 void main() {
-  test('A and B attend alike but differ in Strength and Comfort', () {
+  test('A and B attend alike but differ in Strength', () {
     final a = MadeUpPerson.a();
     final b = MadeUpPerson.b();
     expect(a.sessions, hasLength(16));
@@ -21,16 +21,6 @@ void main() {
       a.history.strength.sentence,
       'Back Squat is up: 135 lb x 5, from 115 lb x 5.',
     );
-    expect(a.history.comfort.verdict, AnswerVerdict.better);
-    expect(b.history.comfort.verdict, AnswerVerdict.steady);
-  });
-
-  test('ankle complaints are grouped by spot', () {
-    final history = MadeUpPerson.a().history;
-
-    final spot = history.comfort.ankleSpots.single;
-    expect(spot.label, 'Left outer ankle');
-    expect(spot.countInFourWeeksBefore, greaterThan(spot.countInLastFourWeeks));
   });
 
   test('C restarts lighter with nothing that reads as failure', () {
@@ -48,7 +38,7 @@ void main() {
       returning.sentence,
       suggestion.label,
       suggestion.why,
-      for (final answer in history.answers) answer.sentence,
+      history.strength.sentence,
       history.mix.mostDueFirst.first.kind.dueSentence,
     ].join(' ').toLowerCase();
     for (final word in [

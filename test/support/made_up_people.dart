@@ -19,8 +19,8 @@ import 'package:workouts/models/workout_exercise.dart';
 /// Wednesday noon). None of them has a today's workout.
 ///
 /// - [MadeUpPerson.a] and [MadeUpPerson.b]: 16 gym sessions in 8 weeks and 90
-///   cardio points a week. A's squat goes 95 to 135 lb and the days a week
-///   with something bothering them fall from 5 to 2; B's stay at 95 lb and 5.
+///   cardio points a week. A's squat goes 95 to 135 lb; B's stays at
+///   95 lb.
 /// - [MadeUpPerson.c]: trained for 8 weeks, then nothing for 10.
 /// - [MadeUpPerson.d]: two weeks of gym sessions only.
 class MadeUpPerson({
@@ -57,14 +57,12 @@ class MadeUpPerson({
       95, 95, 100, 105, 105, 110, 115, 115, //
       115, 120, 120, 125, 125, 130, 130, 135,
     ],
-    complaintsByWeeksBack: const [2, 2, 2, 2, 4, 5, 5, 5],
     latestBalanceSeconds: 22,
     latestDeepSquat: MovementQuality.easy,
   );
 
   factory b() => _eightSteadyWeeks(
     squatPounds: List.filled(16, 95),
-    complaintsByWeeksBack: List.filled(8, 5),
     latestBalanceSeconds: 14,
     latestDeepSquat: MovementQuality.almost,
   );
@@ -103,7 +101,6 @@ class MadeUpPerson({
 
   static MadeUpPerson _eightSteadyWeeks({
     required List<int> squatPounds,
-    required List<int> complaintsByWeeksBack,
     required int latestBalanceSeconds,
     required MovementQuality latestDeepSquat,
   }) {
@@ -124,17 +121,6 @@ class MadeUpPerson({
         for (var weeksBack = 0; weeksBack <= 8; weeksBack++)
           for (final daysIntoWeek in const [2, 5])
             cardio(daysAgo: 7 * weeksBack + daysIntoWeek, zoneTwoMinutes: 45),
-      ],
-      healthNotes: [
-        for (var weeksBack = 7; weeksBack >= 0; weeksBack--)
-          for (var daysIntoWeek = 5; daysIntoWeek >= 1; daysIntoWeek--)
-            healthNote(
-              daysAgo: 7 * weeksBack + daysIntoWeek,
-              symptoms: [
-                if (daysIntoWeek > 5 - complaintsByWeeksBack[weeksBack])
-                  daysIntoWeek == 3 ? soreLeftAnkle : ('Back', '', 3),
-              ],
-            ),
       ],
       selfChecks: [
         selfCheck(daysAgo: 35, balanceSeconds: 14),

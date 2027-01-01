@@ -153,37 +153,9 @@ class const SymptomLog({
   }
 }
 
-/// One symptom of one Health note.
-class const NotedSymptom({
-  required final String major,
-  final String minor = '',
-
-  /// 1 to 10.
-  required final int severity,
-  required final DateTime notedAt,
-}) {
-  static final _ankleWords = RegExp(
-    r'\b(ankles?|achilles|heels?)\b',
-    caseSensitive: false,
-  );
-
-  /// Spellings that differ only in case are one symptom, as in Health.
-  String get key => '$major/$minor'.toLowerCase();
-
-  /// "Neck", "Left outer ankle".
-  String get label =>
-      (minor.isEmpty ? major : '$minor ${major.toLowerCase()}').capitalize;
-
-  bool get isAnkle =>
-      _ankleWords.hasMatch(major) || _ankleWords.hasMatch(minor);
-}
-
 /// What was read of Health: the notes and conditions of the last
-/// [HealthLog.days] days, as of the read.
+/// [SymptomLog.days] days, as of the read.
 class HealthLog {
-  /// The two stretches of 4 weeks that Comfort compares.
-  static const days = 56;
-
   /// With nothing read.
   const new empty() : _noteRows = const [], _conditionRows = const [];
 
@@ -201,23 +173,8 @@ class HealthLog {
   final List<Map<String, dynamic>> _noteRows;
   final List<Map<String, dynamic>> _conditionRows;
 
-  /// When each note was written, those without a symptom included.
-  List<DateTime> get noteTimes => _noteRows.map(SymptomLog._writtenAt).toList();
-
-  List<NotedSymptom> get symptoms => [
-    for (final note in _noteRows)
-      for (final Map<String, dynamic> symptom
-          in (jsonDecode(note['symptoms_list'] as String) as List).cast())
-        if ((symptom['major_component'] as String).trim().isNotEmpty)
-          NotedSymptom(
-            major: (symptom['major_component'] as String).trim(),
-            minor: (symptom['minor_component'] as String? ?? '').trim(),
-            severity: symptom['severity_level'] as int,
-            notedAt: SymptomLog._writtenAt(note),
-          ),
-  ];
-
-  /// What bears on [now]: the last [SymptomLog.days] days.
+  /// What bears on [now]: the last [SymptomLog.days] days. A saved copy can
+  /// hold older rows.
   SymptomLog symptomsAsOf(DateTime now) {
     final since = _dayBefore(now, SymptomLog.days);
     bool isSince(Object? date) =>
@@ -261,7 +218,7 @@ class SymptomLogReader({required final String postgrestUrl}) {
   /// [savedCopy] when the server cannot be read. Empty when there is no copy
   /// either, so that a session can still be built.
   Future<HealthLog> read(http.Client httpClient, {DateTime? now}) async {
-    final since = HealthLog._dayBefore(now ?? clock.now(), HealthLog.days);
+    final since = HealthLog._dayBefore(now ?? clock.now(), SymptomLog.days);
     try {
       final [noteRows, conditionRows] = await Future.wait([
         _rows(httpClient, 'health_notes', {

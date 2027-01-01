@@ -10,8 +10,7 @@
 | [Run on Watch](RUNNING.md#on-watch) | Start today's walk-jog in Apple's Workout app | The iPhone puts it there, and Apple's app leads and records it |
 | ↳ Finish | Save, discard or cancel, then open Health's question if something hurt | Shows improvements and settles sessions left open |
 | [Progress](PROGRESS.md) | Inspect cardio, zones, activity and available running charts | Recomputes rolling totals and marks incomplete data |
-| ↳ Strength, Comfort | Inspect individual results and what Health shows bothering you | Compares eligible records |
-| ↳ Strength | Mark deep squat steps easy, time a hold, open a muscle group | Lights the muscle groups trained in the last four weeks |
+| ↳ Strength | Inspect each lift's results, mark deep squat steps easy, time a hold, open a muscle group | Compares eligible records and lights the muscle groups trained in the last four weeks |
 | [Quick-dos](RULES.md#quick-dos) | See today's three one-minute moves on Today and mark them done, on iPhone and Mac | What Health shows hurting can swap the ones still to come, and says why |
 | ↳ iPhone Lock Screen | Mark one done or ask for another | Sends each at its time |
 | ↳ [Physical freedom](FREEDOM.md) | Record posture or mobility before or after stretching, correct the ankle answer, hide checks | Adds recent walks and runs on iPhone, compares distances and counts next-day answers |

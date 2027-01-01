@@ -14,7 +14,6 @@ import 'package:workouts/features/history/training_record.dart';
 import 'package:workouts/features/library/locations_provider.dart';
 import 'package:workouts/features/progress/answer_card.dart';
 import 'package:workouts/features/progress/answer_trends.dart';
-import 'package:workouts/features/progress/evidence/comfort_evidence_screen.dart';
 import 'package:workouts/features/progress/physical_freedom_screen.dart';
 import 'package:workouts/features/progress/evidence/strength_evidence_screen.dart';
 import 'package:workouts/features/progress/next_time_label.dart';
@@ -22,8 +21,8 @@ import 'package:workouts/features/settings/settings_gear.dart';
 import 'package:workouts/models/training_location.dart';
 import 'package:workouts/providers/training_history_provider.dart';
 
-/// Is it working? The charts, led by cardio points, then the three answers and
-/// everything that was done.
+/// Is it working? The charts, led by cardio points, then Strength, Physical
+/// freedom and everything that was done.
 class const ProgressScreen() extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -101,25 +100,19 @@ class const ProgressScreen() extends ConsumerWidget {
     TrainingHistory history,
     List<TrainingLocation> locations,
   ) {
-    final trends = AnswerTrends(history);
     return EBalancedRowsTileGrid(
       minTileWidth: 260,
       gutter: ELayout.spaceMd,
       tiles: [
         AnswerCard(
           answer: history.strength,
-          trend: trends.strength(),
+          trend: AnswerTrends(history).strength(),
           nextStep: history.strength.verdict == AnswerVerdict.steady
               ? history.strength.mainMove?.nextTimeLabel(history, locations)
               : null,
           evidence: const StrengthEvidenceScreen(),
         ),
         FreedomCard(history.freedom),
-        AnswerCard(
-          answer: history.comfort,
-          trend: trends.comfort(),
-          evidence: const ComfortEvidenceScreen(),
-        ),
       ],
     );
   }

@@ -14,7 +14,7 @@ During a session, use the top bar to hide or finish. The block arrows change wha
 | Starting out | Measured history | Gaps in readings |
 | --- | --- | --- |
 | ![Empty activity with Health import](../../screenshots/empty-progress.png) | ![Cardio points above Strength and Physical freedom](../../screenshots/progress.png) | ![Dashed sections of the smoothed chart](../../screenshots/cardio-gaps.png) |
-| Open an answer even before importing anything. | Compare the 90p total with the two goal lines. Scroll for Comfort and history. | The selected day shows 180p and a smoothed 173p. The dashes warn that some workouts lack readings. |
+| Open an answer even before importing anything. | Compare the 90p total with the two goal lines. Scroll for the calendar and history. | The selected day shows 180p and a smoothed 173p. The dashes warn that some workouts lack readings. |
 
 ## [Physical freedom](FREEDOM.md)
 

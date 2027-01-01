@@ -37,7 +37,7 @@ Generated work can stay lighter than suggested. Above-limit sets are scaled to f
 
 ## Progress verdicts
 
-Strength and Comfort compare days 0–27 (today is 0) with days 28–55. Each side needs at least three qualifying observations. Day 28 belongs to the earlier period. Day 56 drops out.
+Strength compares days 0–27 (today is 0) with days 28–55. Each side needs at least three qualifying observations. Day 28 belongs to the earlier period. Day 56 drops out.
 
 **Strength.** Use the best weighted working set per movement per day. Skip Pilates and mobility. One rep scores the weight itself. Otherwise multiply weight by 1 + min(reps, 12) / 30. Compare each period's best estimate. Changes smaller than 2.5% are Steady. More improving than declining lifts gives Better, the reverse gives Down, and a tie gives Steady. No comparable lift gives Not enough yet.
 
@@ -61,15 +61,13 @@ When the [Health log](#health-log) has a symptom from the last 3 days, the coach
 
 Today lists all three with what each is for and a done mark you can undo, and says how to do the one to do now: the last sent and not done, else the next to come. On the iPhone, each arrives with **Done** and **Another**. Another steps to the next move of the rotation. Two weeks are scheduled ahead and renewed on each swap, done mark and return to the app. Something noted in Health reaches the notifications once Workouts is next opened on the phone. Settings switches the notifications off.
 
-**Comfort.** From the Health log. A day's burden adds the worst score (1 to 10) of each symptom noted that day, so noting one thing twice does not count twice. A day without a symptom counts as zero, from the first note of the last eight weeks on. Compare the average day of the last four weeks with the four before; each needs notes on at least three days. A change must reach both 0.75 and 25% of the earlier average. A fall from 6 to 5 is Steady, to 4.5 is Better. A qualifying rise is Down.
-
 [Physical freedom](FREEDOM.md) shows counts and distances without a verdict.
 
 For the seven-day calculation see [cardio points](PROGRESS.md#cardio-points).
 
 ## Health log
 
-The coach reads what Health has synced to the home server: symptoms from the last 14 days (how often, how bad, when last, and what you wrote with them), and the names and dates of ongoing conditions and those resolved in that time. Free notes, condition notes, medications, doses and check-ins are not read. Session building, today's run, quick-do swaps and the Comfort trend all use this one log; Comfort reads eight weeks of it and sends nothing to the coach. Like the rest of the request, this goes to the coach's AI provider. It also goes there when the coach is asked about [today's run](RUNNING.md#who-decides).
+The coach reads what Health has synced to the home server: symptoms from the last 14 days (how often, how bad, when last, and what you wrote with them), and the names and dates of ongoing conditions and those resolved in that time. Free notes, condition notes, medications, doses and check-ins are not read. Session building, today's run and quick-do swaps all use this one log. Like the rest of the request, this goes to the coach's AI provider. It also goes there when the coach is asked about [today's run](RUNNING.md#who-decides).
 
 This device keeps a copy of the last log it read. When the home server cannot be reached, that copy is used, so a current symptom is not lost while offline.
 

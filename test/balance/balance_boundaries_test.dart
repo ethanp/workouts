@@ -17,9 +17,7 @@ void main() {
   test('empty history says so and suggests nothing', () {
     final history = historyOf(const []);
 
-    for (final answer in history.answers) {
-      expect(answer.verdict, AnswerVerdict.notEnoughYet, reason: answer.title);
-    }
+    expect(history.strength.verdict, AnswerVerdict.notEnoughYet);
     expect(history.returnAfterGap, isNull);
     expect(history.liftSuggestion(MadeUpPerson.backSquat(pounds: 95)), isNull);
     expect(history.mix.mostDueFirst, hasLength(TrainingKind.values.length));
@@ -38,29 +36,6 @@ void main() {
       history.isInFourWeeksBefore(MadeUpPerson.daysBeforeNow(56)),
       isFalse,
     );
-  });
-
-  test('two days of Health notes in one window is too little', () {
-    final history = MadeUpPerson(
-      healthNotes: [
-        for (final daysAgo in [1, 2, 30, 31, 32])
-          MadeUpPerson.healthNote(daysAgo: daysAgo),
-      ],
-    ).history;
-
-    expect(history.comfort.verdict, AnswerVerdict.notEnoughYet);
-  });
-
-  test('noting one thing twice in a day does not read as hurting more', () {
-    double? lately(List<(String, String, int)> noted) => MadeUpPerson(
-      healthNotes: [
-        for (var note = 0; note < 2; note++)
-          MadeUpPerson.healthNote(daysAgo: 1, symptoms: noted),
-      ],
-    ).history.comfort.meanBurdenInLastFourWeeks;
-
-    expect(lately([('Neck', '', 4)]), 2);
-    expect(lately([('Neck', '', 4), ('Back', '', 6)]), 5);
   });
 
   test('3 weeks away lowers the weight and 20 days does not', () {

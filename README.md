@@ -34,8 +34,8 @@ Settings is the gear in each of their headers.
   While a session is open, running or paused, Today is the way back into it
   instead, on every device and wherever it was started.
 - **Progress**: is it working? The charts come first, led by cardio points
-  over 7 days, smoothed. Strength and Comfort each read better, steady, down or
-  not enough yet. Physical freedom compares walks, runs and mobility with your
+  over 7 days, smoothed. Strength reads better, steady, down or not enough
+  yet. Physical freedom compares walks, runs and mobility with your
   own history. Then the calendar and history.
 - **Program**: how does the plan work? The mix of training kinds, what each
   looks after, then goals, templates, exercises (each with why you do it), and
@@ -93,12 +93,11 @@ building toward 150 cardio points. Nothing in it is owed.
 ## How the app decides
 
 See [Planning and comparison rules](docs/product/RULES.md) for the mix,
-weight suggestions and verdicts. Strength and Comfort compare two four-week
-periods. [Physical freedom](docs/product/FREEDOM.md) gives counts, no verdict.
+weight suggestions and verdicts. Strength compares two four-week periods. [Physical freedom](docs/product/FREEDOM.md) gives counts, no verdict.
 [Progress](docs/product/PROGRESS.md) explains cardio points and missing data.
 
 The made-up people in `test/support/made_up_people.dart` hold this to account.
-A and B train equally often, but only A gets stronger and more comfortable, and
+A and B train equally often, but only A gets stronger, and
 Progress must tell them apart at a glance. C comes back after ten weeks. D has
 done only gym work.
 
