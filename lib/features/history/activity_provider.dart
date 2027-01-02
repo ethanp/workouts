@@ -16,7 +16,6 @@ import 'package:workouts/models/session_calendar_day.dart';
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:workouts/providers/health_kit_provider.dart';
 import 'package:workouts/services/repositories/cardio_repository_powersync.dart';
-import 'package:workouts/services/backend/service_urls.dart';
 import 'package:workouts/services/repositories/session/session_repository_powersync.dart';
 import 'package:workouts/services/repositories/stored_workout_route.dart';
 import 'package:workouts/services/repositories/templates/template_repository_powersync.dart';
@@ -258,7 +257,7 @@ class MetricsBackfillController() extends _$MetricsBackfillController {
       await VehicleRideRemoval(
         powerSync: powerSyncDatabase,
         healthKit: ref.read(healthKitBridgeProvider),
-        storedRoute: StoredWorkoutRoute(ref.read(postgrestUrlProvider)),
+        storedRoute: ref.read(storedWorkoutRouteProvider),
       ).removeFromUncheckedWorkouts();
       final wroteZones = await _writeExpandedZoneTimes(
         powerSyncDatabase,

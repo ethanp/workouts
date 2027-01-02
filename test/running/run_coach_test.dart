@@ -46,7 +46,10 @@ void main() {
   Future<RunPlan> plan() =>
       LlmService(
         llmProxy: coach,
-        symptomLogReader: SymptomLogReader(postgrestUrl: 'http://health'),
+        symptomLogReader: SymptomLogReader(
+          postgrestUrl: 'http://health',
+          readOnlyToken: 'read-only',
+        ),
       ).planRun(
         history,
         httpClient: MockClient((request) async {

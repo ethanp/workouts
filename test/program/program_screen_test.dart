@@ -49,9 +49,9 @@ final _settingsRecords = [
         probePort: 1,
       ),
       ports: const SyncPorts(powersync: 1, postgrest: 2, llmProxy: 3),
-      jwtCredentials: const PowerSyncJwtCredentials(
+      tokenSigner: const SyncTokenSigner(
         secret: 'made-up',
-        keyId: 'made-up',
+        appName: 'workouts',
       ),
       schema: schema,
       databasePath: () async => '',

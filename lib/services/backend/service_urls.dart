@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///
 /// PowerSync, PostgREST, and the LLM proxy come from shared endpoints. The tile
 /// proxy and the Health app's PostgREST stay on [BackendEndpoints.urlFor].
+/// Requests to the app's own PostgREST go through [postgrestClientProvider],
+/// which signs them in.
 
 const _tileProxyPort = 3004;
 

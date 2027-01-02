@@ -41,24 +41,26 @@ Future<void> _writeScreenshot(WidgetTester tester, String name) async {
 void main() {
   final MadeUpPerson improver = MadeUpPerson.a();
 
-  testWidgetsAtScreenshotMoment('Today with a session ready, Progress and Program', (
-    tester,
-  ) async {
-    await showWorkoutsScreen(
-      tester,
-      screen: _phone,
-      home: const WorkoutsHome(),
-      overrides: appRecordsOf(improver, ready: true),
-      body: (rendered) async {
-        await _writeScreenshot(tester, 'today');
-        for (final tab in ['Progress', 'Program']) {
-          await tester.tap(find.text(tab).last);
-          await rendered.settle();
-          await _writeScreenshot(tester, tab.toLowerCase());
-        }
-      },
-    );
-  }, skip: !autoUpdateGoldenFiles);
+  testWidgetsAtScreenshotMoment(
+    'Today with a session ready, Progress and Program',
+    (tester) async {
+      await showWorkoutsScreen(
+        tester,
+        screen: _phone,
+        home: const WorkoutsHome(),
+        overrides: appRecordsOf(improver, ready: true),
+        body: (rendered) async {
+          await _writeScreenshot(tester, 'today');
+          for (final tab in ['Progress', 'Program']) {
+            await tester.tap(find.text(tab).last);
+            await rendered.settle();
+            await _writeScreenshot(tester, tab.toLowerCase());
+          }
+        },
+      );
+    },
+    skip: !autoUpdateGoldenFiles,
+  );
 
   testWidgetsAtScreenshotMoment('the session ending', (tester) async {
     await showWorkoutsScreen(

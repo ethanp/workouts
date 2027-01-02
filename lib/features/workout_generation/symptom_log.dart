@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
+import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -199,7 +200,13 @@ class HealthLog {
 
 /// Reads Health's server, which the Health app on the phone syncs to, and keeps
 /// a copy of what it read on this device.
-class SymptomLogReader({required final String postgrestUrl}) {
+class SymptomLogReader({
+  required final String postgrestUrl,
+
+  /// Lets this app read Health's tables and write none. Empty when `.env` has
+  /// none, and then requests go without one.
+  required final String readOnlyToken,
+}) {
   static const _patience = Duration(seconds: 8);
   static const _copyKey = 'health_log_copy';
 
@@ -256,7 +263,10 @@ class SymptomLogReader({required final String postgrestUrl}) {
     String table,
     Map<String, String> query,
   ) async {
-    final response = await httpClient
+    final healthClient = readOnlyToken.isEmpty
+        ? httpClient
+        : PostgrestClient(token: () => readOnlyToken, httpClient: httpClient);
+    final response = await healthClient
         .get(
           Uri.parse('$postgrestUrl/$table')
               .replace(queryParameters: {...query, 'is_deleted': 'eq.0'}),

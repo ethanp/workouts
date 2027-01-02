@@ -66,6 +66,7 @@ void main() {
   test('the coach is told of recent symptoms and ongoing conditions', () async {
     final symptomLog = (await SymptomLogReader(
       postgrestUrl: 'http://health',
+      readOnlyToken: 'read-only',
     ).read(server())).symptomsAsOf(now);
 
     final prompt = const LlmWorkoutPromptBuilder().buildUserPrompt(
@@ -82,9 +83,24 @@ void main() {
     );
   });
 
+  test("Health is asked with the read-only token, not the app's own", () async {
+    final authorizations = <String?>[];
+    await SymptomLogReader(
+      postgrestUrl: 'http://health',
+      readOnlyToken: 'read-only',
+    ).read(
+      MockClient((request) async {
+        authorizations.add(request.headers['authorization']);
+        return http.Response('[]', 200);
+      }),
+    );
+    expect(authorizations, ['Bearer read-only', 'Bearer read-only']);
+  });
+
   test('a Health server that fails leaves the session buildable', () async {
     final symptomLog = (await SymptomLogReader(
       postgrestUrl: 'http://health',
+      readOnlyToken: 'read-only',
     ).read(server(status: 500))).symptomsAsOf(now);
 
     expect(
@@ -97,7 +113,10 @@ void main() {
   });
 
   test('a server out of reach leaves the copy of what was last read', () async {
-    final reader = SymptomLogReader(postgrestUrl: 'http://health');
+    final reader = SymptomLogReader(
+      postgrestUrl: 'http://health',
+      readOnlyToken: 'read-only',
+    );
     await reader.read(server(), now: now);
 
     final offline = await reader.read(server(status: 500), now: now);

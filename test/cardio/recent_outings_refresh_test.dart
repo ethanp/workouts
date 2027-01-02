@@ -6,6 +6,7 @@ import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/testing.dart';
 import 'package:powersync/powersync.dart';
 import 'package:powersync/sqlite3_common.dart' show ResultSet, Row;
 import 'package:powersync/sqlite_async.dart';
@@ -142,6 +143,14 @@ void main() {
         ),
         healthKitBridgeProvider.overrideWithValue(health),
         postgrestUrlProvider.overrideWithValue(''),
+        postgrestClientProvider.overrideWithValue(
+          PostgrestClient(
+            token: () => '',
+            httpClient: MockClient(
+              (_) async => throw StateError('no server in this test'),
+            ),
+          ),
+        ),
       ],
     );
     container.listen(cardioImportControllerProvider, (_, _) {});

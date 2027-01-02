@@ -9,6 +9,7 @@ import 'package:workouts/providers/health_kit_provider.dart';
 import 'package:workouts/services/backend/service_urls.dart';
 import 'package:workouts/services/repositories/cardio_repository_powersync.dart';
 import 'package:workouts/services/repositories/server_cardio_workouts.dart';
+import 'package:workouts/services/repositories/stored_workout_route.dart';
 import 'package:workouts/services/repositories/workout_route_store.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 
@@ -293,7 +294,8 @@ class CardioImportController() extends _$CardioImportController {
   ) async {
     _publishProgress(status: 'Checking the server for missing workouts…');
     final Set<String>? serverWorkoutIds = await ServerCardioWorkouts(
-      ref.read(postgrestUrlProvider),
+      postgrestUrl: ref.read(postgrestUrlProvider),
+      postgrestClient: ref.read(postgrestClientProvider),
     ).idsIfReachable();
     if (serverWorkoutIds == null) return;
     final forgotten = await cardioRepository.forgetWorkoutsMissingFromServer(
@@ -319,7 +321,7 @@ class CardioImportController() extends _$CardioImportController {
     return WorkoutRouteStore(
       powerSync: powerSyncDatabase,
       healthKit: ref.read(healthKitBridgeProvider),
-      postgrestUrl: ref.read(postgrestUrlProvider),
+      storedRoute: ref.read(storedWorkoutRouteProvider),
     ).storeMissing(
       onProgress: (done, total) => _publishProgress(
         status: 'Storing routes…',

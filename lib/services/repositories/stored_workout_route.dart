@@ -1,17 +1,30 @@
 import 'dart:convert';
 
+import 'package:ethan_sync/ethan_sync.dart';
 import 'package:ethan_utils/ethan_utils.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:workouts/models/cardio_route_point.dart';
+import 'package:workouts/services/backend/service_urls.dart';
 
 const _log = ELogger('StoredWorkoutRoute');
 const _pageSize = 500;
+
+final storedWorkoutRouteProvider = Provider<StoredWorkoutRoute>(
+  (ref) => StoredWorkoutRoute(
+    postgrestUrl: ref.watch(postgrestUrlProvider),
+    postgrestClient: ref.watch(postgrestClientProvider),
+  ),
+);
 
 /// One workout's GPS points in Postgres, read on demand.
 ///
 /// Not a PowerSync bucket. A full-history sync of these rows is what used to
 /// rebuild the bucket and get the app killed.
-class StoredWorkoutRoute(final String _postgrestUrl) {
+class StoredWorkoutRoute({
+  required final String _postgrestUrl,
+  required final http.Client _postgrestClient,
+}) {
   Future<bool> replace(
     String workoutId,
     List<CardioRoutePoint> routePoints,
@@ -22,7 +35,7 @@ class StoredWorkoutRoute(final String _postgrestUrl) {
         final end = start + _pageSize > routePoints.length
             ? routePoints.length
             : start + _pageSize;
-        final response = await http.post(
+        final response = await _postgrestClient.post(
           Uri.parse(
             '$_postgrestUrl/cardio_route_points?on_conflict=workout_id,point_index',
           ),
@@ -40,7 +53,7 @@ class StoredWorkoutRoute(final String _postgrestUrl) {
           return false;
         }
       }
-      final leftover = await http.delete(
+      final leftover = await _postgrestClient.delete(
         Uri.parse(
           '$_postgrestUrl/cardio_route_points'
           '?workout_id=eq.${Uri.encodeComponent(workoutId)}'
@@ -64,7 +77,7 @@ class StoredWorkoutRoute(final String _postgrestUrl) {
   Future<Set<String>> idsWithAFirstPoint() async {
     if (_postgrestUrl.isEmpty) return const {};
     try {
-      final response = await http.get(
+      final response = await _postgrestClient.get(
         Uri.parse(
           '$_postgrestUrl/cardio_route_points'
           '?select=workout_id&point_index=eq.0&limit=5000',
@@ -93,7 +106,7 @@ class StoredWorkoutRoute(final String _postgrestUrl) {
   Future<List<CardioRoutePoint>> pointsFor(String workoutId) async {
     if (_postgrestUrl.isEmpty) return const [];
     try {
-      final response = await http.get(
+      final response = await _postgrestClient.get(
         Uri.parse(
           '$_postgrestUrl/cardio_route_points'
           '?workout_id=eq.${Uri.encodeComponent(workoutId)}'

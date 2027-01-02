@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:ethan_sync/ethan_sync.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/testing.dart';
 import 'package:powersync/sqlite_async.dart';
 import 'package:workouts/models/cardio_heart_rate_sample.dart';
 import 'package:workouts/models/cardio_quantity_sample.dart';
@@ -161,7 +162,12 @@ void main() {
       await VehicleRideRemoval(
         powerSync: database,
         healthKit: _RecordedSeries(series),
-        storedRoute: StoredWorkoutRoute(''),
+        storedRoute: StoredWorkoutRoute(
+          postgrestUrl: '',
+          postgrestClient: MockClient(
+            (_) async => throw StateError('no server in this test'),
+          ),
+        ),
       ).removeFromUncheckedWorkouts();
     });
 

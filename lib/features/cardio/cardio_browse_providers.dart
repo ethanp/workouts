@@ -12,7 +12,6 @@ import 'package:workouts/models/cardio_workout_event.dart';
 import 'package:workouts/models/cardio_workout_series.dart';
 import 'package:workouts/models/apple_health_unreadable.dart';
 import 'package:workouts/providers/health_kit_provider.dart';
-import 'package:workouts/services/backend/service_urls.dart';
 import 'package:workouts/services/repositories/cardio_metrics_store.dart';
 import 'package:workouts/services/repositories/cardio_repository_powersync.dart';
 import 'package:workouts/services/repositories/stored_workout_route.dart';
@@ -64,7 +63,7 @@ Future<CardioWorkoutSeries> cardioWorkoutSeries(
         externalWorkoutId: workout.externalWorkoutId,
         endedAt: workout.endedAt,
       );
-  final storedRoute = StoredWorkoutRoute(ref.read(postgrestUrlProvider));
+  final storedRoute = ref.read(storedWorkoutRouteProvider);
   final CardioWorkoutSeries series;
   if (healthKitSeries.routePoints.length >= 2) {
     await storedRoute.replace(workout.id, healthKitSeries.routePoints);

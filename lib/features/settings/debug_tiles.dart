@@ -2,7 +2,6 @@ import 'package:clock/clock.dart';
 import 'package:ethan_ui/ethan_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http/http.dart' as http;
 import 'package:workouts/features/cardio/cardio_import_controller.dart';
 import 'package:workouts/providers/health_kit_provider.dart';
 import 'package:workouts/services/backend/service_urls.dart';
@@ -225,7 +224,8 @@ class _SyncDebugTileState() extends ConsumerState<SyncDebugTile> {
       try {
         final postgrestUrl = ref.read(postgrestUrlProvider);
         if (postgrestUrl.isNotEmpty) {
-          final response = await http
+          final response = await ref
+              .read(postgrestClientProvider)
               .get(
                 Uri.parse('$postgrestUrl/cardio_workouts?select=id&limit=1'),
                 headers: {'Prefer': 'count=exact'},

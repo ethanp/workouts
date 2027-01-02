@@ -21,10 +21,8 @@ class const RouteStoreOutcome({
 class WorkoutRouteStore({
   required final PowerSyncDatabase powerSync,
   required final HealthKitBridge healthKit,
-  required final String postgrestUrl,
+  required final StoredWorkoutRoute storedRoute,
 }) {
-  late final StoredWorkoutRoute _storedRoute = StoredWorkoutRoute(postgrestUrl);
-
   Future<RouteStoreOutcome> storeMissing({
     void Function(int done, int total)? onProgress,
   }) async {
@@ -40,7 +38,7 @@ class WorkoutRouteStore({
             .hasRoute)
           workoutRow,
     ];
-    final alreadyStoredIds = await _storedRoute.idsWithAFirstPoint();
+    final alreadyStoredIds = await storedRoute.idsWithAFirstPoint();
     final missing = [
       for (final workoutRow in routeWorkouts)
         if (!alreadyStoredIds.contains(workoutRow['id'] as String)) workoutRow,
@@ -59,7 +57,7 @@ class WorkoutRouteStore({
         );
         if (series.routePoints.length < 2) {
           withoutGps++;
-        } else if (await _storedRoute.replace(workoutId, series.routePoints)) {
+        } else if (await storedRoute.replace(workoutId, series.routePoints)) {
           stored++;
         } else {
           failed++;
