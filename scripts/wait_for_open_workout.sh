@@ -9,29 +9,14 @@
 #
 #   bash scripts/wait_for_open_workout.sh [seconds between checks]
 #
-# REMOTE_HOST is the server's ssh destination (user@host). When unset, it comes
-# from infra/lib/remote-host.sh in the workspace.
+# Needs the workspace's infra repo, whose query command finds the server.
 set -euo pipefail
 
 seconds_between_checks="${1:-60}"
 workspace_root="$(cd "$(dirname "$0")/../../.." && pwd)"
-if [[ -z "${REMOTE_HOST:-}" ]]; then
-  resolve_remote_host="$workspace_root/infra/lib/remote-host.sh"
-  [[ -f "$resolve_remote_host" ]] || {
-    echo "Set REMOTE_HOST to the server's ssh destination (user@host)." >&2
-    exit 1
-  }
-  # Without pipefail, a missing HOME_SERVER reaches that file's own error
-  # message instead of ending this script silently.
-  set +o pipefail
-  # shellcheck source=/dev/null
-  source "$resolve_remote_host"
-  set -o pipefail
-fi
 
 open_workouts() {
-  /usr/bin/ssh -o ConnectTimeout=10 "$REMOTE_HOST" \
-    "docker compose -p infra exec -T postgres psql -q -At -v ON_ERROR_STOP=1 -U workouts -d workouts" <<'SQL'
+  "$workspace_root/infra/tools/query_app_database.sh" workouts <<'SQL'
 SELECT count(*) FROM sessions
 WHERE completed_at IS NULL
   AND coalesce(updated_at, started_at) > now() - interval '2 hours';
