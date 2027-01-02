@@ -52,15 +52,8 @@ class _ExerciseEditSheetState() extends State<ExerciseEditSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      // The theme leaves sheets transparent, so each draws its own surface.
-      decoration: const BoxDecoration(
-        color: EColors.backgroundLift,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(ELayout.radiusXl),
-        ),
-      ),
       child: EPageScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,

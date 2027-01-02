@@ -44,23 +44,13 @@ class const DraftChangeSheet({
     );
   }
 
-  Widget _sheetPanel(BuildContext context, {required Widget child}) =>
-      Container(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        // The theme leaves sheets transparent, so each draws its own surface.
-        decoration: const BoxDecoration(
-          color: EColors.backgroundLift,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(ELayout.radiusXl),
-          ),
-        ),
-        child: EPageScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          child: child,
-        ),
-      );
+  Widget _sheetPanel(BuildContext context, {required Widget child}) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: EPageScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      child: child,
+    ),
+  );
 
   Widget _heading(BuildContext context) => Row(
     children: [
